@@ -1,0 +1,330 @@
+// Response Parser — robustly extracts JSON from AI responses
+
+import type { CompositionPlan } from 'shared';
+
+export class ParseError extends Error {
+  constructor(message: string, public readonly recoverable: boolean) {
+    super(message);
+    this.name = 'ParseError';
+  }
+}
+
+/** Try to extract a JSON object from arbitrary text */
+function extractJsonObject(text: string): string | null {
+  // Strategy 1: find the outermost { } pair
+  const firstBrace = text.indexOf('{');
+  if (firstBrace === -1) return null;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = firstBrace; i < text.length; i++) {
+    const ch = text[i];
+
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+
+    if (ch === '\\' && inString) {
+      escaped = true;
+      continue;
+    }
+
+    if (ch === '"' && !escaped) {
+      inString = !inString;
+      continue;
+    }
+
+    if (inString) continue;
+
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        return text.slice(firstBrace, i + 1);
+      }
+    }
+  }
+
+  return null;
+}
+
+/** Strip markdown code fences from a string */
+function stripMarkdownFences(raw: string): string {
+  let text = raw.trim();
+
+  // Remove ```json ... ``` or ``` ... ```
+  const fenceMatch = text.match(/```[a-z]*\s*\n?([\s\S]*?)\n?```/);
+  if (fenceMatch) {
+    return fenceMatch[1].trim();
+  }
+
+  // Handle opening fence without closing
+  if (text.startsWith('```')) {
+    const firstNewline = text.indexOf('\n');
+    if (firstNewline !== -1) {
+      text = text.slice(firstNewline + 1);
+    }
+  }
+  if (text.endsWith('```')) {
+    text = text.slice(0, -3).trim();
+  }
+
+  return text;
+}
+
+/** Attempt common JSON repairs */
+function repairJson(text: string): string {
+  let repaired = text;
+  // Remove trailing commas before } or ]
+  repaired = repaired.replace(/,(\s*[}\]])/g, '$1');
+  // Fix missing quotes on keys: { key: → { "key":
+  repaired = repaired.replace(/([{,]\s*)([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":');
+  // Fix single-quoted keys: { 'key': → { "key":
+  repaired = repaired.replace(/([{,]\s*)'([^']+)'\s*:/g, '$1"$2":');
+  return repaired;
+}
+
+/** Attempt to salvage a truncated JSON string */
+function repairTruncated(text: string): string | null {
+  // Remove any trailing incomplete line after the last newline
+  const lastNewline = text.lastIndexOf('\n');
+  let repaired = lastNewline > 0 ? text.slice(0, lastNewline) : text;
+
+  // Remove trailing comma
+  repaired = repaired.replace(/,(\s*)$/, '$1');
+
+  // If we're inside a string, close it
+  // Count unescaped quotes — if odd, append a closing quote
+  let inString = false;
+  let escaped = false;
+  let quoteCount = 0;
+  for (const ch of repaired) {
+    if (escaped) { escaped = false; continue; }
+    if (ch === '\\') { escaped = true; continue; }
+    if (ch === '"') { inString = !inString; quoteCount++; }
+  }
+  if (inString) {
+    repaired += '"';
+  }
+
+  // Close any unclosed arrays and objects by counting brackets
+  let depth = 0;
+  const stack: string[] = [];
+  inString = false;
+  escaped = false;
+  for (const ch of repaired) {
+    if (escaped) { escaped = false; continue; }
+    if (ch === '\\') { escaped = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === '{') stack.push('}');
+    else if (ch === '[') stack.push(']');
+    else if (ch === '}' || ch === ']') {
+      if (stack.length > 0 && stack[stack.length - 1] === ch) stack.pop();
+    }
+  }
+  // Close from innermost to outermost
+  const closingCount = stack.length;
+  while (stack.length > 0) {
+    repaired += stack.pop();
+  }
+
+  console.log(`[Parser] Truncation repair applied — closed ${closingCount} brackets`);
+  return repaired;
+}
+
+/** Auto-repair common AI formatting mistakes in the plan */
+function normalizePlan(plan: unknown): void {
+  if (!plan || typeof plan !== 'object') return;
+  const p = plan as Record<string, unknown>;
+
+  // Fix meta.timeSignature: "4/4" → { numerator: 4, denominator: 4 }
+  if (p.meta && typeof p.meta === 'object') {
+    const meta = p.meta as Record<string, unknown>;
+    if (typeof meta.timeSignature === 'string') {
+      const parts = (meta.timeSignature as string).split('/');
+      if (parts.length === 2) {
+        meta.timeSignature = {
+          numerator: parseInt(parts[0]) || 4,
+          denominator: parseInt(parts[1]) || 4,
+        };
+        console.log(`[Parser] Auto-fixed timeSignature: string → object`);
+      }
+    }
+    // Ensure ppq is a number
+    if (typeof meta.ppq === 'string') {
+      meta.ppq = parseInt(meta.ppq as string) || 480;
+    }
+    // Ensure bpm is a number
+    if (typeof meta.bpm === 'string') {
+      meta.bpm = parseInt(meta.bpm as string) || 80;
+    }
+  }
+
+  // Ensure chordProgression entries have required fields
+  if (Array.isArray(p.chordProgression)) {
+    for (let i = 0; i < (p.chordProgression as unknown[]).length; i++) {
+      const entry = (p.chordProgression as unknown[])[i] as Record<string, unknown>;
+      if (typeof entry.bar !== 'number') entry.bar = i + 1;
+      if (typeof entry.beats !== 'number') entry.beats = 4;
+      if (!entry.chord) entry.chord = '?';
+    }
+  }
+
+  // Ensure each track has required fields
+  if (Array.isArray(p.tracks)) {
+    for (let i = 0; i < (p.tracks as unknown[]).length; i++) {
+      const t = (p.tracks as unknown[])[i] as Record<string, unknown>;
+      if (typeof t.midiChannel !== 'number') {
+        // If track has 'channel' instead of 'midiChannel', fix it
+        if (typeof (t as { channel?: number }).channel === 'number') {
+          t.midiChannel = (t as { channel?: number }).channel;
+          delete (t as { channel?: number }).channel;
+        } else {
+          t.midiChannel = i < 5 ? i : 9; // Guess: first 5 tracks melodic, rest drums
+        }
+        console.log(`[Parser] Auto-fixed midiChannel for track "${t.name || i}"`);
+      }
+      if (!t.type) {
+        t.type = 'melody';
+        console.log(`[Parser] Auto-assigned type 'melody' for track "${t.name || i}"`);
+      }
+      if (!t.name) {
+        t.name = `Track ${i + 1}`;
+      }
+      // Ensure notes array exists
+      if (!Array.isArray(t.notes)) {
+        t.notes = [];
+      }
+    }
+  }
+
+  // Ensure usageGuide exists
+  if (!p.usageGuide || typeof p.usageGuide !== 'object') {
+    p.usageGuide = { perTrack: [], overallNotes: '' };
+    console.log(`[Parser] Created empty usageGuide`);
+  } else {
+    const ug = p.usageGuide as Record<string, unknown>;
+    // Ensure perTrack items have midiChannel
+    if (Array.isArray(ug.perTrack)) {
+      const tracks = p.tracks as Array<Record<string, unknown>> | undefined;
+      for (let i = 0; i < (ug.perTrack as unknown[]).length; i++) {
+        const item = (ug.perTrack as unknown[])[i] as Record<string, unknown>;
+        if (typeof item.midiChannel !== 'number' && tracks?.[i]) {
+          item.midiChannel = tracks[i].midiChannel;
+          console.log(`[Parser] Auto-filled perTrack midiChannel from track ${i}`);
+        }
+      }
+    }
+  }
+}
+
+/** Parse and validate AI response into a CompositionPlan */
+export function parseCompositionPlan(raw: string): CompositionPlan {
+  console.log(`[Parser] Raw response length: ${raw.length}`);
+  console.log(`[Parser] First 300 chars: ${raw.slice(0, 300)}`);
+
+  // Step 1: strip markdown fences
+  let text = stripMarkdownFences(raw);
+
+  // Step 2: try to extract JSON object from text
+  const extracted = extractJsonObject(text);
+  if (extracted) {
+    text = extracted;
+  }
+
+  // Step 3: parse attempts
+  let plan: unknown;
+  const errors: string[] = [];
+
+  // Attempt 3a: direct parse
+  try {
+    plan = JSON.parse(text);
+  } catch (e) {
+    errors.push(`Direct parse: ${e}`);
+    // Attempt 3b: repair + parse
+    try {
+      const repaired = repairJson(text);
+      plan = JSON.parse(repaired);
+    } catch (e2) {
+      errors.push(`Repair parse: ${e2}`);
+
+      // Attempt 3c: try the original raw text with extraction
+      try {
+        const rawExtracted = extractJsonObject(raw);
+        if (rawExtracted && rawExtracted !== text) {
+          const rawRepaired = repairJson(rawExtracted);
+          plan = JSON.parse(rawRepaired);
+        } else {
+          throw e2;
+        }
+      } catch (e3) {
+        // Attempt 3d: truncation repair — close unclosed strings/brackets
+        try {
+          const truncated = repairTruncated(text);
+          if (truncated) {
+            const truncRepaired = repairJson(truncated);
+            plan = JSON.parse(truncRepaired);
+            console.log(`[Parser] Truncation repair successful`);
+          } else {
+            throw e3;
+          }
+        } catch (e4) {
+          console.error(`[Parser] All parse attempts failed. Errors: ${errors.join(' | ')}`);
+          console.error(`[Parser] Text (last 500 chars): ${text.slice(-500)}`);
+          throw new ParseError(
+            `Failed to parse AI response as JSON. Response starts with: ${raw.slice(0, 300)}... Response ends with: ...${raw.slice(-200)}`,
+            false,
+          );
+        }
+      }
+    }
+  }
+
+  // Step 4: normalize common AI format mistakes
+  normalizePlan(plan);
+
+  // Step 5: validate structure
+  if (!plan || typeof plan !== 'object') {
+    throw new ParseError('Response is not a JSON object', false);
+  }
+
+  const p = plan as Record<string, unknown>;
+
+  const fieldErrors: string[] = [];
+  if (!p.meta || typeof p.meta !== 'object') fieldErrors.push('meta');
+  if (!Array.isArray(p.tracks)) fieldErrors.push('tracks');
+  if (!Array.isArray(p.chordProgression)) fieldErrors.push('chordProgression');
+  if (!p.usageGuide || typeof p.usageGuide !== 'object') fieldErrors.push('usageGuide');
+
+  if (fieldErrors.length > 0) {
+    console.error(`[Parser] Missing fields: ${fieldErrors.join(', ')}. Keys present: ${Object.keys(p).join(', ')}`);
+    throw new ParseError(
+      `JSON parsed but missing required fields: ${fieldErrors.join(', ')}. Found keys: ${Object.keys(p).join(', ')}`,
+      true,
+    );
+  }
+
+  // Step 5: validate tracks
+  const tracks = p.tracks as unknown[];
+  for (let i = 0; i < tracks.length; i++) {
+    const t = tracks[i] as Record<string, unknown>;
+    if (!t.name || !t.type || t.midiChannel === undefined || !Array.isArray(t.notes)) {
+      throw new ParseError(
+        `Track ${i} ("${t.name || 'unnamed'}") missing required fields (name, type, midiChannel, notes)`,
+        true,
+      );
+    }
+  }
+
+  console.log(`[Parser] Success! ${tracks.length} tracks, ${(p.chordProgression as unknown[]).length} chords`);
+  return plan as CompositionPlan;
+}
+
+/** Build a retry error message for the AI */
+export function buildRetryMessage(originalPrompt: string, error: string): string {
+  return `${originalPrompt}\n\n[ERROR FROM PREVIOUS ATTEMPT]\nYour previous output was invalid. Error: ${error}\nPlease fix ALL validation errors and return ONLY the corrected JSON. Ensure every track has name, type, midiChannel, and notes. Every note has beat, duration, midiNote, and velocity.`;
+}

@@ -1,0 +1,143 @@
+// POST /api/generate — orchestrates AI generation + MIDI compilation
+import { Router } from 'express';
+import { v4 as uuidv4 } from 'uuid';
+import type { GenerationRequest, GenerationResponse } from 'shared';
+import { validateGenerateRequest } from '../middleware/request-validator';
+import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, ParseError } from '../services/ai';
+import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
+import { cacheService } from '../services/cache.service';
+import { config } from '../config';
+
+const router = Router();
+
+router.post('/', validateGenerateRequest, async (req, res, next) => {
+  const startTime = Date.now();
+  const genRequest = req.body as GenerationRequest;
+
+  try {
+    // 1. Build prompts
+    const prompts = buildPrompts(genRequest);
+
+    // 2. Create AI provider
+    const provider = createProvider(genRequest.provider, {
+      apiKey: genRequest.apiKey,
+      model: genRequest.model,
+      customEndpoint: genRequest.customEndpoint,
+    });
+
+    // 3. Call AI with retry logic
+    let compositionPlan;
+    let tokensUsed: number | undefined;
+
+    try {
+      const response = await provider.generate(prompts);
+      tokensUsed = response.tokensUsed;
+      compositionPlan = parseCompositionPlan(response.text);
+    } catch (err) {
+      // Handle reasoning model token exhaustion — retry with higher budget
+      const errMsg = err instanceof Error ? err.message : '';
+      if (errMsg.includes('推理模型') && errMsg.includes('耗尽了所有 tokens')) {
+        console.log('[Generate] Detected reasoning model exhaustion, retrying with 32768 max_tokens...');
+        try {
+          const response = await provider.generate({
+            ...prompts,
+            maxTokens: 32768,
+          });
+          tokensUsed = (tokensUsed || 0) + (response.tokensUsed || 0);
+          compositionPlan = parseCompositionPlan(response.text);
+        } catch (retryErr) {
+          throw retryErr;
+        }
+      } else if (err instanceof ParseError && err.recoverable) {
+        // Retry once with error feedback for validation failures
+        const retryPrompt = buildRetryMessage(prompts.userPrompt, err.message);
+        const retryResponse = await provider.generate({
+          ...prompts,
+          userPrompt: retryPrompt,
+        });
+        tokensUsed = (tokensUsed || 0) + (retryResponse.tokensUsed || 0);
+        compositionPlan = parseCompositionPlan(retryResponse.text);
+      } else {
+        throw err;
+      }
+    }
+
+    // 4. Override meta with user's actual parameters (AI might hallucinate these)
+    compositionPlan.meta = {
+      ...compositionPlan.meta,
+      style: genRequest.style,
+      subStyle: genRequest.subStyle,
+      bpm: genRequest.bpm,
+      key: genRequest.key,
+      bars: genRequest.bars,
+      ppq: 480,
+    };
+
+    // 5. Compile to MIDI
+    const compileResult = compileCompositionToMidi(compositionPlan);
+    const fileName = generateFileName(compositionPlan);
+
+    // 6. Cache the result
+    const id = `gen_${uuidv4().slice(0, 8)}`;
+    const generationMeta = {
+      provider: provider.providerName,
+      model: provider.model,
+      tokensUsed,
+      generationTimeMs: Date.now() - startTime,
+      trackCount: compileResult.trackCount,
+      totalNotes: compileResult.totalNotes,
+    };
+
+    cacheService.set(id, {
+      compositionPlan,
+      midiBuffer: compileResult.midiBuffer,
+      midiDataBase64: compileResult.midiBuffer.toString('base64'),
+      fileName,
+      meta: generationMeta,
+      createdAt: Date.now(),
+    });
+
+    // 7. Respond
+    const response: GenerationResponse = {
+      id,
+      compositionPlan,
+      midiDataBase64: compileResult.midiBuffer.toString('base64'),
+      fileName,
+      meta: generationMeta,
+    };
+
+    res.json(response);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/generate/:id — retrieve cached result
+router.get('/:id', (req, res) => {
+  const cached = cacheService.get(req.params.id);
+  if (!cached) {
+    res.status(404).json({ error: 'Generation not found or expired. Please regenerate.' });
+    return;
+  }
+  res.json({
+    id: req.params.id,
+    compositionPlan: cached.compositionPlan,
+    midiDataBase64: cached.midiDataBase64,
+    fileName: cached.fileName,
+    meta: cached.meta,
+  });
+});
+
+// GET /api/generate/:id/download — download MIDI file
+router.get('/:id/download', (req, res) => {
+  const cached = cacheService.get(req.params.id);
+  if (!cached) {
+    res.status(404).json({ error: 'Generation not found or expired. Please regenerate.' });
+    return;
+  }
+  res.setHeader('Content-Type', 'audio/midi');
+  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(cached.fileName)}"`);
+  res.send(cached.midiBuffer);
+});
+
+export default router;

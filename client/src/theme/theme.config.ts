@@ -1,0 +1,42 @@
+// Dark theme tokens — Splice / Spotify inspired
+export const theme = {
+  colors: {
+    bgPrimary: '#121212',
+    bgSecondary: '#1E1E1E',
+    bgTertiary: '#282828',
+    bgHover: '#333333',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#B3B3B3',
+    textTertiary: '#727272',
+    accentPrimary: '#1DB954',
+    accentHover: '#1ED760',
+    accentMuted: 'rgba(29, 185, 84, 0.15)',
+    border: '#333333',
+    error: '#E74C3C',
+    warning: '#F39C12',
+    success: '#27AE60',
+  },
+  spacing: {
+    xs: '4px',
+    sm: '8px',
+    md: '16px',
+    lg: '24px',
+    xl: '32px',
+    xxl: '48px',
+  },
+  radius: {
+    sm: '4px',
+    md: '8px',
+    lg: '12px',
+    xl: '16px',
+    full: '9999px',
+  },
+  fontSize: {
+    xs: '11px',
+    sm: '13px',
+    md: '15px',
+    lg: '18px',
+    xl: '24px',
+    xxl: '32px',
+  },
+} as const;

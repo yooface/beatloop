@@ -1,0 +1,8 @@
+# TypeScript type checking before commit
+echo "→ Type checking server..."
+npx tsc --noEmit -p server/tsconfig.json || { echo "❌ Server type check failed"; exit 1; }
+
+echo "→ Type checking client..."
+npx tsc --noEmit -p client/tsconfig.json || { echo "❌ Client type check failed"; exit 1; }
+
+echo "✓ All checks passed"
