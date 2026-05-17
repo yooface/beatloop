@@ -41,6 +41,10 @@ Thumbs.db
 *.mid
 *.midi
 
+# Claude Code local settings (do NOT commit)
+.claude/settings.local.json
+.claude/scheduled_tasks.json
+
 # Temporary files
 *.tmp
 *.temp

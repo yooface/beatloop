@@ -1,3 +1,5 @@
+import { Icon } from '@iconify/react';
+
 export default function Header() {
   return (
     <header style={{
@@ -8,7 +10,7 @@ export default function Header() {
       alignItems: 'center',
       gap: 12,
     }}>
-      <span style={{ fontSize: '22px' }}>&#9835;</span>
+      <Icon icon="ph:music-notes-fill" width={24} height={24} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
       <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
         Beat Inspiration
       </span>

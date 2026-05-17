@@ -1,3 +1,5 @@
+import { Icon } from '@iconify/react';
+
 interface Props {
   isPlaying: boolean;
   currentBeat: number;
@@ -32,14 +34,14 @@ export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm,
           onClick={onStop}
           style={btnStyle}
           title="停止"
-        >&#9632;</button>
+        ><Icon icon="mdi:stop" width={18} height={18} /></button>
         {isPlaying ? (
-          <button onClick={onPause} style={{ ...btnStyle, fontSize: '20px' }} title="暂停">
-            &#9646;&#9646;
+          <button onClick={onPause} style={btnStyle} title="暂停">
+            <Icon icon="mdi:pause" width={22} height={22} />
           </button>
         ) : (
-          <button onClick={onPlay} style={{ ...btnStyle, fontSize: '20px' }} title="播放">
-            &#9654;
+          <button onClick={onPlay} style={btnStyle} title="播放">
+            <Icon icon="mdi:play" width={22} height={22} />
           </button>
         )}
         <div style={{ flex: 1 }}>

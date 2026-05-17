@@ -1,3 +1,5 @@
+import { Icon } from '@iconify/react';
+
 interface Props {
   message: string;
   onRetry?: () => void;
@@ -14,7 +16,7 @@ export default function ErrorAlert({ message, onRetry }: Props) {
       borderRadius: 'var(--radius-lg)',
       textAlign: 'center',
     }}>
-      <div style={{ fontSize: '32px', marginBottom: 12 }}>&#9888;</div>
+      <Icon icon="material-symbols:warning-rounded" width={36} height={36} style={{ color: 'var(--error)', marginBottom: 12 }} />
       <div style={{ color: 'var(--error)', fontWeight: 600, marginBottom: 8 }}>生成失败</div>
       <div style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: 16 }}>{message}</div>
       {onRetry && (

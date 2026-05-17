@@ -1,0 +1,1 @@
+- [中文沟通](chinese-communication.md) — 用户要求所有沟通使用中文

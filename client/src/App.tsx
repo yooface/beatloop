@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Icon } from '@iconify/react';
 import AppLayout from './components/layout/AppLayout';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
@@ -133,7 +134,7 @@ export default function App() {
       <main style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
         {gen.state === 'idle' && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', color: 'var(--text-tertiary)', flexDirection: 'column', gap: 16 }}>
-            <div style={{ fontSize: '48px' }}>&#9835;</div>
+            <Icon icon="ph:music-notes-fill" width={56} height={56} style={{ color: 'var(--text-tertiary)' }} />
             <div style={{ fontSize: '18px', color: 'var(--text-secondary)' }}>选择一种风格开始创作</div>
             <div style={{ fontSize: '14px' }}>在左侧选择 Boom Bap 或 Trap，然后挑选一个子风格</div>
           </div>

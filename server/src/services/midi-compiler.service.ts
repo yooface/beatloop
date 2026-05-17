@@ -19,7 +19,7 @@ export function compileCompositionToMidi(plan: CompositionPlan): CompileResult {
   metaTrack.addTrackName(0, `Beat Inspiration - ${meta.subStyle} in ${meta.key} @ ${meta.bpm}bpm`);
   metaTrack.addTempo(0, meta.bpm);
   metaTrack.addTimeSignature(0, meta.timeSignature.numerator, meta.timeSignature.denominator);
-  metaTrack.addEndOfTrack(0);
+  metaTrack.addEndOfTrack(totalTicks);
 
   const allTracks: TrackBuilder[] = [metaTrack];
   let totalNotes = 0;
