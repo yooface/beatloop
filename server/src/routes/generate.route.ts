@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import type { GenerationRequest, GenerationResponse } from 'shared';
 import { validateGenerateRequest } from '../middleware/request-validator';
+import { writeFileSync } from 'fs';
+import { join } from 'path';
 import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, ParseError } from '../services/ai';
 import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
 import { cacheService } from '../services/cache.service';
@@ -73,9 +75,15 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       ppq: 480,
     };
 
-    // 5. Compile to MIDI
+    // 4.5 Debug: save plan to project root
+    try { writeFileSync(join(__dirname, '../../../last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8'); } catch (_) {}
+
+    // 5. Compile to MIDI — drum patterns from DB templates (no randomness)
     const compileResult = await compileCompositionToMidi(compositionPlan);
     const fileName = generateFileName(compositionPlan);
+
+    // Debug: save output for troubleshooting
+    try { writeFileSync(join(__dirname, '../../../last_generated.mid'), compileResult.midiBuffer); } catch (_) {}
 
     // 6. Cache the result
     const id = `gen_${uuidv4().slice(0, 8)}`;

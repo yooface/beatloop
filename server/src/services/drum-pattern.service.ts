@@ -9,7 +9,7 @@ interface DrumStep {
   flam?: boolean;
 }
 
-const TPB = 480; // Ticks per beat
+const TPB = 480;
 
 /** MySQL JSON columns are auto-parsed by mysql2; handle both string and object */
 function parseSteps(raw: any): DrumStep[] {
@@ -31,7 +31,6 @@ export class DrumPatternService {
     styleId: string,
     instrument: string,
     bars: number,
-    aiAdjustments?: { velOffset?: number; probBias?: number; skipBars?: number[] },
   ): Promise<NoteEvent[]> {
     const templates = await getDrumTemplatesByStyle(styleId);
     const template = templates.find(t => t.instrument === instrument);
@@ -39,49 +38,32 @@ export class DrumPatternService {
 
     const steps: DrumStep[] = parseSteps(template.steps);
     const notes: NoteEvent[] = [];
-    const sixteenthDuration = template.grid_division; // 16th note units
-    const beatDuration = sixteenthDuration / 4; // 4 16ths per beat
+    const beatDuration = template.grid_division / 4;
 
     for (let bar = 0; bar < bars; bar++) {
-      // Skip bars if AI requested (for variation/fills)
-      if (aiAdjustments?.skipBars?.includes(bar)) continue;
-
-      const barOffset = bar * 4; // 4 beats per bar
+      const barOffset = bar * 4;
 
       for (const step of steps) {
-        // Probability check
-        const prob = step.prob ?? 1.0;
-        const probBias = aiAdjustments?.probBias ?? 0;
-        if (Math.random() > Math.min(1, prob + probBias)) continue;
+        // Skip silent steps
+        if (step.vel <= 0 && !step.ghost) continue;
 
-        // Calculate beat position
         const beat = barOffset + (step.pos / 4);
-        const duration = beatDuration;
 
-        // Velocity with AI adjustment and ghost note handling
         let vel = step.vel;
-        if (step.ghost) {
-          vel = Math.min(vel || 25, 40); // Ghost notes cap at low velocity
-        }
-        vel = Math.max(1, Math.min(127, vel + (aiAdjustments?.velOffset ?? 0)));
-
-        // Humanize timing: ±2 ticks random, clamp to never go negative
-        const humanizeTicks = template.humanize_amount
-          ? Math.round((Math.random() - 0.5) * template.humanize_amount * TPB)
-          : 0;
+        if (step.ghost) vel = Math.min(vel || 25, 40);
+        vel = Math.max(1, Math.min(127, vel));
 
         notes.push({
-          beat: Math.max(0, beat + humanizeTicks / TPB),
-          duration,
+          beat,
+          duration: beatDuration,
           midiNote: template.midi_note,
           velocity: vel,
         });
 
-        // Handle flam (double hit)
         if (step.flam) {
           notes.push({
-            beat: beat + humanizeTicks / TPB + (4 / TPB), // 4 ticks later (~8ms)
-            duration: duration * 0.5,
+            beat: beat + (4 / TPB),
+            duration: beatDuration * 0.5,
             midiNote: template.midi_note,
             velocity: Math.max(1, vel - 20),
           });
