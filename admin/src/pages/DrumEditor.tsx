@@ -1,28 +1,60 @@
-import React, { useEffect, useState } from 'react';
-import { Select, Card, Button, InputNumber, Slider, Modal, Input, message, Space, Tag, Row, Col } from 'antd';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { Select, Button, Card, message, Space, Tag, Popover, Slider } from 'antd';
+import { PlayCircleOutlined, PauseCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { fetchAllStyles, fetchDrums, updateDrum, type StyleData, type DrumTemplateData } from '../services/admin-api';
+import { DrumMachine } from '../services/drum-machine';
+
+// ─── Types ────────────────────────────────────────────────────────
 
 interface DrumStep {
   pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean;
 }
 
-const STYLE_NAMES: Record<string, string> = {
-  boom: 'Boom Bap', trap: 'Trap',
-};
+interface KitData {
+  id: number; name: string; description: string;
+  samples: Record<string, string>;
+}
+
+const CELL_SIZE = 32;
+const LABEL_WIDTH = 120;
+const STEPS_PER_BAR = 16;
+const TOTAL_BARS = 4;
+const TOTAL_STEPS = STEPS_PER_BAR * TOTAL_BARS; // 64
+
+// ─── Main Component ───────────────────────────────────────────────
 
 export default function DrumEditor() {
   const [styles, setStyles] = useState<StyleData[]>([]);
+  const [kits, setKits] = useState<KitData[]>([]);
   const [selectedStyle, setSelectedStyle] = useState<string>('');
+  const [selectedKit, setSelectedKit] = useState<number>(0);
   const [drums, setDrums] = useState<DrumTemplateData[]>([]);
   const [loading, setLoading] = useState(false);
-  const [editing, setEditing] = useState<DrumTemplateData | null>(null);
+  const [playPos, setPlayPos] = useState(-1);
+  const [playBpm, setPlayBpm] = useState(120);
+  const [dirtySteps, setDirtySteps] = useState<Record<number, DrumStep[]>>({});
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const drumRef = useRef<DrumMachine | null>(null);
+  const allDrumsRef = useRef(drums);
+  allDrumsRef.current = drums;
+  const dirtyRef = useRef(dirtySteps);
+  dirtyRef.current = dirtySteps;
+
+  // Init
   useEffect(() => {
     fetchAllStyles().then(d => setStyles(d.styles)).catch(() => message.error('加载风格失败'));
+    fetch('/api/admin/kits', { headers: { 'x-admin-key': localStorage.getItem('admin-key') || '' } })
+      .then(r => r.json()).then(d => setKits(d.kits || [])).catch(() => {});
+    drumRef.current = new DrumMachine();
+    drumRef.current.onStep((step) => setPlayPos(step));
+    return () => { drumRef.current?.stop(); };
   }, []);
 
+  // Load drums for selected style
   const loadDrums = async (styleId: string) => {
     setSelectedStyle(styleId);
+    setDirtySteps({});
     setLoading(true);
     try {
       const data = await fetchDrums(styleId);
@@ -31,229 +63,272 @@ export default function DrumEditor() {
     setLoading(false);
   };
 
-  const handleSaveDrum = async (values: Partial<DrumTemplateData>) => {
-    if (!editing) return;
-    try {
-      await updateDrum(editing.style_id, editing.id, values);
-      setDrums(prev => prev.map(d => d.id === editing.id ? { ...d, ...values } : d));
-      message.success('已保存');
-      setEditing(null);
-    } catch { message.error('保存失败'); }
+  // Load selected kit
+  const loadKit = async (kitId: number) => {
+    setSelectedKit(kitId);
+    const kit = kits.find(k => k.id === kitId);
+    if (kit && drumRef.current) {
+      await drumRef.current.loadKit(kit.samples);
+    }
   };
+
+  // Toggle step: off → accent(100) → ghost(30) → off
+  const toggleStep = (drumId: number, pos: number) => {
+    const steps = getSteps(drumId);
+    const existing = steps.find(s => s.pos === pos);
+
+    let newSteps: DrumStep[];
+    if (!existing || existing.vel === 0) {
+      // Off → Accent
+      const filtered = steps.filter(s => s.pos !== pos);
+      newSteps = [...filtered, { pos, vel: 100, ghost: false }].sort((a, b) => a.pos - b.pos);
+    } else if (!existing.ghost) {
+      // Accent → Ghost
+      newSteps = steps.map(s => s.pos === pos ? { ...s, vel: 30, ghost: true } : s);
+    } else {
+      // Ghost → Off
+      newSteps = steps.filter(s => s.pos !== pos);
+    }
+
+    setDirtySteps(prev => ({ ...prev, [drumId]: newSteps }));
+  };
+
+  const getSteps = (drumId: number): DrumStep[] => {
+    if (dirtySteps[drumId]) return dirtySteps[drumId];
+    const drum = drums.find(d => d.id === drumId);
+    if (!drum) return [];
+    return typeof drum.steps === 'string' ? JSON.parse(drum.steps) : drum.steps;
+  };
+
+  // Save all dirty drums
+  const handleSaveAll = async () => {
+    for (const [drumIdStr, steps] of Object.entries(dirtyRef.current)) {
+      const drumId = parseInt(drumIdStr);
+      await updateDrum(selectedStyle, drumId, { steps: JSON.stringify(steps) });
+    }
+    setDirtySteps({});
+    const data = await fetchDrums(selectedStyle);
+    setDrums(data.drums);
+    message.success('已保存');
+  };
+
+  // Play / Stop
+  const handlePlay = () => {
+    if (!drumRef.current) return;
+    const dm = drumRef.current;
+    const currentDrums = allDrumsRef.current;
+
+    const pattern = currentDrums.map(d => ({
+      instrument: d.instrument,
+      steps: dirtyRef.current[d.id] || (typeof d.steps === 'string' ? JSON.parse(d.steps) : d.steps),
+    }));
+
+    dm.setBpm(playBpm);
+    dm.setTotalSteps(TOTAL_STEPS);
+    dm.stop();
+    dm.playPattern(pattern);
+  };
+
+  const isPlaying = playPos >= 0;
+  const hasDirty = Object.keys(dirtySteps).length > 0;
 
   return (
     <div>
-      <Card size="small" style={{ marginBottom: 16 }}>
-        <Space>
-          <span style={{ color: '#999' }}>选择风格:</span>
-          <Select
-            style={{ width: 200 }}
-            placeholder="选择风格"
-            value={selectedStyle || undefined}
-            onChange={loadDrums}
-            options={styles.map(s => ({ label: `${s.name} (${s.parent_style})`, value: s.id }))}
-          />
-        </Space>
+      {/* Toolbar */}
+      <Card size="small" styles={{ body: { padding: '12px 16px' } }} style={{ marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <Space>
+            <span style={{ color: '#999', fontSize: 13 }}>风格:</span>
+            <Select style={{ width: 180 }} placeholder="选择风格" value={selectedStyle || undefined}
+              onChange={loadDrums}
+              options={styles.map(s => ({ label: `${s.name} (${s.parent_style})`, value: s.id }))} />
+          </Space>
+          <Space>
+            <span style={{ color: '#999', fontSize: 13 }}>鼓组:</span>
+            <Select style={{ width: 160 }} placeholder="选择鼓组" value={selectedKit || undefined}
+              onChange={loadKit}
+              options={kits.map(k => ({ label: k.name, value: k.id }))} />
+          </Space>
+          <div style={{ flex: 1 }} />
+          <Space>
+            <span style={{ color: '#999', fontSize: 12 }}>BPM</span>
+            <Slider style={{ width: 100, margin: 0 }} min={60} max={200} value={playBpm}
+              onChange={v => setPlayBpm(v)} />
+            <span style={{ color: '#aaa', fontSize: 12, width: 32 }}>{playBpm}</span>
+          </Space>
+          <Button icon={<PlayCircleOutlined />} type="primary" onClick={handlePlay}
+            disabled={!selectedStyle || drums.length === 0 || isPlaying}>
+            Play
+          </Button>
+          <Button icon={<StopOutlined />} onClick={() => drumRef.current?.stop()}
+            disabled={!isPlaying}>
+            Stop
+          </Button>
+          {hasDirty && (
+            <Button type="primary" style={{ background: '#faad14', borderColor: '#faad14' }} onClick={handleSaveAll}>
+              保存修改
+            </Button>
+          )}
+        </div>
       </Card>
 
-      <Row gutter={[16, 16]}>
-        {drums.map(drum => {
-          const steps: DrumStep[] = typeof drum.steps === 'string' ? JSON.parse(drum.steps) : drum.steps;
-          const grid = Array(16).fill(null).map((_, i) => steps.find(s => s.pos === i));
-          return (
-            <Col key={drum.id} xs={24} sm={12} lg={8}>
-              <Card
-                title={
-                  <Space>
-                    <Tag color="green">{drum.instrument}</Tag>
-                    <span>MIDI {drum.midi_note}</span>
-                  </Space>
-                }
-                size="small"
-                extra={
-                  <Button size="small" onClick={() => setEditing(drum)}>编辑</Button>
-                }
-              >
-                <DrumGridDisplay grid={grid} />
-                <div style={{ marginTop: 8, fontSize: 11, color: '#999' }}>
-                  Swing: {Math.round(drum.swing * 100)}% | Humanize: {Math.round(drum.humanize_amount * 100)}%
-                </div>
-              </Card>
-            </Col>
-          );
-        })}
-      </Row>
+      {/* Drum Grid */}
+      {drums.length > 0 ? (
+        <Card size="small" styles={{ body: { padding: 0 } }}>
+          {/* Bar ruler */}
+          <div style={{ display: 'flex', marginLeft: LABEL_WIDTH, borderBottom: '1px solid #333' }}>
+            {Array(TOTAL_BARS).fill(null).map((_, bar) => (
+              <div key={bar} style={{
+                width: STEPS_PER_BAR * CELL_SIZE, textAlign: 'center',
+                borderRight: '2px solid #444', padding: '4px 0',
+                fontSize: 11, color: '#888', background: '#1a1a1a',
+              }}>
+                Bar {bar + 1}
+              </div>
+            ))}
+          </div>
 
-      {editing && (
-        <DrumEditModal
-          drum={editing}
-          onSave={handleSaveDrum}
-          onClose={() => setEditing(null)}
-        />
+          {/* Scrollable grid area */}
+          <div
+            ref={scrollRef}
+            style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 280px)' }}
+          >
+            {/* Column headers (beat markers) */}
+            <div style={{ display: 'flex', marginLeft: LABEL_WIDTH, position: 'sticky', top: 0, zIndex: 2, background: '#141414' }}>
+              {Array(TOTAL_STEPS).fill(null).map((_, i) => (
+                <div key={i} style={{
+                  width: CELL_SIZE, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  borderRight: i % 4 === 0 ? '1px solid #444' : '1px solid #2a2a2a',
+                  fontSize: 9, color: i % 4 === 0 ? '#888' : '#555',
+                  background: i % 16 === 0 ? '#1a1a1a' : 'transparent',
+                }}>
+                  {i % 4 === 0 ? `${Math.floor(i / 4) + 1}.${i % 4 + 1}` : ''}
+                </div>
+              ))}
+            </div>
+
+            {/* Instrument rows */}
+            {drums.map(drum => {
+              const steps = getSteps(drum.id);
+              return (
+                <DrumRow
+                  key={drum.id}
+                  drum={drum}
+                  steps={steps}
+                  onToggleStep={pos => toggleStep(drum.id, pos)}
+                  onUpdateVel={(pos, vel) => {
+                    const s = getSteps(drum.id);
+                    const updated = s.map(st => st.pos === pos ? { ...st, vel: Math.max(1, Math.min(127, vel)) } : st);
+                    setDirtySteps(prev => ({ ...prev, [drum.id]: updated }));
+                  }}
+                  playPos={playPos}
+                />
+              );
+            })}
+          </div>
+        </Card>
+      ) : (
+        <div style={{ textAlign: 'center', padding: 60, color: '#666' }}>选择风格后编辑鼓组</div>
       )}
     </div>
   );
 }
 
-function DrumGridDisplay({ grid }: { grid: (DrumStep | undefined)[] }) {
-  return (
-    <div style={{ display: 'flex', gap: 2 }}>
-      {grid.map((step, i) => {
-        const hasNote = step && step.vel > 0;
-        const isGhost = step?.ghost;
-        const intensity = hasNote ? step.vel / 127 : 0;
-        const bg = hasNote
-          ? isGhost ? `rgba(29,185,84,${0.3 + intensity * 0.3})` : `rgba(29,185,84,${0.4 + intensity * 0.6})`
-          : 'rgba(255,255,255,0.04)';
-        return (
-          <div key={i} style={{
-            width: '6.25%', height: 32, background: bg,
-            borderRadius: 2, border: `1px solid ${i % 4 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)'}`,
-            transition: 'background 0.1s',
-          }} />
-        );
-      })}
-    </div>
-  );
-}
+// ─── Drum Row Component ───────────────────────────────────────────
 
-function DrumEditModal({ drum, onSave, onClose }: {
+function DrumRow({ drum, steps, onToggleStep, onUpdateVel, playPos }: {
   drum: DrumTemplateData;
-  onSave: (v: Partial<DrumTemplateData>) => Promise<void>;
-  onClose: () => void;
+  steps: DrumStep[];
+  onToggleStep: (pos: number) => void;
+  onUpdateVel: (pos: number, vel: number) => void;
+  playPos: number;
 }) {
-  const steps: DrumStep[] = typeof drum.steps === 'string' ? JSON.parse(drum.steps) : drum.steps;
-  const [stepData, setStepData] = useState<DrumStep[]>(steps);
-  const [swing, setSwing] = useState(drum.swing);
-  const [humanize, setHumanize] = useState(drum.humanize_amount);
-  const [desc, setDesc] = useState(drum.description);
-  const [saving, setSaving] = useState(false);
-
-  const toggleStep = (pos: number) => {
-    setStepData(prev => {
-      const existing = prev.find(s => s.pos === pos);
-      if (existing && existing.vel > 0 && !existing.ghost) {
-        // Make it a ghost note
-        return prev.map(s => s.pos === pos ? { ...s, vel: 30, ghost: true } : s);
-      } else if (existing && existing.ghost) {
-        // Remove
-        return prev.filter(s => s.pos !== pos);
-      } else {
-        // Add as regular hit
-        const filtered = prev.filter(s => s.pos !== pos);
-        return [...filtered, { pos, vel: 100, ghost: false }].sort((a, b) => a.pos - b.pos);
-      }
-    });
-  };
-
-  const setVel = (pos: number, vel: number) => {
-    setStepData(prev => prev.map(s => s.pos === pos ? { ...s, vel: Math.max(1, Math.min(127, vel)) } : s));
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    await onSave({
-      steps: JSON.stringify(stepData),
-      swing,
-      humanize_amount: humanize,
-      description: desc,
-    });
-    setSaving(false);
-  };
+  const grid: (DrumStep | undefined)[] = Array(TOTAL_STEPS).fill(null);
+  for (const s of steps) {
+    if (s.pos < TOTAL_STEPS) grid[s.pos] = s;
+  }
 
   return (
-    <Modal
-      title={`编辑鼓组: ${drum.style_id} - ${drum.instrument} (MIDI ${drum.midi_note})`}
-      open
-      onCancel={onClose}
-      onOk={handleSave}
-      confirmLoading={saving}
-      width={700}
-    >
-      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-        <div>
-          <div style={{ marginBottom: 8, color: '#999', fontSize: 12 }}>
-            Step 网格 (点击切换: 重击 → Ghost → 静音)
-          </div>
-          <div style={{ display: 'flex', gap: 3 }}>
-            {Array(16).fill(null).map((_, i) => {
-              const step = stepData.find(s => s.pos === i);
-              const hasHit = step && step.vel > 0 && !step.ghost;
-              const isGhost = step?.ghost;
-              const bg = hasHit ? '#1DB954' : isGhost ? 'rgba(29,185,84,0.35)' : 'rgba(255,255,255,0.06)';
-              return (
-                <button
-                  key={i}
-                  onClick={() => toggleStep(i)}
-                  style={{
-                    width: '6.25%', height: 52, background: bg,
-                    border: `1px solid ${i % 4 === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)'}`,
-                    borderRadius: 3, cursor: 'pointer',
-                    display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-                    paddingBottom: 2, fontSize: 10, color: '#fff',
-                    position: 'relative',
-                  }}
-                >
-                  {(hasHit || isGhost) ? (
-                    <div style={{
-                      position: 'absolute', top: 2, fontSize: 9,
-                      color: hasHit ? '#fff' : 'rgba(255,255,255,0.5)',
-                    }}>
-                      {hasHit ? '●' : '○'}
-                    </div>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-          {/* Step labels */}
-          <div style={{ display: 'flex', marginTop: 4, fontSize: 10, color: '#666' }}>
-            {Array(4).fill(null).map((_, i) => (
-              <div key={i} style={{ width: '25%', textAlign: 'center' }}>Beat {i + 1}</div>
-            ))}
-          </div>
-        </div>
+    <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #2a2a2a' }}>
+      {/* Label */}
+      <div style={{
+        width: LABEL_WIDTH, minWidth: LABEL_WIDTH, padding: '4px 8px',
+        display: 'flex', alignItems: 'center', gap: 6,
+        background: '#1a1a1a', position: 'sticky', left: 0, zIndex: 1,
+        borderRight: '2px solid #333',
+      }}>
+        <Tag color={drum.instrument === 'kick' ? 'blue' : drum.instrument === 'snare' ? 'red' : drum.instrument === 'hihat' ? 'cyan' : 'purple'}
+          style={{ margin: 0, fontSize: 10 }}>
+          {drum.instrument}
+        </Tag>
+        <span style={{ fontSize: 10, color: '#666' }}>N{drum.midi_note}</span>
+      </div>
 
-        {/* Velocity editor for active steps */}
-        {stepData.filter(s => s.vel > 0).length > 0 && (
-          <div>
-            <div style={{ marginBottom: 8, color: '#999', fontSize: 12 }}>力度调节</div>
-            {stepData.filter(s => s.vel > 0).map(s => (
-              <div key={s.pos} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <Tag style={{ width: 50, textAlign: 'center' }}>{s.pos / 4 + 1}.{(s.pos % 4) + 1}</Tag>
-                <Slider
-                  style={{ flex: 1 }} min={1} max={127}
-                  value={s.vel}
-                  onChange={v => setVel(s.pos, v)}
-                />
-                <span style={{ width: 30, fontSize: 12, color: '#999' }}>{s.vel}</span>
+      {/* Step cells */}
+      <div style={{ display: 'flex' }}>
+        {grid.map((step, i) => {
+          const isAccent = step && step.vel > 0 && !step.ghost;
+          const isGhost = step?.ghost;
+          const isActive = step && step.vel > 0;
+          const isBeatStart = i % 4 === 0;
+          const isBarStart = i % 16 === 0;
+          const isPlaying = i === playPos;
+
+          let bg = 'transparent';
+          if (isActive) {
+            if (isAccent) {
+              const alpha = 0.4 + (step.vel / 127) * 0.55;
+              bg = `rgba(29,185,84,${alpha})`;
+            } else if (isGhost) {
+              bg = 'rgba(29,185,84,0.25)';
+            }
+          }
+
+          return (
+            <Popover key={i} content={
+              isActive ? (
+                <div style={{ width: 120 }}>
+                  <div style={{ fontSize: 11, marginBottom: 4 }}>
+                    Beat {Math.floor(i / 4) + 1}.{(i % 4) + 1} — {isGhost ? 'Ghost' : 'Accent'}
+                  </div>
+                  <Slider min={1} max={127} value={step.vel}
+                    onChange={v => onUpdateVel(i, v)} />
+                </div>
+              ) : null
+            } trigger="contextMenu">
+              <div
+                onClick={() => onToggleStep(i)}
+                onContextMenu={e => { e.preventDefault(); if (!isActive) onToggleStep(i); }}
+                title={`Beat ${Math.floor(i / 4) + 1}.${(i % 4) + 1}${isAccent ? ` vel:${step.vel}` : isGhost ? ' ghost' : ''}`}
+                style={{
+                  width: CELL_SIZE, height: CELL_SIZE,
+                  background: bg,
+                  borderRight: isBarStart ? '2px solid #444' : isBeatStart ? '1px solid #333' : '1px solid #2a2a2a',
+                  cursor: 'pointer',
+                  transition: 'background 0.08s',
+                  position: 'relative',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}
+              >
+                {isActive && (
+                  <div style={{
+                    width: isAccent ? 10 : 6, height: isAccent ? 10 : 6,
+                    borderRadius: '50%',
+                    background: isAccent ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
+                    transition: 'all 0.08s',
+                  }} />
+                )}
+                {isPlaying && (
+                  <div style={{
+                    position: 'absolute', bottom: 0, left: 0, right: 0, height: 2,
+                    background: '#faad14',
+                  }} />
+                )}
               </div>
-            ))}
-          </div>
-        )}
-
-        <Row gutter={16}>
-          <Col span={8}>
-            <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>Swing</div>
-            <Slider min={0} max={0.5} step={0.01} value={swing} onChange={setSwing} />
-            <span style={{ fontSize: 11, color: '#666' }}>{Math.round(swing * 100)}%</span>
-          </Col>
-          <Col span={8}>
-            <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>Humanize</div>
-            <Slider min={0} max={0.2} step={0.01} value={humanize} onChange={setHumanize} />
-            <span style={{ fontSize: 11, color: '#666' }}>{Math.round(humanize * 100)}%</span>
-          </Col>
-          <Col span={8}>
-            <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>MIDI Note</div>
-            <InputNumber value={drum.midi_note} disabled style={{ width: '100%' }} />
-          </Col>
-        </Row>
-
-        <div>
-          <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>描述</div>
-          <Input.TextArea value={desc} onChange={e => setDesc(e.target.value)} rows={2} />
-        </div>
-      </Space>
-    </Modal>
+            </Popover>
+          );
+        })}
+      </div>
+    </div>
   );
 }

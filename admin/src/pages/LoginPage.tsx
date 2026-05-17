@@ -15,6 +15,7 @@ export default function LoginPage({ onSuccess }: Props) {
 
   const handleLogin = async () => {
     setAdminKey(key);
+    localStorage.setItem('admin-key', key);
     try {
       const resp = await fetch('/api/admin/styles', {
         headers: { 'x-admin-key': key },
@@ -24,6 +25,7 @@ export default function LoginPage({ onSuccess }: Props) {
       } else {
         setError('Admin Key 不正确');
         setAdminKey('');
+        localStorage.removeItem('admin-key');
       }
     } catch {
       setError('无法连接到服务器');
