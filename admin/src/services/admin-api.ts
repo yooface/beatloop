@@ -43,12 +43,19 @@ export interface PromptTemplateData {
 export const fetchAllStyles = () => request<{ styles: StyleData[] }>('/styles');
 export const updateStyle = (id: string, data: Partial<StyleData>) =>
   request<{ style: StyleData }>(`/styles/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const createStyle = (data: Partial<StyleData>) =>
+  request<{ style: StyleData }>('/styles', { method: 'POST', body: JSON.stringify(data) });
+export const deleteStyle = (id: string) =>
+  request<{ ok: boolean }>(`/styles/${id}`, { method: 'DELETE' });
 
 export const fetchDrums = (styleId: string) =>
   request<{ drums: DrumTemplateData[] }>(`/drums/${styleId}`);
-
 export const updateDrum = (styleId: string, drumId: number, data: Partial<DrumTemplateData>) =>
   request<{ ok: boolean }>(`/drums/${styleId}/${drumId}`, { method: 'PUT', body: JSON.stringify(data) });
+export const createDrum = (styleId: string, data: Partial<DrumTemplateData>) =>
+  request<{ id: number }>(`/drums/${styleId}`, { method: 'POST', body: JSON.stringify(data) });
+export const deleteDrum = (styleId: string, drumId: number) =>
+  request<{ ok: boolean }>(`/drums/${styleId}/${drumId}`, { method: 'DELETE' });
 
 export const fetchAllPrompts = () => request<{ prompts: PromptTemplateData[] }>('/prompts');
 export const updatePrompt = (id: string, content: string) =>

@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { getAllStyles, getStyleById, updateStyle } from '../../db/repositories';
+import { getAllStyles, getStyleById } from '../../db/repositories';
+import { getPool } from '../../db/connection';
 
 const router = Router();
 
@@ -15,9 +16,36 @@ router.get('/:id', async (req, res) => {
 });
 
 router.put('/:id', async (req, res) => {
-  await updateStyle(req.params.id, req.body);
+  const fields = Object.keys(req.body).filter((k: string) => k !== 'id');
+  if (fields.length > 0) {
+    const setClause = fields.map(f => `${f} = ?`).join(', ');
+    const values = fields.map(f => (req.body as any)[f]);
+    await getPool().query(`UPDATE style_presets SET ${setClause} WHERE id = ?`, [...values, req.params.id]);
+  }
   const updated = await getStyleById(req.params.id);
   res.json({ style: updated });
+});
+
+router.post('/', async (req, res) => {
+  const { id, name, parent_style } = req.body;
+  if (!id || !name || !parent_style) {
+    res.status(400).json({ error: 'id, name, parent_style required' });
+    return;
+  }
+  await getPool().query(
+    `INSERT INTO style_presets (id, name, parent_style, description, bpm_default, bpm_min, bpm_max,
+     recommended_keys, harmonic_character, melodic_character, bass_character, drum_character,
+     common_progressions, production_notes)
+     VALUES (?, ?, ?, ?, 140, 70, 180, '[]', '', '', '', '', '[]', '')`,
+    [id, name, parent_style, req.body.description || ''],
+  );
+  const style = await getStyleById(id);
+  res.status(201).json({ style });
+});
+
+router.delete('/:id', async (req, res) => {
+  await getPool().query('DELETE FROM style_presets WHERE id = ?', [req.params.id]);
+  res.json({ ok: true });
 });
 
 export default router;

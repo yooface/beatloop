@@ -5,10 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Beat Inspiration Admin</title>
     <style>
-      body {
-        margin: 0;
-        padding: 0;
-      }
+      body { margin: 0; padding: 0; background: #121212; }
+
+      /* Dark scrollbar */
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: #1a1a1a; }
+      ::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+      ::-webkit-scrollbar-thumb:hover { background: #555; }
+      ::-webkit-scrollbar-corner { background: #1a1a1a; }
+
+      /* Firefox */
+      * { scrollbar-width: thin; scrollbar-color: #444 #1a1a1a; }
     </style>
   </head>
   <body>

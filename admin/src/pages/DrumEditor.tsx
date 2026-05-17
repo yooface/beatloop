@@ -1,334 +1,362 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Select, Button, Card, message, Space, Tag, Popover, Slider } from 'antd';
-import { PlayCircleOutlined, PauseCircleOutlined, StopOutlined } from '@ant-design/icons';
-import { fetchAllStyles, fetchDrums, updateDrum, type StyleData, type DrumTemplateData } from '../services/admin-api';
+import { Select, Button, Card, message, Space, Tag, Popover, Slider, Modal, InputNumber, Input } from 'antd';
+import { PlayCircleOutlined, StopOutlined, PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { fetchAllStyles, fetchDrums, updateDrum, createDrum, deleteDrum, type StyleData, type DrumTemplateData } from '../services/admin-api';
 import { DrumMachine } from '../services/drum-machine';
 
-// ─── Types ────────────────────────────────────────────────────────
+interface DrumStep { pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean; }
+interface KitData { id: number; name: string; description: string; samples: Record<string, string>; }
 
-interface DrumStep {
-  pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean;
-}
+const CELL = 32;
+const LABEL = 120;
+const SPB = 16;
+const BARS = 4;
+const TOTAL = SPB * BARS;
 
-interface KitData {
-  id: number; name: string; description: string;
-  samples: Record<string, string>;
-}
+// GM Drum sound library for adding new tracks
+const GM_DRUM_SOUNDS: { label: string; instrument: string; midiNote: number; color: string }[] = [
+  { label: 'Kick 808', instrument: 'kick', midiNote: 36, color: '#1677ff' },
+  { label: 'Snare', instrument: 'snare', midiNote: 38, color: '#f5222d' },
+  { label: 'Snare (Electric)', instrument: 'snare', midiNote: 40, color: '#f5222d' },
+  { label: 'Clap', instrument: 'clap', midiNote: 39, color: '#fa8c16' },
+  { label: 'Rimshot', instrument: 'percussion', midiNote: 37, color: '#722ed1' },
+  { label: 'HH Closed', instrument: 'hihat', midiNote: 42, color: '#13c2c2' },
+  { label: 'HH Open', instrument: 'oh', midiNote: 46, color: '#13c2c2' },
+  { label: 'HH Pedal', instrument: 'hihat', midiNote: 44, color: '#13c2c2' },
+  { label: 'Ride Cymbal', instrument: 'crash', midiNote: 51, color: '#13c2c2' },
+  { label: 'Crash Cymbal', instrument: 'crash', midiNote: 49, color: '#eb2f96' },
+  { label: 'Cowbell', instrument: 'cowbell', midiNote: 56, color: '#faad14' },
+  { label: 'Tambourine', instrument: 'percussion', midiNote: 54, color: '#722ed1' },
+  { label: 'Shaker', instrument: 'percussion', midiNote: 70, color: '#722ed1' },
+  { label: 'Triangle (Mute)', instrument: 'fx', midiNote: 80, color: '#a0d911' },
+  { label: 'Triangle (Open)', instrument: 'fx', midiNote: 81, color: '#a0d911' },
+  { label: 'Hi Tom', instrument: 'tom', midiNote: 50, color: '#2f54eb' },
+  { label: 'Mid Tom', instrument: 'tom', midiNote: 47, color: '#2f54eb' },
+  { label: 'Low Tom', instrument: 'tom', midiNote: 45, color: '#2f54eb' },
+  { label: 'High Bongo', instrument: 'percussion', midiNote: 60, color: '#722ed1' },
+  { label: 'Low Bongo', instrument: 'percussion', midiNote: 61, color: '#722ed1' },
+];
 
-const CELL_SIZE = 32;
-const LABEL_WIDTH = 120;
-const STEPS_PER_BAR = 16;
-const TOTAL_BARS = 4;
-const TOTAL_STEPS = STEPS_PER_BAR * TOTAL_BARS; // 64
-
-// ─── Main Component ───────────────────────────────────────────────
+const COLOR_MAP: Record<string, string> = {
+  kick: '#1677ff', snare: '#f5222d', clap: '#fa8c16', hihat: '#13c2c2',
+  oh: '#13c2c2', percussion: '#722ed1', cowbell: '#faad14', crash: '#eb2f96',
+  fx: '#a0d911', tom: '#2f54eb',
+};
 
 export default function DrumEditor() {
   const [styles, setStyles] = useState<StyleData[]>([]);
   const [kits, setKits] = useState<KitData[]>([]);
-  const [selectedStyle, setSelectedStyle] = useState<string>('');
-  const [selectedKit, setSelectedKit] = useState<number>(0);
+  const [styleId, setStyleId] = useState('');
+  const [kitId, setKitId] = useState(0);
   const [drums, setDrums] = useState<DrumTemplateData[]>([]);
-  const [loading, setLoading] = useState(false);
   const [playPos, setPlayPos] = useState(-1);
   const [playBpm, setPlayBpm] = useState(120);
-  const [dirtySteps, setDirtySteps] = useState<Record<number, DrumStep[]>>({});
+  const [dirty, setDirty] = useState<Record<number, DrumStep[]>>({});
+  const [addOpen, setAddOpen] = useState(false);
+  const [newInst, setNewInst] = useState(GM_DRUM_SOUNDS[0]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const drumRef = useRef<DrumMachine | null>(null);
-  const allDrumsRef = useRef(drums);
-  allDrumsRef.current = drums;
-  const dirtyRef = useRef(dirtySteps);
-  dirtyRef.current = dirtySteps;
+  const dmRef = useRef<DrumMachine | null>(null);
+  const drumsRef = useRef(drums); drumsRef.current = drums;
+  const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
 
-  // Init
   useEffect(() => {
-    fetchAllStyles().then(d => setStyles(d.styles)).catch(() => message.error('加载风格失败'));
+    fetchAllStyles().then(d => setStyles(d.styles)).catch(() => {});
     fetch('/api/admin/kits', { headers: { 'x-admin-key': localStorage.getItem('admin-key') || '' } })
       .then(r => r.json()).then(d => setKits(d.kits || [])).catch(() => {});
-    drumRef.current = new DrumMachine();
-    drumRef.current.onStep((step) => setPlayPos(step));
-    return () => { drumRef.current?.stop(); };
+    dmRef.current = new DrumMachine();
+    dmRef.current.onStep(s => setPlayPos(s));
+    return () => { dmRef.current?.stop(); };
   }, []);
 
-  // Load drums for selected style
-  const loadDrums = async (styleId: string) => {
-    setSelectedStyle(styleId);
-    setDirtySteps({});
-    setLoading(true);
-    try {
-      const data = await fetchDrums(styleId);
-      setDrums(data.drums);
-    } catch { message.error('加载鼓组失败'); }
-    setLoading(false);
+  const loadDrums = async (id: string) => {
+    setStyleId(id); setDirty({});
+    try { const d = await fetchDrums(id); setDrums(d.drums); } catch { message.error('加载失败'); }
   };
-
-  // Load selected kit
-  const loadKit = async (kitId: number) => {
-    setSelectedKit(kitId);
-    const kit = kits.find(k => k.id === kitId);
-    if (kit && drumRef.current) {
-      await drumRef.current.loadKit(kit.samples);
-    }
-  };
-
-  // Toggle step: off → accent(100) → ghost(30) → off
-  const toggleStep = (drumId: number, pos: number) => {
-    const steps = getSteps(drumId);
-    const existing = steps.find(s => s.pos === pos);
-
-    let newSteps: DrumStep[];
-    if (!existing || existing.vel === 0) {
-      // Off → Accent
-      const filtered = steps.filter(s => s.pos !== pos);
-      newSteps = [...filtered, { pos, vel: 100, ghost: false }].sort((a, b) => a.pos - b.pos);
-    } else if (!existing.ghost) {
-      // Accent → Ghost
-      newSteps = steps.map(s => s.pos === pos ? { ...s, vel: 30, ghost: true } : s);
-    } else {
-      // Ghost → Off
-      newSteps = steps.filter(s => s.pos !== pos);
-    }
-
-    setDirtySteps(prev => ({ ...prev, [drumId]: newSteps }));
+  const loadKit = async (id: number) => {
+    setKitId(id);
+    const kit = kits.find(k => k.id === id);
+    if (kit && dmRef.current) await dmRef.current.loadKit(kit.samples);
   };
 
   const getSteps = (drumId: number): DrumStep[] => {
-    if (dirtySteps[drumId]) return dirtySteps[drumId];
-    const drum = drums.find(d => d.id === drumId);
-    if (!drum) return [];
-    return typeof drum.steps === 'string' ? JSON.parse(drum.steps) : drum.steps;
+    if (dirty[drumId]) return dirty[drumId];
+    const d = drums.find(x => x.id === drumId);
+    if (!d) return [];
+    return typeof d.steps === 'string' ? JSON.parse(d.steps) : d.steps;
   };
 
-  // Save all dirty drums
-  const handleSaveAll = async () => {
-    for (const [drumIdStr, steps] of Object.entries(dirtyRef.current)) {
-      const drumId = parseInt(drumIdStr);
-      await updateDrum(selectedStyle, drumId, { steps: JSON.stringify(steps) });
+  const toggle = (drumId: number, pos: number) => {
+    const steps = getSteps(drumId);
+    const ex = steps.find(s => s.pos === pos);
+    let ns: DrumStep[];
+    if (!ex || ex.vel === 0) {
+      ns = [...steps.filter(s => s.pos !== pos), { pos, vel: 100, ghost: false }].sort((a, b) => a.pos - b.pos);
+    } else if (!ex.ghost) {
+      ns = steps.map(s => s.pos === pos ? { ...s, vel: 30, ghost: true } : s);
+    } else {
+      ns = steps.filter(s => s.pos !== pos);
     }
-    setDirtySteps({});
-    const data = await fetchDrums(selectedStyle);
+    setDirty(p => ({ ...p, [drumId]: ns }));
+  };
+
+  const saveAll = async () => {
+    for (const [idStr, steps] of Object.entries(dirtyRef.current)) {
+      const id = parseInt(idStr);
+      await updateDrum(styleId, id, { steps: JSON.stringify(steps) });
+    }
+    setDirty({});
+    const data = await fetchDrums(styleId);
     setDrums(data.drums);
     message.success('已保存');
   };
 
-  // Play / Stop
-  const handlePlay = () => {
-    if (!drumRef.current) return;
-    const dm = drumRef.current;
-    const currentDrums = allDrumsRef.current;
+  const handleAdd = async () => {
+    try {
+      const emptySteps: DrumStep[] = [];
+      const res = await createDrum(styleId, {
+        instrument: newInst.instrument,
+        midi_note: newInst.midiNote,
+        grid_division: 16,
+        swing: 0,
+        humanize_amount: 0.05,
+        steps: JSON.stringify(emptySteps),
+        description: '',
+      });
+      setDrums(prev => [...prev, {
+        id: res.id, style_id: styleId,
+        instrument: newInst.instrument,
+        midi_note: newInst.midiNote,
+        grid_division: 16, swing: 0, humanize_amount: 0.05,
+        steps: '[]', description: '',
+      }]);
+      setAddOpen(false);
+      message.success(`已添加 ${newInst.label}`);
+    } catch { message.error('添加失败'); }
+  };
 
-    const pattern = currentDrums.map(d => ({
+  const handleDelete = async (drumId: number) => {
+    try {
+      await deleteDrum(styleId, drumId);
+      setDrums(prev => prev.filter(d => d.id !== drumId));
+      setDirty(prev => { const n = { ...prev }; delete n[drumId]; return n; });
+      message.success('已删除');
+    } catch { message.error('删除失败'); }
+  };
+
+  const handlePlay = () => {
+    if (!dmRef.current) return;
+    const dm = dmRef.current;
+    dm.setBpm(playBpm);
+    dm.setTotalSteps(TOTAL);
+    dm.stop();
+    const pattern = drumsRef.current.map(d => ({
       instrument: d.instrument,
       steps: dirtyRef.current[d.id] || (typeof d.steps === 'string' ? JSON.parse(d.steps) : d.steps),
     }));
-
-    dm.setBpm(playBpm);
-    dm.setTotalSteps(TOTAL_STEPS);
-    dm.stop();
     dm.playPattern(pattern);
   };
 
   const isPlaying = playPos >= 0;
-  const hasDirty = Object.keys(dirtySteps).length > 0;
+  const hasDirty = Object.keys(dirty).length > 0;
 
   return (
     <div>
-      {/* Toolbar */}
-      <Card size="small" styles={{ body: { padding: '12px 16px' } }} style={{ marginBottom: 12 }}>
+      <Card size="small" styles={{ body: { padding: '10px 16px' } }} style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <Space>
-            <span style={{ color: '#999', fontSize: 13 }}>风格:</span>
-            <Select style={{ width: 180 }} placeholder="选择风格" value={selectedStyle || undefined}
-              onChange={loadDrums}
+          <Space><span style={{ color: '#999', fontSize: 13 }}>风格:</span>
+            <Select style={{ width: 180 }} placeholder="选择风格" value={styleId || undefined} onChange={loadDrums}
               options={styles.map(s => ({ label: `${s.name} (${s.parent_style})`, value: s.id }))} />
           </Space>
-          <Space>
-            <span style={{ color: '#999', fontSize: 13 }}>鼓组:</span>
-            <Select style={{ width: 160 }} placeholder="选择鼓组" value={selectedKit || undefined}
-              onChange={loadKit}
+          <Space><span style={{ color: '#999', fontSize: 13 }}>鼓组:</span>
+            <Select style={{ width: 150 }} placeholder="采样鼓组" value={kitId || undefined} onChange={loadKit}
               options={kits.map(k => ({ label: k.name, value: k.id }))} />
           </Space>
           <div style={{ flex: 1 }} />
-          <Space>
-            <span style={{ color: '#999', fontSize: 12 }}>BPM</span>
-            <Slider style={{ width: 100, margin: 0 }} min={60} max={200} value={playBpm}
-              onChange={v => setPlayBpm(v)} />
-            <span style={{ color: '#aaa', fontSize: 12, width: 32 }}>{playBpm}</span>
+          <Space><span style={{ color: '#999', fontSize: 12 }}>BPM</span>
+            <Slider style={{ width: 90, margin: 0 }} min={60} max={200} value={playBpm} onChange={v => setPlayBpm(v)} />
+            <span style={{ color: '#aaa', fontSize: 12, width: 28 }}>{playBpm}</span>
           </Space>
           <Button icon={<PlayCircleOutlined />} type="primary" onClick={handlePlay}
-            disabled={!selectedStyle || drums.length === 0 || isPlaying}>
-            Play
-          </Button>
-          <Button icon={<StopOutlined />} onClick={() => drumRef.current?.stop()}
-            disabled={!isPlaying}>
-            Stop
-          </Button>
-          {hasDirty && (
-            <Button type="primary" style={{ background: '#faad14', borderColor: '#faad14' }} onClick={handleSaveAll}>
-              保存修改
-            </Button>
-          )}
+            disabled={!styleId || drums.length === 0 || isPlaying}>Play</Button>
+          <Button icon={<StopOutlined />} onClick={() => dmRef.current?.stop()} disabled={!isPlaying}>Stop</Button>
+          <Button icon={<PlusOutlined />} onClick={() => setAddOpen(true)} disabled={!styleId}>添加轨道</Button>
+          {hasDirty && <Button type="primary" style={{ background: '#faad14', borderColor: '#faad14' }} onClick={saveAll}>保存修改</Button>}
         </div>
       </Card>
 
-      {/* Drum Grid */}
       {drums.length > 0 ? (
         <Card size="small" styles={{ body: { padding: 0 } }}>
-          {/* Bar ruler */}
-          <div style={{ display: 'flex', marginLeft: LABEL_WIDTH, borderBottom: '1px solid #333' }}>
-            {Array(TOTAL_BARS).fill(null).map((_, bar) => (
-              <div key={bar} style={{
-                width: STEPS_PER_BAR * CELL_SIZE, textAlign: 'center',
-                borderRight: '2px solid #444', padding: '4px 0',
-                fontSize: 11, color: '#888', background: '#1a1a1a',
-              }}>
-                Bar {bar + 1}
+          <div ref={scrollRef} style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 270px)' }}>
+            {/*
+              Grid: label(120) [16 steps(32) * 2px sep] × 3 + 16 steps(32)
+              = 120 + (16*32 + 2)*3 + 16*32 = 120 + 514*3 + 512
+              Separator columns make bar boundaries PHYSICAL grid lines — impossible to misalign.
+            */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: `${LABEL}px ${Array(BARS).fill(null).map(() => `repeat(${SPB}, ${CELL}px)`).join(' 2px ')}`,
+              width: 'max-content',
+            }}>
+              {/* Row 0: Bar ruler (sticky) */}
+              <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'subgrid',
+                position: 'sticky', top: 0, zIndex: 3, height: 22 }}>
+                <div style={{ background: '#141414' }} />
+                {Array(BARS).fill(null).map((_, bar) => (
+                  <React.Fragment key={bar}>
+                    {/* 16 step cells for this bar */}
+                    <div style={{
+                      gridColumn: `${bar * (SPB + 1) + 2} / ${bar * (SPB + 1) + SPB + 2}`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: '#1a1a1a', fontSize: 11, color: '#888',
+                    }}>Bar {bar + 1}</div>
+                    {/* Separator column (except after last bar) */}
+                    {bar < BARS - 1 && <div style={{ background: '#2a2a2a' }} />}
+                  </React.Fragment>
+                ))}
               </div>
-            ))}
-          </div>
 
-          {/* Scrollable grid area */}
-          <div
-            ref={scrollRef}
-            style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 'calc(100vh - 280px)' }}
-          >
-            {/* Column headers (beat markers) */}
-            <div style={{ display: 'flex', marginLeft: LABEL_WIDTH, position: 'sticky', top: 0, zIndex: 2, background: '#141414' }}>
-              {Array(TOTAL_STEPS).fill(null).map((_, i) => (
-                <div key={i} style={{
-                  width: CELL_SIZE, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  borderRight: i % 4 === 0 ? '1px solid #444' : '1px solid #2a2a2a',
-                  fontSize: 9, color: i % 4 === 0 ? '#888' : '#555',
-                  background: i % 16 === 0 ? '#1a1a1a' : 'transparent',
-                }}>
-                  {i % 4 === 0 ? `${Math.floor(i / 4) + 1}.${i % 4 + 1}` : ''}
-                </div>
+              {/* Row 1: Beat header (sticky) */}
+              <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'subgrid',
+                position: 'sticky', top: 22, zIndex: 2 }}>
+                <div style={{ background: '#141414' }} />
+                {Array(BARS).fill(null).map((_, bar) => (
+                  <React.Fragment key={bar}>
+                    {Array(SPB).fill(null).map((__, j) => {
+                      const i = bar * SPB + j;
+                      const isBeat = i % 4 === 0;
+                      return (
+                        <div key={j} style={{
+                          height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          borderRight: isBeat ? '1px solid #333' : '1px solid #2a2a2a',
+                          fontSize: 9, color: isBeat ? '#888' : '#555',
+                          background: bar % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.015)',
+                        }}>{isBeat ? `${bar + 1}.${j / 4 + 1}` : ''}</div>
+                      );
+                    })}
+                    {bar < BARS - 1 && <div style={{ background: '#2a2a2a' }} />}
+                  </React.Fragment>
+                ))}
+              </div>
+
+              {/* Instrument rows */}
+              {drums.map(drum => (
+                <DrumRow key={drum.id} drum={drum}
+                  steps={getSteps(drum.id)}
+                  onToggle={pos => toggle(drum.id, pos)}
+                  onVel={(pos, vel) => {
+                    const s = getSteps(drum.id);
+                    const u = s.map(st => st.pos === pos ? { ...st, vel: Math.max(1, Math.min(127, vel)) } : st);
+                    setDirty(p => ({ ...p, [drum.id]: u }));
+                  }}
+                  onDelete={() => handleDelete(drum.id)}
+                  playPos={playPos} />
               ))}
             </div>
-
-            {/* Instrument rows */}
-            {drums.map(drum => {
-              const steps = getSteps(drum.id);
-              return (
-                <DrumRow
-                  key={drum.id}
-                  drum={drum}
-                  steps={steps}
-                  onToggleStep={pos => toggleStep(drum.id, pos)}
-                  onUpdateVel={(pos, vel) => {
-                    const s = getSteps(drum.id);
-                    const updated = s.map(st => st.pos === pos ? { ...st, vel: Math.max(1, Math.min(127, vel)) } : st);
-                    setDirtySteps(prev => ({ ...prev, [drum.id]: updated }));
-                  }}
-                  playPos={playPos}
-                />
-              );
-            })}
           </div>
         </Card>
       ) : (
         <div style={{ textAlign: 'center', padding: 60, color: '#666' }}>选择风格后编辑鼓组</div>
       )}
+
+      {/* Add Track Modal */}
+      <Modal title="添加鼓轨道" open={addOpen} onCancel={() => setAddOpen(false)} onOk={handleAdd}
+        okText="添加" cancelText="取消" width={400}>
+        <div style={{ marginBottom: 12, color: '#999', fontSize: 12 }}>选择 GM 鼓音色</div>
+        <Select style={{ width: '100%' }} value={newInst.label}
+          onChange={(_val, opt) => { const o = opt as any; setNewInst({ label: o.label, instrument: o.instrument, midiNote: o.midiNote, color: o.color }); }}
+          options={GM_DRUM_SOUNDS.map(s => ({
+            label: `${s.label} (MIDI ${s.midiNote}, type: ${s.instrument})`,
+            value: s.label,
+            instrument: s.instrument,
+            midiNote: s.midiNote,
+            color: s.color,
+          }))} />
+        <div style={{ marginTop: 8, fontSize: 11, color: '#666' }}>
+          将创建: instrument={newInst.instrument}, midiNote={newInst.midiNote}
+        </div>
+      </Modal>
     </div>
   );
 }
 
-// ─── Drum Row Component ───────────────────────────────────────────
+// ─── DrumRow ──────────────────────────────────────────────────────
 
-function DrumRow({ drum, steps, onToggleStep, onUpdateVel, playPos }: {
-  drum: DrumTemplateData;
-  steps: DrumStep[];
-  onToggleStep: (pos: number) => void;
-  onUpdateVel: (pos: number, vel: number) => void;
-  playPos: number;
+function DrumRow({ drum, steps, onToggle, onVel, onDelete, playPos }: {
+  drum: DrumTemplateData; steps: DrumStep[]; onToggle: (pos: number) => void;
+  onVel: (pos: number, vel: number) => void; onDelete: () => void; playPos: number;
 }) {
-  const grid: (DrumStep | undefined)[] = Array(TOTAL_STEPS).fill(null);
-  for (const s of steps) {
-    if (s.pos < TOTAL_STEPS) grid[s.pos] = s;
-  }
+  const allSteps: (DrumStep | undefined)[] = Array(TOTAL).fill(null);
+  for (const s of steps) { if (s.pos < TOTAL) allSteps[s.pos] = s; }
+  const tagColor = COLOR_MAP[drum.instrument] || '#888';
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #2a2a2a' }}>
+    <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'subgrid',
+      borderBottom: '1px solid #2a2a2a', alignItems: 'center' }}>
       {/* Label */}
       <div style={{
-        width: LABEL_WIDTH, minWidth: LABEL_WIDTH, padding: '4px 8px',
-        display: 'flex', alignItems: 'center', gap: 6,
+        padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 6,
         background: '#1a1a1a', position: 'sticky', left: 0, zIndex: 1,
-        borderRight: '2px solid #333',
+        borderRight: '2px solid #333', height: CELL,
       }}>
-        <Tag color={drum.instrument === 'kick' ? 'blue' : drum.instrument === 'snare' ? 'red' : drum.instrument === 'hihat' ? 'cyan' : 'purple'}
-          style={{ margin: 0, fontSize: 10 }}>
-          {drum.instrument}
-        </Tag>
-        <span style={{ fontSize: 10, color: '#666' }}>N{drum.midi_note}</span>
+        <Tag color={tagColor} style={{ margin: 0, fontSize: 10 }}>{drum.instrument}</Tag>
+        <span style={{ fontSize: 10, color: '#666', flex: 1 }}>N{drum.midi_note}</span>
+        <DeleteOutlined style={{ fontSize: 12, color: '#666', cursor: 'pointer' }} onClick={onDelete} />
       </div>
 
-      {/* Step cells */}
-      <div style={{ display: 'flex' }}>
-        {grid.map((step, i) => {
-          const isAccent = step && step.vel > 0 && !step.ghost;
-          const isGhost = step?.ghost;
-          const isActive = step && step.vel > 0;
-          const isBeatStart = i % 4 === 0;
-          const isBarStart = i % 16 === 0;
-          const isPlaying = i === playPos;
+      {/* Step cells + separators per bar */}
+      {Array(BARS).fill(null).map((_, bar) => (
+        <React.Fragment key={bar}>
+          {Array(SPB).fill(null).map((__, j) => {
+            const i = bar * SPB + j;
+            const step = allSteps[i];
+            const isAccent = step && step.vel > 0 && !step.ghost;
+            const isGhost = step?.ghost;
+            const isActive = step && step.vel > 0;
+            const isBeat = i % 4 === 0;
 
-          let bg = 'transparent';
-          if (isActive) {
-            if (isAccent) {
-              const alpha = 0.4 + (step.vel / 127) * 0.55;
-              bg = `rgba(29,185,84,${alpha})`;
-            } else if (isGhost) {
-              bg = 'rgba(29,185,84,0.25)';
+            let bg = 'transparent';
+            if (isActive) {
+              bg = isAccent
+                ? `rgba(29,185,84,${0.4 + (step.vel / 127) * 0.55})`
+                : 'rgba(29,185,84,0.25)';
             }
-          }
 
-          return (
-            <Popover key={i} content={
-              isActive ? (
+            return (
+              <Popover key={j} content={isActive ? (
                 <div style={{ width: 120 }}>
                   <div style={{ fontSize: 11, marginBottom: 4 }}>
-                    Beat {Math.floor(i / 4) + 1}.{(i % 4) + 1} — {isGhost ? 'Ghost' : 'Accent'}
+                    Beat {bar + 1}.{j / 4 + 1} — {isGhost ? 'Ghost' : 'Accent'}
                   </div>
-                  <Slider min={1} max={127} value={step.vel}
-                    onChange={v => onUpdateVel(i, v)} />
+                  <Slider min={1} max={127} value={step.vel} onChange={v => onVel(i, v)} />
                 </div>
-              ) : null
-            } trigger="contextMenu">
-              <div
-                onClick={() => onToggleStep(i)}
-                onContextMenu={e => { e.preventDefault(); if (!isActive) onToggleStep(i); }}
-                title={`Beat ${Math.floor(i / 4) + 1}.${(i % 4) + 1}${isAccent ? ` vel:${step.vel}` : isGhost ? ' ghost' : ''}`}
-                style={{
-                  width: CELL_SIZE, height: CELL_SIZE,
-                  background: bg,
-                  borderRight: isBarStart ? '2px solid #444' : isBeatStart ? '1px solid #333' : '1px solid #2a2a2a',
-                  cursor: 'pointer',
-                  transition: 'background 0.08s',
-                  position: 'relative',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                {isActive && (
-                  <div style={{
-                    width: isAccent ? 10 : 6, height: isAccent ? 10 : 6,
-                    borderRadius: '50%',
-                    background: isAccent ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
-                    transition: 'all 0.08s',
-                  }} />
-                )}
-                {isPlaying && (
-                  <div style={{
-                    position: 'absolute', bottom: 0, left: 0, right: 0, height: 2,
-                    background: '#faad14',
-                  }} />
-                )}
-              </div>
-            </Popover>
-          );
-        })}
-      </div>
+              ) : null} trigger="contextMenu">
+                <div
+                  onClick={() => onToggle(i)}
+                  onContextMenu={e => { e.preventDefault(); if (!isActive) onToggle(i); }}
+                  title={`Beat ${bar + 1}.${j / 4 + 1}${isAccent ? ` vel:${step.vel}` : isGhost ? ' ghost' : ''}`}
+                  style={{
+                    height: CELL, background: bg,
+                    borderRight: isBeat ? '1px solid #333' : '1px solid #2a2a2a',
+                    cursor: 'pointer', transition: 'background 0.06s', position: 'relative',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                  {isActive && (
+                    <div style={{
+                      width: isAccent ? 10 : 6, height: isAccent ? 10 : 6,
+                      borderRadius: '50%',
+                      background: isAccent ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.4)',
+                    }} />
+                  )}
+                  {i === playPos && <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, background: '#faad14' }} />}
+                </div>
+              </Popover>
+            );
+          })}
+          {/* 2px separator column between bars (skip after last) */}
+          {bar < BARS - 1 && <div style={{ background: '#2a2a2a' }} />}
+        </React.Fragment>
+      ))}
     </div>
   );
 }
