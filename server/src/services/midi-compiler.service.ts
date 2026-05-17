@@ -14,14 +14,15 @@ export function compileCompositionToMidi(plan: CompositionPlan): CompileResult {
   const { meta, tracks, chordProgression } = plan;
   const totalTicks = meta.bars * meta.timeSignature.numerator * TPB;
 
-  // Meta track — contains tempo, time signature, track names
+  // Conductor track — contains tempo, time signature (for spec-compliant DAWs)
+  // Placed LAST to avoid confusing FL Studio, which expects tempo in non-track-0
   const metaTrack = new TrackBuilder('Meta');
   metaTrack.addTrackName(0, `Beat Inspiration - ${meta.subStyle} in ${meta.key} @ ${meta.bpm}bpm`);
   metaTrack.addTempo(0, meta.bpm);
   metaTrack.addTimeSignature(0, meta.timeSignature.numerator, meta.timeSignature.denominator);
   metaTrack.addEndOfTrack(totalTicks);
 
-  const allTracks: TrackBuilder[] = [metaTrack];
+  const allTracks: TrackBuilder[] = [];
   let totalNotes = 0;
 
   for (const track of tracks) {
@@ -29,6 +30,11 @@ export function compileCompositionToMidi(plan: CompositionPlan): CompileResult {
 
     // Track name
     tb.addTrackName(0, track.name);
+
+    // Tempo + time signature at start of every instrument track
+    // FL Studio looks for tempo in the first instrument track, not track 0
+    tb.addTempo(0, meta.bpm);
+    tb.addTimeSignature(0, meta.timeSignature.numerator, meta.timeSignature.denominator);
 
     // Program change (skip for drum tracks — channel 9)
     if (!isDrumChannel(track.midiChannel) && track.program !== undefined) {
@@ -64,6 +70,10 @@ export function compileCompositionToMidi(plan: CompositionPlan): CompileResult {
 
     allTracks.push(tb);
   }
+
+  // Put meta track last — FL Studio reads tracks starting from index 0
+  // for musical content and may stop if the first track is meta-only
+  allTracks.push(metaTrack);
 
   // Assemble
   const writer = new MidiWriter(TPB);
