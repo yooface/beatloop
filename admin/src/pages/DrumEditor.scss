@@ -1,0 +1,161 @@
+// DrumEditor — FL Studio channel rack style grid
+
+$cell: 32px;
+$label-w: 120px;
+$spb: 16;
+$bars: 4;
+$total: $spb * $bars; // 64
+
+.drum-editor {
+  // ── Toolbar ──
+  &__toolbar {
+    margin-bottom: 12px;
+    :where(.ant-card-body) { padding: 10px 16px; }
+
+    &-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+  }
+
+  &__tool-label { color: #999; font-size: 13px; }
+  &__bpm-slider { width: 90px; margin: 0; }
+  &__bpm-value { color: #aaa; font-size: 12px; width: 28px; }
+  &__empty { text-align: center; padding: 60px; color: #666; }
+
+  // ── Grid scroll container ──
+  &__scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 270px);
+  }
+
+  // ── CSS Grid: label column + 64 step columns ──
+  &__grid {
+    display: grid;
+    grid-template-columns: $label-w repeat($total, $cell);
+    width: max-content;
+  }
+
+  // ── Sticky header rows ──
+  &__bar-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 22px;
+    background: #141414;
+  }
+
+  &__bar-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #888;
+    grid-column: span $spb / span $spb;
+  }
+
+  &__bar-sep {
+    height: 22px;
+    background: #2a2a2a;
+  }
+
+  &__beat-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    position: sticky;
+    top: 22px;
+    z-index: 2;
+    background: #141414;
+  }
+
+  &__beat-cell {
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+
+    &--beat { color: #888; }
+    &--off { color: #555; }
+  }
+
+  // ── Instrument row ──
+  &__row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  &__label {
+    padding: 3px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #1a1a1a;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-right: 2px solid #333;
+    height: $cell;
+
+    &-tag { margin: 0; font-size: 10px; }
+    &-note { font-size: 10px; color: #666; flex: 1; }
+    &-del { font-size: 12px; color: #666; cursor: pointer; }
+  }
+
+  // ── Step cell ──
+  &__cell {
+    height: $cell;
+    cursor: pointer;
+    transition: background 0.06s;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    // default transparent bg — overridden by modifiers
+
+    // Beat boundaries
+    &--beat { border-right: 1px solid #2a2a2a; }
+    &--off  { border-right: 1px solid #2a2a2a; }
+
+    // Bar alternating backgrounds (no bar boundary lines, just subtle bg difference)
+    &--bar-odd  { background: rgba(0, 0, 0, 0.40); }
+    &--bar-even { background: #000; }
+
+    // Step states
+    &--accent {
+      background: rgba(29,185,84,0.5) !important;
+      &:hover { background: rgba(29,185,84,0.65) !important; }
+    }
+    &--ghost {
+      background: rgba(29,185,84,0.2) !important;
+      &:hover { background: rgba(29,185,84,0.35) !important; }
+    }
+
+    // Play head
+    &--playing::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #faad14;
+    }
+  }
+
+  &__dot {
+    border-radius: 50%;
+    &--accent { width: 10px; height: 10px; background: rgba(255,255,255,0.9); }
+    &--ghost  { width: 6px;  height: 6px;  background: rgba(255,255,255,0.4); }
+  }
+}

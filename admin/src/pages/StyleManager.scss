@@ -1,0 +1,19 @@
+.style-manager {
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  &__count { color: #999; }
+  &__collapse {
+    background: transparent;
+    :global(.ant-collapse-header-text) { font-weight: 600; font-size: 15px; }
+  }
+}
+
+.edit-form {
+  width: 100%;
+  &__field-label { margin-bottom: 4px; color: #999; font-size: 12px; }
+  &__actions { display: flex; gap: 8px; justify-content: flex-end; }
+}

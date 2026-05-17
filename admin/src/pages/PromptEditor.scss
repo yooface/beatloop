@@ -1,0 +1,11 @@
+.prompt-editor {
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  &__hint { color: #999; }
+  &__meta { margin-top: 4px; font-size: 11px; color: #666; }
+  &__textarea { font-family: monospace; font-size: 13px; }
+}
