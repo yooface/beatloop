@@ -211,6 +211,38 @@ function normalizePlan(plan: unknown): void {
   if (!Array.isArray(ug.perTrack)) { ug.perTrack = []; console.log(`[Parser] Fixed missing perTrack in usageGuide`); }
   if (typeof ug.overallNotes !== 'string') { ug.overallNotes = ''; console.log(`[Parser] Fixed missing overallNotes in usageGuide`); }
 
+  // If AI used custom fields instead of perTrack/overallNotes, merge them into overallNotes
+  const knownKeys = new Set(['perTrack', 'overallNotes']);
+  const extraParts: string[] = [];
+  for (const key of Object.keys(ug)) {
+    if (knownKeys.has(key)) continue;
+    const val = ug[key];
+    try {
+      if (typeof val === 'string') { extraParts.push(`${key}: ${val}`); }
+      else if (typeof val === 'object' && val !== null) {
+        extraParts.push(`${key}: ${JSON.stringify(val)}`);
+      }
+    } catch { /* skip */ }
+  }
+  if (extraParts.length > 0) {
+    ug.overallNotes = (ug.overallNotes ? ug.overallNotes + '\n\n' : '') + extraParts.join('\n\n');
+    console.log(`[Parser] Merged ${extraParts.length} custom usageGuide fields into overallNotes`);
+  }
+
+  // If perTrack is empty, auto-generate from tracks
+  if (ug.perTrack.length === 0 && Array.isArray(p.tracks)) {
+    for (const t of p.tracks as any[]) {
+      ug.perTrack.push({
+        trackName: t.name || 'Unknown',
+        midiChannel: t.midiChannel ?? 0,
+        instrument: t.programName || 'GM Instrument',
+        suggestedVST: 'Any compatible VST',
+        mixNotes: '',
+      });
+    }
+    console.log(`[Parser] Auto-generated perTrack from ${ug.perTrack.length} tracks`);
+  }
+
   // Ensure perTrack items have midiChannel
   if (Array.isArray(ug.perTrack)) {
     const tracks = p.tracks as Array<Record<string, unknown>> | undefined;
