@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Select, Button, Card, message, Space, Tag, Popover, Slider, Modal } from 'antd';
+import { Select, Button, Card, message, Space, Tag, Popover, Popconfirm, Slider, Modal } from 'antd';
 import { PlayCircleOutlined, StopOutlined, PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import { fetchAllStyles, fetchDrums, updateDrum, createDrum, deleteDrum, type StyleData, type DrumTemplateData } from '../services/admin-api';
 import { DrumMachine } from '../services/drum-machine';
@@ -49,6 +49,7 @@ export default function DrumEditor() {
   const [drums, setDrums] = useState<DrumTemplateData[]>([]);
   const [playPos, setPlayPos] = useState(-1);
   const [playBpm, setPlayBpm] = useState(120);
+  const [loop, setLoop] = useState(false);
   const [dirty, setDirty] = useState<Record<number, DrumStep[]>>({});
   const [addOpen, setAddOpen] = useState(false);
   const [newInst, setNewInst] = useState(GM_DRUM_SOUNDS[0]);
@@ -57,10 +58,28 @@ export default function DrumEditor() {
   const drumsRef = useRef(drums); drumsRef.current = drums;
   const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
 
+  // Ref for current kits (for init race condition)
+  const kitsRef = useRef(kits); kitsRef.current = kits;
+
   useEffect(() => {
-    fetchAllStyles().then(d => setStyles(d.styles)).catch(() => {});
+    fetchAllStyles().then(d => {
+      setStyles(d.styles);
+      if (d.styles.length > 0) {
+        const first = d.styles[0];
+        setStyleId(first.id);
+        setPlayBpm(first.bpm_default);
+        // Load drums directly (styles state not yet updated in this tick)
+        fetchDrums(first.id).then(d2 => setDrums(d2.drums)).catch(() => {});
+      }
+    }).catch(() => {});
     fetch('/api/admin/kits', { headers: { 'x-admin-key': localStorage.getItem('admin-key') || '' } })
-      .then(r => r.json()).then(d => setKits(d.kits || [])).catch(() => {});
+      .then(r => r.json()).then(d => {
+        setKits(d.kits || []);
+        if (d.kits?.length > 0) {
+          setKitId(d.kits[0].id);
+          if (dmRef.current) dmRef.current.loadKit(d.kits[0].samples);
+        }
+      }).catch(() => {});
     dmRef.current = new DrumMachine();
     dmRef.current.onStep(s => setPlayPos(s));
     return () => { dmRef.current?.stop(); };
@@ -68,11 +87,14 @@ export default function DrumEditor() {
 
   const loadDrums = async (id: string) => {
     setStyleId(id); setDirty({});
+    // Auto-set BPM from style data
+    const s = styles.find(x => x.id === id);
+    if (s) setPlayBpm(s.bpm_default);
     try { const d = await fetchDrums(id); setDrums(d.drums); } catch { message.error('加载失败'); }
   };
   const loadKit = async (id: number) => {
     setKitId(id);
-    const kit = kits.find(k => k.id === id);
+    const kit = kitsRef.current.find(k => k.id === id);
     if (kit && dmRef.current) await dmRef.current.loadKit(kit.samples);
   };
 
@@ -135,7 +157,7 @@ export default function DrumEditor() {
   const handlePlay = () => {
     if (!dmRef.current) return;
     const dm = dmRef.current;
-    dm.setBpm(playBpm); dm.setTotalSteps(TOTAL); dm.stop();
+    dm.setBpm(playBpm); dm.setTotalSteps(TOTAL); dm.setLoop(loop); dm.stop();
     dm.playPattern(drumsRef.current.map(d => ({
       instrument: d.instrument,
       steps: dirtyRef.current[d.id] || (typeof d.steps === 'string' ? JSON.parse(d.steps) : d.steps),
@@ -166,6 +188,11 @@ export default function DrumEditor() {
           <Button icon={<PlayCircleOutlined />} type="primary" onClick={handlePlay}
             disabled={!styleId || drums.length === 0 || isPlaying}>Play</Button>
           <Button icon={<StopOutlined />} onClick={() => dmRef.current?.stop()} disabled={!isPlaying}>Stop</Button>
+          <Button type={loop ? 'primary' : 'default'}
+            style={loop ? { background: '#722ed1', borderColor: '#722ed1' } : undefined}
+            onClick={() => setLoop(!loop)} disabled={isPlaying}>
+            循环 {loop ? 'ON' : 'OFF'}
+          </Button>
           <Button icon={<PlusOutlined />} onClick={() => setAddOpen(true)} disabled={!styleId}>添加轨道</Button>
           {hasDirty && <Button type="primary" style={{ background: '#faad14', borderColor: '#faad14' }} onClick={saveAll}>保存修改</Button>}
         </div>
@@ -254,7 +281,9 @@ function DrumRow({ drum, steps, onToggle, onVel, onDelete, playPos }: {
       <div className="drum-editor__label">
         <Tag color={TAG_COLORS[drum.instrument] || '#888'} className="drum-editor__label-tag">{drum.instrument}</Tag>
         <span className="drum-editor__label-note">N{drum.midi_note}</span>
-        <DeleteOutlined className="drum-editor__label-del" onClick={onDelete} />
+        <Popconfirm title="删除此轨道？" onConfirm={onDelete} okText="删除" cancelText="取消">
+          <DeleteOutlined className="drum-editor__label-del" />
+        </Popconfirm>
       </div>
 
       {/* Step cells */}

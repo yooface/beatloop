@@ -4,24 +4,18 @@ interface DrumStep {
   pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean;
 }
 
-interface PlayState {
-  isPlaying: boolean;
-  currentStep: number;
-  currentBar: number;
-}
-
 export class DrumMachine {
   private ctx: AudioContext | null = null;
   private buffers: Map<string, AudioBuffer> = new Map();
   private timerId: number | null = null;
   private posTimerId: number | null = null;
-  private nextStepTime = 0;
-  private scheduleAhead = 0.1;
-  private lookahead = 25;
   private currentStep = 0;
   private totalSteps = 16;
   private bpm = 120;
+  private loop = false;
   private onTick: ((step: number, bar: number) => void) | null = null;
+  // Track active source nodes so we can stop them immediately
+  private activeSources: AudioBufferSourceNode[] = [];
 
   get isPlaying() { return this.timerId !== null || this.posTimerId !== null; }
 
@@ -46,22 +40,18 @@ export class DrumMachine {
   }
 
   setBpm(bpm: number) { this.bpm = bpm; }
-
   setTotalSteps(steps: number) { this.totalSteps = steps; }
-
+  setLoop(loop: boolean) { this.loop = loop; }
   onStep(cb: (step: number, bar: number) => void) { this.onTick = cb; }
 
-  play() {
-    if (this.isPlaying) return;
-    const ctx = this.getCtx();
-    if (ctx.state === 'suspended') ctx.resume();
-
-    this.nextStepTime = ctx.currentTime;
-    this.currentStep = 0;
-    this.scheduler();
-  }
-
+  /** Immediately stop all scheduled audio sources + timers */
   stop() {
+    // Kill all actively playing source nodes
+    for (const src of this.activeSources) {
+      try { src.stop(); } catch { /* already stopped */ }
+    }
+    this.activeSources = [];
+
     if (this.timerId) { clearTimeout(this.timerId); this.timerId = null; }
     if (this.posTimerId) { clearInterval(this.posTimerId); this.posTimerId = null; }
     this.currentStep = 0;
@@ -89,7 +79,7 @@ export class DrumMachine {
     const stepDuration = 60 / this.bpm / 4;
     const startTime = ctx.currentTime + 0.05;
 
-    // Schedule all note events
+    // Schedule all note events — track sources for stop()
     for (const track of tracks) {
       const buf = this.buffers.get(track.instrument);
       if (!buf) continue;
@@ -107,6 +97,13 @@ export class DrumMachine {
         src.connect(gain);
         gain.connect(ctx.destination);
         src.start(time);
+        this.activeSources.push(src);
+
+        // Auto-remove from active list when done
+        src.onended = () => {
+          const idx = this.activeSources.indexOf(src);
+          if (idx >= 0) this.activeSources.splice(idx, 1);
+        };
 
         if (step.flam) {
           const src2 = ctx.createBufferSource();
@@ -116,49 +113,40 @@ export class DrumMachine {
           src2.connect(gain2);
           gain2.connect(ctx.destination);
           src2.start(time + 0.007);
+          this.activeSources.push(src2);
+          src2.onended = () => {
+            const idx = this.activeSources.indexOf(src2);
+            if (idx >= 0) this.activeSources.splice(idx, 1);
+          };
         }
       }
     }
 
-    // Position tracking via interval
+    // Position tracking
     const startMs = performance.now();
     this.posTimerId = window.setInterval(() => {
       const elapsed = (performance.now() - startMs) / 1000;
       const step = Math.floor(elapsed / stepDuration);
       if (step >= this.totalSteps) {
-        this.stop();
+        if (this.loop) {
+          // Loop: restart playback
+          this.stop();
+          this.playPattern(tracks);
+        } else {
+          this.stop();
+        }
         return;
       }
       const bar = Math.floor(step / 16);
       if (this.onTick) this.onTick(step, bar);
-    }, stepDuration * 1000 * 0.5); // Update at half-step resolution
+    }, stepDuration * 1000 * 0.5);
 
-    // Auto-stop
-    const totalDuration = this.totalSteps * stepDuration;
-    this.timerId = window.setTimeout(() => {
-      this.stop();
-    }, totalDuration * 1000 + 100);
-  }
-
-  private scheduler() {
-    const ctx = this.getCtx();
-    const stepDuration = 60 / this.bpm / 4;
-    const stepsPerBar = 16;
-
-    while (this.nextStepTime < ctx.currentTime + this.scheduleAhead) {
-      const bar = Math.floor(this.currentStep / stepsPerBar);
-      const stepInBar = this.currentStep % stepsPerBar;
-
-      if (this.onTick) {
-        const scheduledStep = this.currentStep;
-        setTimeout(() => this.onTick!(scheduledStep, bar), Math.max(0, (this.nextStepTime - ctx.currentTime) * 1000));
-      }
-
-      this.nextStepTime += stepDuration;
-      this.currentStep++;
-      if (this.currentStep >= this.totalSteps) this.currentStep = 0;
+    // Auto-stop (only if not looping)
+    if (!this.loop) {
+      const totalDuration = this.totalSteps * stepDuration;
+      this.timerId = window.setTimeout(() => {
+        this.stop();
+      }, totalDuration * 1000 + 100);
     }
-
-    this.timerId = window.setTimeout(() => this.scheduler(), this.lookahead);
   }
 }
