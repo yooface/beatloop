@@ -11,6 +11,13 @@ interface DrumStep {
 
 const TPB = 480; // Ticks per beat
 
+/** MySQL JSON columns are auto-parsed by mysql2; handle both string and object */
+function parseSteps(raw: any): DrumStep[] {
+  if (typeof raw === 'string') return JSON.parse(raw);
+  if (Array.isArray(raw)) return raw;
+  return [];
+}
+
 /**
  * DrumPatternService — reads drum templates from DB and compiles them
  * into MIDI NoteEvent[] with humanization. AI can further micro-adjust.
@@ -30,7 +37,7 @@ export class DrumPatternService {
     const template = templates.find(t => t.instrument === instrument);
     if (!template) return [];
 
-    const steps: DrumStep[] = JSON.parse(template.steps);
+    const steps: DrumStep[] = parseSteps(template.steps);
     const notes: NoteEvent[] = [];
     const sixteenthDuration = template.grid_division; // 16th note units
     const beatDuration = sixteenthDuration / 4; // 4 16ths per beat
@@ -58,13 +65,13 @@ export class DrumPatternService {
         }
         vel = Math.max(1, Math.min(127, vel + (aiAdjustments?.velOffset ?? 0)));
 
-        // Humanize timing: ±2 ticks random
+        // Humanize timing: ±2 ticks random, clamp to never go negative
         const humanizeTicks = template.humanize_amount
           ? Math.round((Math.random() - 0.5) * template.humanize_amount * TPB)
           : 0;
 
         notes.push({
-          beat: beat + humanizeTicks / TPB,
+          beat: Math.max(0, beat + humanizeTicks / TPB),
           duration,
           midiNote: template.midi_note,
           velocity: vel,
@@ -123,7 +130,7 @@ export class DrumPatternService {
     lines.push('');
 
     for (const t of templates) {
-      const steps: DrumStep[] = JSON.parse(t.steps);
+      const steps: DrumStep[] = parseSteps(t.steps);
       const grid = this.formatStepGrid(steps);
       lines.push(`### ${t.instrument} (MIDI note ${t.midi_note})`);
       lines.push(`Grid: \`${grid}\``);

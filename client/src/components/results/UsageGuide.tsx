@@ -11,7 +11,7 @@ export default function UsageGuide({ guide }: Props) {
 
       {/* Per-track guide */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {guide.perTrack.map((t, idx) => (
+        {guide?.perTrack?.map((t, idx) => (
           <div key={idx} style={{
             padding: 12,
             background: 'var(--bg-primary)',

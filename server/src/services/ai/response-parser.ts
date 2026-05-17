@@ -202,21 +202,23 @@ function normalizePlan(plan: unknown): void {
     }
   }
 
-  // Ensure usageGuide exists
+  // Ensure usageGuide exists and has required fields
   if (!p.usageGuide || typeof p.usageGuide !== 'object') {
     p.usageGuide = { perTrack: [], overallNotes: '' };
     console.log(`[Parser] Created empty usageGuide`);
-  } else {
-    const ug = p.usageGuide as Record<string, unknown>;
-    // Ensure perTrack items have midiChannel
-    if (Array.isArray(ug.perTrack)) {
-      const tracks = p.tracks as Array<Record<string, unknown>> | undefined;
-      for (let i = 0; i < (ug.perTrack as unknown[]).length; i++) {
-        const item = (ug.perTrack as unknown[])[i] as Record<string, unknown>;
-        if (typeof item.midiChannel !== 'number' && tracks?.[i]) {
-          item.midiChannel = tracks[i].midiChannel;
-          console.log(`[Parser] Auto-filled perTrack midiChannel from track ${i}`);
-        }
+  }
+  const ug = p.usageGuide as any;
+  if (!Array.isArray(ug.perTrack)) { ug.perTrack = []; console.log(`[Parser] Fixed missing perTrack in usageGuide`); }
+  if (typeof ug.overallNotes !== 'string') { ug.overallNotes = ''; console.log(`[Parser] Fixed missing overallNotes in usageGuide`); }
+
+  // Ensure perTrack items have midiChannel
+  if (Array.isArray(ug.perTrack)) {
+    const tracks = p.tracks as Array<Record<string, unknown>> | undefined;
+    for (let i = 0; i < (ug.perTrack as unknown[]).length; i++) {
+      const item = (ug.perTrack as unknown[])[i] as Record<string, unknown>;
+      if (typeof item.midiChannel !== 'number' && tracks?.[i]) {
+        item.midiChannel = tracks[i].midiChannel;
+        console.log(`[Parser] Auto-filled perTrack midiChannel from track ${i}`);
       }
     }
   }
@@ -240,16 +242,36 @@ export function parseCompositionPlan(raw: string): CompositionPlan {
   let plan: unknown;
   const errors: string[] = [];
 
+  /** Log the exact position where JSON.parse fails */
+  function logParseError(e: unknown, label: string, src: string): void {
+    const msg = e instanceof SyntaxError ? e.message : String(e);
+    // Extract position from "at position X" or "at line X column Y"
+    const posMatch = msg.match(/position\s+(\d+)/);
+    const lineMatch = msg.match(/line\s+(\d+)\s+column\s+(\d+)/);
+    console.error(`[Parser] ${label}: ${msg}`);
+    if (posMatch) {
+      const pos = parseInt(posMatch[1]);
+      const start = Math.max(0, pos - 40);
+      const end = Math.min(src.length, pos + 40);
+      console.error(`[Parser]   Around position ${pos}: ...${JSON.stringify(src.slice(start, end))}...`);
+    } else if (lineMatch) {
+      console.error(`[Parser]   Line ${lineMatch[1]}, column ${lineMatch[2]}`);
+    }
+  }
+
   // Attempt 3a: direct parse
   try {
     plan = JSON.parse(text);
   } catch (e) {
+    logParseError(e, 'Direct parse', text);
     errors.push(`Direct parse: ${e}`);
     // Attempt 3b: repair + parse
+    let repaired = '';
     try {
-      const repaired = repairJson(text);
+      repaired = repairJson(text);
       plan = JSON.parse(repaired);
     } catch (e2) {
+      logParseError(e2, 'Repair parse', repaired || text);
       errors.push(`Repair parse: ${e2}`);
 
       // Attempt 3c: try the original raw text with extraction
@@ -262,7 +284,7 @@ export function parseCompositionPlan(raw: string): CompositionPlan {
           throw e2;
         }
       } catch (e3) {
-        // Attempt 3d: truncation repair — close unclosed strings/brackets
+        // Attempt 3d: truncation repair
         try {
           const truncated = repairTruncated(text);
           if (truncated) {
@@ -273,10 +295,12 @@ export function parseCompositionPlan(raw: string): CompositionPlan {
             throw e3;
           }
         } catch (e4) {
+          const truncText = repairTruncated(text);
+          logParseError(e4, 'Truncation repair', truncText || text);
           console.error(`[Parser] All parse attempts failed. Errors: ${errors.join(' | ')}`);
           console.error(`[Parser] Text (last 500 chars): ${text.slice(-500)}`);
           throw new ParseError(
-            `Failed to parse AI response as JSON. Response starts with: ${raw.slice(0, 300)}... Response ends with: ...${raw.slice(-200)}`,
+            `Failed to parse AI response as JSON. Errors: ${errors.join(' | ')}`,
             false,
           );
         }
