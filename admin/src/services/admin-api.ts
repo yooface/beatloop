@@ -1,0 +1,55 @@
+const BASE = '/api/admin';
+
+let adminKey = '';
+
+export function setAdminKey(key: string) { adminKey = key; }
+export function getAdminKey() { return adminKey; }
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const resp = await fetch(`${BASE}${url}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      'x-admin-key': adminKey,
+    },
+    ...options,
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ error: resp.statusText }));
+    throw new Error(err.error || `Request failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+export interface StyleData {
+  id: string; name: string; parent_style: string; description: string;
+  bpm_default: number; bpm_min: number; bpm_max: number;
+  recommended_keys: string; swing: number;
+  harmonic_character: string; melodic_character: string;
+  bass_character: string; drum_character: string;
+  common_progressions: string; production_notes: string;
+  is_active: number;
+}
+
+export interface DrumTemplateData {
+  id: number; style_id: string; instrument: string; midi_note: number;
+  grid_division: number; swing: number; humanize_amount: number;
+  steps: string; description: string;
+}
+
+export interface PromptTemplateData {
+  id: string; name: string; content: string; version: number;
+}
+
+export const fetchAllStyles = () => request<{ styles: StyleData[] }>('/styles');
+export const updateStyle = (id: string, data: Partial<StyleData>) =>
+  request<{ style: StyleData }>(`/styles/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+
+export const fetchDrums = (styleId: string) =>
+  request<{ drums: DrumTemplateData[] }>(`/drums/${styleId}`);
+
+export const updateDrum = (styleId: string, drumId: number, data: Partial<DrumTemplateData>) =>
+  request<{ ok: boolean }>(`/drums/${styleId}/${drumId}`, { method: 'PUT', body: JSON.stringify(data) });
+
+export const fetchAllPrompts = () => request<{ prompts: PromptTemplateData[] }>('/prompts');
+export const updatePrompt = (id: string, content: string) =>
+  request<{ ok: boolean }>(`/prompts/${id}`, { method: 'PUT', body: JSON.stringify({ content }) });

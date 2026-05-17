@@ -15,8 +15,8 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
   const genRequest = req.body as GenerationRequest;
 
   try {
-    // 1. Build prompts
-    const prompts = buildPrompts(genRequest);
+    // 1. Build prompts (async — fetches drum templates from DB)
+    const prompts = await buildPrompts(genRequest);
 
     // 2. Create AI provider
     const provider = createProvider(genRequest.provider, {
@@ -74,7 +74,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
     };
 
     // 5. Compile to MIDI
-    const compileResult = compileCompositionToMidi(compositionPlan);
+    const compileResult = await compileCompositionToMidi(compositionPlan);
     const fileName = generateFileName(compositionPlan);
 
     // 6. Cache the result

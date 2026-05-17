@@ -1,0 +1,76 @@
+import React, { useState } from 'react';
+import { ConfigProvider, theme, Layout, Menu, App as AntApp } from 'antd';
+import { SoundOutlined, CustomerServiceOutlined, FileTextOutlined } from '@ant-design/icons';
+import zhCN from 'antd/locale/zh_CN';
+import LoginPage from './pages/LoginPage';
+import StyleManager from './pages/StyleManager';
+import DrumEditor from './pages/DrumEditor';
+import PromptEditor from './pages/PromptEditor';
+import { getAdminKey } from './services/admin-api';
+
+const { Header, Content } = Layout;
+
+type PageKey = 'styles' | 'drums' | 'prompts';
+
+const menuItems = [
+  { key: 'styles', icon: <SoundOutlined />, label: '风格管理' },
+  { key: 'drums', icon: <CustomerServiceOutlined />, label: '鼓组编辑' },
+  { key: 'prompts', icon: <FileTextOutlined />, label: 'Prompt 模板' },
+];
+
+export default function App() {
+  const [authorized, setAuthorized] = useState(!!getAdminKey());
+  const [page, setPage] = useState<PageKey>('styles');
+
+  if (!authorized) {
+    return (
+      <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }} locale={zhCN}>
+        <LoginPage onSuccess={() => setAuthorized(true)} />
+      </ConfigProvider>
+    );
+  }
+
+  return (
+    <ConfigProvider
+      theme={{
+        algorithm: theme.darkAlgorithm,
+        token: {
+          colorPrimary: '#1DB954',
+          borderRadius: 6,
+          colorBgContainer: '#1E1E1E',
+          colorBgLayout: '#121212',
+        },
+      }}
+      locale={zhCN}
+    >
+      <AntApp>
+        <Layout style={{ minHeight: '100vh' }}>
+          <Header style={{
+            display: 'flex', alignItems: 'center', padding: '0 24px',
+            background: '#1E1E1E', borderBottom: '1px solid #333',
+            justifyContent: 'space-between',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+              <span style={{ color: '#1DB954', fontWeight: 700, fontSize: 18 }}>
+                Beat Inspiration Admin
+              </span>
+              <Menu
+                mode="horizontal"
+                selectedKeys={[page]}
+                onClick={({ key }) => setPage(key as PageKey)}
+                items={menuItems}
+                style={{ background: 'transparent', borderBottom: 'none' }}
+                theme="dark"
+              />
+            </div>
+          </Header>
+          <Content style={{ padding: 24, background: '#121212' }}>
+            {page === 'styles' && <StyleManager />}
+            {page === 'drums' && <DrumEditor />}
+            {page === 'prompts' && <PromptEditor />}
+          </Content>
+        </Layout>
+      </AntApp>
+    </ConfigProvider>
+  );
+}
