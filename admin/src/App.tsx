@@ -49,6 +49,12 @@ export default function App() {
             display: 'flex', alignItems: 'center', padding: '0 24px',
             background: '#1E1E1E', borderBottom: '1px solid #333',
             justifyContent: 'space-between',
+            userSelect: 'none',
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 14
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
               <span style={{ color: '#1DB954', fontWeight: 700, fontSize: 18 }}>
@@ -64,7 +70,7 @@ export default function App() {
               />
             </div>
           </Header>
-          <Content style={{ padding: 24, background: '#121212' }}>
+          <Content style={{ padding: 24, background: '#121212', marginTop: 64 }}>
             {page === 'styles' && <StyleManager />}
             {page === 'drums' && <DrumEditor />}
             {page === 'prompts' && <PromptEditor />}
