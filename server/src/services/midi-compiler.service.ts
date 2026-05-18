@@ -68,10 +68,13 @@ export async function compileCompositionToMidi(plan: CompositionPlan): Promise<C
 
     for (const note of notes) {
       const startTick = beatToTick(note.beat, TPB);
+      // Skip notes at or beyond song end — FL Studio requires EndOfTrack to be the LAST event
+      if (startTick >= totalTicks) continue;
       let durTick = beatToTick(note.duration, TPB);
-      // Clamp NoteOff to not exceed totalTicks (FL Studio rejects NoteOff after EndOfTrack)
-      if (startTick + durTick > totalTicks) durTick = Math.max(1, totalTicks - startTick);
-      tb.addNote(startTick, track.midiChannel, note.midiNote, note.velocity, Math.max(1, durTick));
+      // Clamp NoteOff to stay within totalTicks
+      if (startTick + durTick > totalTicks) durTick = totalTicks - startTick;
+      if (durTick < 1) durTick = 1;
+      tb.addNote(startTick, track.midiChannel, note.midiNote, note.velocity, durTick);
       totalNotes++;
     }
 
