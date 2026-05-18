@@ -14,5 +14,5 @@ export const config = {
     database: process.env.DB_NAME || 'beat_inspiration',
   },
 
-  adminKey: process.env.ADMIN_KEY || 'beat-admin-2024',
+  adminKey: process.env.ADMIN_KEY || '111111',
 };
