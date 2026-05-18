@@ -68,7 +68,9 @@ export async function compileCompositionToMidi(plan: CompositionPlan): Promise<C
 
     for (const note of notes) {
       const startTick = beatToTick(note.beat, TPB);
-      const durTick = beatToTick(note.duration, TPB);
+      let durTick = beatToTick(note.duration, TPB);
+      // Clamp NoteOff to not exceed totalTicks (FL Studio rejects NoteOff after EndOfTrack)
+      if (startTick + durTick > totalTicks) durTick = Math.max(1, totalTicks - startTick);
       tb.addNote(startTick, track.midiChannel, note.midiNote, note.velocity, Math.max(1, durTick));
       totalNotes++;
     }

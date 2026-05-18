@@ -38,7 +38,8 @@ export class DrumPatternService {
 
     const steps: DrumStep[] = parseSteps(template.steps);
     const notes: NoteEvent[] = [];
-    const beatDuration = template.grid_division / 4;
+    // Duration = one 16th note (0.25 beats = 120 ticks @ 480 PPQ)
+    const beatDuration = 4 / template.grid_division;
 
     for (let bar = 0; bar < bars; bar++) {
       const barOffset = bar * 4;
