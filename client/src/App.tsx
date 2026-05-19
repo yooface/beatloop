@@ -54,7 +54,8 @@ export default function App() {
     if (gen.result?.compositionPlan) {
       preview.load(gen.result.compositionPlan);
     }
-  }, [gen.result, preview]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gen.result]);
 
   // Update params when sub-style changes
   const handleSubStyleSelect = (subStyleId: SubStyle) => {

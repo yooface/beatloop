@@ -38,7 +38,7 @@ export default function StyleManager() {
     { title: 'BPM', key: 'bpm', width: 130, render: (_: unknown, r: StyleData) => `${r.bpm_default} (${r.bpm_min}-${r.bpm_max})` },
     { title: 'Swing', dataIndex: 'swing', key: 'swing', width: 70, render: (v: number) => `${Math.round(v * 100)}%` },
     { title: '描述', dataIndex: 'description', key: 'desc', ellipsis: true },
-    { title: '操作', key: 'actions', width: 140,
+    { title: '操作', key: 'actions', width: 180,
       render: (_: unknown, r: StyleData) => (
         <Space>
           <Button icon={<EditOutlined />} size="small" onClick={() => setEditing(r)}>编辑</Button>
@@ -59,9 +59,9 @@ export default function StyleManager() {
       <Collapse className="style-manager__collapse" defaultActiveKey={['boom-bap', 'trap']}
         items={[
           { key: 'boom-bap', label: <span style={{ fontWeight: 600, fontSize: 15, color: '#1DB954' }}>BoomBap ({boomBap.length})</span>,
-            children: <Table dataSource={boomBap} columns={columns} rowKey="id" pagination={false} size="small" scroll={{ x: 800 }} /> },
+            children: <Table dataSource={boomBap} columns={columns} rowKey="id" pagination={false} size="small" /> },
           { key: 'trap', label: <span style={{ fontWeight: 600, fontSize: 15, color: '#1677ff' }}>Trap ({trap.length})</span>,
-            children: <Table dataSource={trap} columns={columns} rowKey="id" pagination={false} size="small" scroll={{ x: 800 }} /> },
+            children: <Table dataSource={trap} columns={columns} rowKey="id" pagination={false} size="small" /> },
         ]} />
       <Modal title={`编辑: ${editing?.name || ''}`} open={!!editing} onCancel={() => setEditing(null)} footer={null} width={'70%'} destroyOnClose>
         {editing && <EditForm initial={editing} onSave={handleSave} onCancel={() => setEditing(null)} />}

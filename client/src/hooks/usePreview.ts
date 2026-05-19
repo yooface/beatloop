@@ -59,7 +59,7 @@ export function usePreview() {
 
   const scheduleTrack = useCallback((track: CompositionTrack, ctx: AudioContext, bpm: number) => {
     const secPerBeat = 60 / bpm;
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + 0.05; // slight lead to avoid scheduling in the past
     const offsetBeats = pausedBeatRef.current;
     const nodes: ScheduledNode[] = [];
 
