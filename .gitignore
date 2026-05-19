@@ -52,3 +52,5 @@ Thumbs.db
 # Coverage reports
 coverage/
 .nyc_output/
+
+last_plan.json

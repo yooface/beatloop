@@ -1,4 +1,4 @@
-# Beat Inspiration — 开发技术方案
+# Beat Loop — 开发技术方案
 
 ## 项目概述
 

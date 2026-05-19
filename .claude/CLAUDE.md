@@ -1,4 +1,4 @@
-# Beat Inspiration — AI 嘻哈 Beat MIDI 生成工具
+# Beat Loop — AI 嘻哈 Beat MIDI 生成工具
 
 ## 项目概述
 

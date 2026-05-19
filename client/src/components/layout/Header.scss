@@ -6,6 +6,12 @@
   align-items: center;
   gap: 12px;
 
+  &__logo {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
   &__title {
     font-size: 18px;
     font-weight: 700;
@@ -14,7 +20,8 @@
 
   &__subtitle {
     font-size: 13px;
-    color: var(--accent-primary);
+    color: #ffffffa6;
     margin-left: 8px;
+    margin-top: 4px;
   }
 }

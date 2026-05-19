@@ -57,9 +57,12 @@ export default function App() {
             zIndex: 14
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-              <span style={{ color: '#1DB954', fontWeight: 700, fontSize: 18 }}>
-                Beat Inspiration Admin
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <img src="/images/logo.png" alt="Beat Loop" style={{ width: 24, height: 24 }} />
+                <span style={{ color: '#1DB954', fontWeight: 700, fontSize: 18 }}>
+                  Beat Loop Admin
+                </span>
+              </div>
               <Menu
                 mode="horizontal"
                 selectedKeys={[page]}

@@ -1,4 +1,4 @@
-// Beat Inspiration Shared Package
+// Beat Loop Shared Package
 // Types and schemas shared between server and client
 
 export * from './types/composition';

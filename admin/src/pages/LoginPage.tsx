@@ -28,7 +28,8 @@ export default function LoginPage({ onSuccess }: Props) {
       <Card className="login-page__card">
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           <div className="login-page__header">
-            <Title level={3} className="login-page__title">Beat Inspiration</Title>
+            <img src="/images/logo.png" alt="Beat Loop" className="login-page__logo" />
+            <Title level={3} className="login-page__title">Beat Loop</Title>
             <Text type="secondary">Admin Panel</Text>
           </div>
           <Input.Password prefix={<LockOutlined />} placeholder="Admin Key" value={key}

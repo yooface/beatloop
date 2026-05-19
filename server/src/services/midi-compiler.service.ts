@@ -25,7 +25,7 @@ export async function compileCompositionToMidi(plan: CompositionPlan): Promise<C
 
   // Conductor track — last position for FL Studio compat
   const metaTrack = new TrackBuilder('Meta');
-  metaTrack.addTrackName(0, `Beat Inspiration - ${meta.subStyle} in ${meta.key} @ ${meta.bpm}bpm`);
+  metaTrack.addTrackName(0, `Beat Loop - ${meta.subStyle} in ${meta.key} @ ${meta.bpm}bpm`);
   metaTrack.addTempo(0, meta.bpm);
   metaTrack.addTimeSignature(0, meta.timeSignature.numerator, meta.timeSignature.denominator);
   metaTrack.addEndOfTrack(totalTicks);

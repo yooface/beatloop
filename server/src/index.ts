@@ -1,4 +1,4 @@
-// Beat Inspiration — Express Server Entry Point
+// Beat Loop — Express Server Entry Point
 import express from 'express';
 import cors from 'cors';
 import { config } from './config';
@@ -38,7 +38,7 @@ async function start() {
   await seedDatabase();
 
   app.listen(config.port, () => {
-    console.log(`Beat Inspiration server running on http://localhost:${config.port}`);
+    console.log(`Beat Loop server running on http://localhost:${config.port}`);
     console.log(`Environment: ${config.nodeEnv}`);
   });
 }
