@@ -1,9 +1,11 @@
 // Beat Loop — Express Server Entry Point
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
 import { config } from './config';
 import { errorHandler } from './middleware/error-handler';
 import { initDb, seedDatabase } from './db';
+import { getPool } from './db/connection';
 import stylesRouter from './routes/styles.route';
 import generateRouter from './routes/generate.route';
 import adminRouter from './routes/admin';
@@ -14,6 +16,9 @@ const app = express();
 app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '1mb' }));
 
+// Static sample files
+app.use('/samples', express.static(path.resolve(__dirname, '../public/samples')));
+
 // Request logging
 app.use((req, _res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
@@ -23,6 +28,34 @@ app.use((req, _res, next) => {
 // Routes
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', version: '0.1.0' });
+});
+
+// Public API: get instrument types
+app.get('/api/instrument-types', async (_req, res) => {
+  try {
+    const [rows] = await getPool().query('SELECT id, name, category FROM instrument_types WHERE is_active = 1 ORDER BY category, id');
+    res.json({ types: rows });
+  } catch { res.json({ types: [] }); }
+});
+
+// Public API: get default one-shots for each role
+app.get('/api/one-shots/defaults', async (_req, res) => {
+  try {
+    const [rows] = await getPool().query(
+      `SELECT o1.role, o1.instrument_type, o1.file_path, o1.key_root_midi
+       FROM one_shots o1
+       JOIN (SELECT role, MIN(id) as min_id FROM one_shots WHERE is_default = 1 GROUP BY role) o2
+         ON o1.role = o2.role AND o1.id = o2.min_id`,
+    ) as any;
+    const byRole: Record<string, { filePath: string; keyRootMidi: number }> = {};
+    const byName: Record<string, { filePath: string; keyRootMidi: number }> = {};
+    for (const r of rows) {
+      const entry = { filePath: r.file_path, keyRootMidi: r.key_root_midi ?? 60 };
+      byRole[r.role] = entry;
+      if (r.instrument_type) byName[r.instrument_type] = entry;
+    }
+    res.json({ byRole, byName });
+  } catch { res.json({ byRole: {}, byName: {} }); }
 });
 
 app.use('/api/styles', stylesRouter);

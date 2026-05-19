@@ -12,6 +12,7 @@ interface Props {
 }
 
 function formatTime(beat: number, bpm: number): string {
+  if (beat < 0 || bpm <= 0) return '0:00';
   const totalSec = (beat / bpm) * 60;
   const min = Math.floor(totalSec / 60);
   const sec = Math.floor(totalSec % 60);

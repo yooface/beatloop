@@ -60,9 +60,12 @@ CC91: Reverb Send — match the style: ambient/cloudy styles 80-100, tight/aggre
 5. chordProgression: [{ "bar": integer, "chord": string, "beats": number }]
 6. Track "type" MUST be one of: chords, melody, counterMelody, bass, pad, fx,
    kick, snare, clap, hihat, percussion, drumKit, riser, oneShot.
-7. Melodic tracks (chords/melody/bass/pad/fx) MUST have program + programName.
-   Drum tracks (kick/snare/clap/hihat/percussion/drumKit) use midiChannel=9, no program.
-8. Track "name" in English: "Chords - Rhodes EP", "Kick", "Snare"
+7. Melodic tracks MUST have a SPECIFIC instrument: "program" (GM number) + "programName"
+   MUST match an instrument from the "Instrument Selection & Orchestration" section.
+   Example: { "program": 5, "programName": "Rhodes" } or { "program": 75, "programName": "Pan Flute" }.
+   Do NOT use vague names like "Synth" — use the exact names from the guidance.
+   Drum tracks use midiChannel=9, no program/programName.
+8. Track "name" in English: "Chords - Rhodes", "Melody - Pan Flute", "Kick", "Snare"
 9. meta: { "bpm":N, "key":"...", "timeSignature":{"numerator":4,"denominator":4},
    "style":"...", "subStyle":"...", "bars":N, "ppq":480 }
 10. usageGuide.perTrack: [{ "trackName":"...", "midiChannel":N, "instrument":"...",

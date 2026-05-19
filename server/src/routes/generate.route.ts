@@ -8,6 +8,7 @@ import { join } from 'path';
 import dayjs from 'dayjs';
 import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, ParseError } from '../services/ai';
 import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
+import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
 import { config } from '../config';
 
@@ -101,7 +102,18 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       ppq: 480,
     };
 
-    // 4.5 Debug: save plan to project root
+    // 4.5 Merge drum template notes into plan so preview has real drum patterns
+    try {
+      const drumNotes = await drumPatternService.compileAllDrums(compositionPlan.meta.subStyle, compositionPlan.meta.bars);
+      const DRUM_TYPES = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+      for (const track of compositionPlan.tracks as any[]) {
+        if (DRUM_TYPES.has(track.type) && drumNotes.has(track.type)) {
+          track.notes = drumNotes.get(track.type);
+        }
+      }
+    } catch { /* preview will use AI placeholder notes as fallback */ }
+
+    // 4.6 Debug: save plan to project root
     try { writeFileSync(join(__dirname, '../../../last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8'); } catch (_) {}
 
     // 5. Compile to MIDI — drum patterns from DB templates (no randomness)

@@ -19,6 +19,10 @@ export default defineConfig({
         target: 'http://localhost:3001',
         changeOrigin: true,
       },
+      '/samples': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
     },
   },
 });
