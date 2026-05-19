@@ -1,0 +1,39 @@
+.sidebar-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.main-content {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+
+  &__idle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 60vh;
+    color: var(--text-tertiary);
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__idle-title {
+    font-size: 18px;
+    color: var(--text-secondary);
+  }
+
+  &__idle-sub {
+    font-size: 14px;
+  }
+
+  &__results {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+}

@@ -1,27 +1,23 @@
-import React from 'react';
+import './AppLayout.scss';
 
 interface Props {
-  sidebar: React.ReactNode;
+  leftSidebar: React.ReactNode;
+  rightSidebar: React.ReactNode;
   children: React.ReactNode;
 }
 
-export default function AppLayout({ sidebar, children }: Props) {
+export default function AppLayout({ leftSidebar, rightSidebar, children }: Props) {
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-      <aside style={{
-        width: 320,
-        minWidth: 320,
-        background: 'var(--bg-secondary)',
-        borderRight: '1px solid var(--border)',
-        overflow: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-      }}>
-        {sidebar}
+    <div className="app-layout">
+      <aside className="app-layout__sidebar app-layout__sidebar--left">
+        {leftSidebar}
       </aside>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <main className="app-layout__content">
         {children}
-      </div>
+      </main>
+      <aside className="app-layout__sidebar app-layout__sidebar--right">
+        {rightSidebar}
+      </aside>
     </div>
   );
 }

@@ -1,0 +1,31 @@
+.error-alert {
+  margin: 48px auto;
+  max-width: 500px;
+  padding: 24px;
+  background: rgba(231, 76, 60, 0.1);
+  border: 1px solid var(--error);
+  border-radius: var(--radius-lg);
+  text-align: center;
+
+  &__title {
+    color: var(--error);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  &__message {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  &__btn {
+    padding: 8px 24px;
+    background: var(--error);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

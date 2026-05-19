@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Input, Button } from 'antd';
+import { EyeOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
+import './APIKeyInput.scss';
 
 interface Props {
   value: string;
@@ -9,40 +12,21 @@ export default function APIKeyInput({ value, onChange }: Props) {
   const [visible, setVisible] = useState(false);
 
   return (
-    <div>
-      <label style={{ fontSize: '13px', color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
-        AI API Key
-      </label>
-      <div style={{ display: 'flex', gap: 4 }}>
-        <input
+    <div className="api-key-input">
+      <label className="api-key-input__label">AI API Key</label>
+      <div className="api-key-input__row">
+        <Input
           type={visible ? 'text' : 'password'}
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder="sk-..."
-          style={{
-            flex: 1,
-            padding: '8px 12px',
-            background: 'var(--bg-primary)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-md)',
-            color: 'var(--text-primary)',
-            fontSize: '13px',
-          }}
+          className="api-key-input__input"
         />
-        <button
+        <Button
+          icon={visible ? <EyeInvisibleOutlined /> : <EyeOutlined />}
           onClick={() => setVisible(!visible)}
-          style={{
-            padding: '8px 10px',
-            background: 'var(--bg-tertiary)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-md)',
-            color: 'var(--text-secondary)',
-            fontSize: '12px',
-            cursor: 'pointer',
-          }}
-        >
-          {visible ? '隐藏' : '显示'}
-        </button>
+          className="api-key-input__toggle"
+        />
       </div>
     </div>
   );

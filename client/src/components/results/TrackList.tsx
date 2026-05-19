@@ -1,4 +1,5 @@
 import type { CompositionTrack, ChordEntry } from 'shared';
+import './TrackList.scss';
 
 interface Props {
   tracks: CompositionTrack[];
@@ -18,34 +19,19 @@ const TRACK_TYPE_LABELS: Record<string, string> = {
 
 export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMute, chordProgression }: Props) {
   return (
-    <div style={{ background: 'var(--bg-secondary)', borderRadius: 'var(--radius-lg)', padding: 20, border: '1px solid var(--border)' }}>
-      <div style={{ fontWeight: 600, marginBottom: 16, fontSize: '16px' }}>轨道列表</div>
+    <div className="track-list">
+      <div className="track-list__title">轨道列表</div>
 
-      {/* Chord progression display */}
       {chordProgression && chordProgression.length > 0 && (
-        <div style={{
-          marginBottom: 16, padding: 12,
-          background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)',
-          display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
-        }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginRight: 4 }}>和弦:</span>
+        <div className="track-list__chords">
+          <span className="track-list__chords-label">和弦:</span>
           {chordProgression.map((c, i) => (
-            <span key={i} style={{
-              padding: '3px 10px',
-              background: 'var(--accent-muted)',
-              color: 'var(--accent-primary)',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: '13px',
-              fontWeight: 600,
-            }}>
-              {c.chord}
-            </span>
+            <span key={i} className="track-list__chord-pill">{c.chord}</span>
           ))}
         </div>
       )}
 
-      {/* Track list */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className="track-list__items">
         {tracks.map((track, idx) => {
           const hasSolo = soloTracks.size > 0;
           const isSoloed = soloTracks.has(track.name);
@@ -55,49 +41,25 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
           return (
             <div
               key={idx}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '8px 12px',
-                background: isAudible ? 'var(--bg-primary)' : 'var(--bg-primary)',
-                borderRadius: 'var(--radius-md)',
-                opacity: isAudible ? 1 : 0.4,
-                border: isSoloed ? '1px solid var(--accent-primary)' : '1px solid transparent',
-              }}
+              className={`track-list__track ${!isAudible ? 'track-list__track--muted' : ''} ${isSoloed ? 'track-list__track--soloed' : ''}`}
             >
-              {/* Track info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  {track.name}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: 1 }}>
+              <div className="track-list__track-info">
+                <div className="track-list__track-name">{track.name}</div>
+                <div className="track-list__track-meta">
                   {TRACK_TYPE_LABELS[track.type] || track.type}
                   {track.programName ? ` · ${track.programName}` : ''}
                   {track.midiChannel === 9 ? ' · Ch.10 (鼓)' : ` · Ch.${track.midiChannel + 1}`}
-                  <span style={{ marginLeft: 8 }}>{track.notes.length} 音符</span>
+                  <span className="track-list__note-count">{track.notes.length} 音符</span>
                 </div>
               </div>
-
-              {/* Solo / Mute */}
               <button
                 onClick={() => onSolo(track.name)}
-                style={{
-                  ...actionBtnStyle,
-                  background: isSoloed ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
-                  color: isSoloed ? '#000' : 'var(--text-secondary)',
-                }}
-              >
-                S
-              </button>
+                className={`track-list__action ${isSoloed ? 'track-list__action--solo' : ''}`}
+              >S</button>
               <button
                 onClick={() => onMute(track.name)}
-                style={{
-                  ...actionBtnStyle,
-                  background: isMuted ? 'var(--error)' : 'var(--bg-tertiary)',
-                  color: isMuted ? '#fff' : 'var(--text-secondary)',
-                }}
-              >
-                M
-              </button>
+                className={`track-list__action ${isMuted ? 'track-list__action--mute' : ''}`}
+              >M</button>
             </div>
           );
         })}
@@ -105,13 +67,3 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
     </div>
   );
 }
-
-const actionBtnStyle: React.CSSProperties = {
-  width: 28,
-  height: 28,
-  borderRadius: 'var(--radius-sm)',
-  border: 'none',
-  fontSize: '11px',
-  fontWeight: 700,
-  cursor: 'pointer',
-};

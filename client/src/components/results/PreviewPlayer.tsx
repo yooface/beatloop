@@ -1,4 +1,5 @@
 import { Icon } from '@iconify/react';
+import './PreviewPlayer.scss';
 
 interface Props {
   isPlaying: boolean;
@@ -23,64 +24,32 @@ export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm,
   const beatInBar = Math.floor(currentBeat % 4) + 1;
 
   return (
-    <div style={{
-      background: 'var(--bg-secondary)',
-      borderRadius: 'var(--radius-lg)',
-      padding: '16px 20px',
-      border: '1px solid var(--border)',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <button
-          onClick={onStop}
-          style={btnStyle}
-          title="停止"
-        ><Icon icon="mdi:stop" width={18} height={18} /></button>
+    <div className="preview-player">
+      <div className="preview-player__controls">
+        <button className="preview-player__btn" onClick={onStop} title="停止">
+          <Icon icon="mdi:stop" width={18} height={18} />
+        </button>
         {isPlaying ? (
-          <button onClick={onPause} style={btnStyle} title="暂停">
+          <button className="preview-player__btn" onClick={onPause} title="暂停">
             <Icon icon="mdi:pause" width={22} height={22} />
           </button>
         ) : (
-          <button onClick={onPlay} style={btnStyle} title="播放">
+          <button className="preview-player__btn" onClick={onPlay} title="播放">
             <Icon icon="mdi:play" width={22} height={22} />
           </button>
         )}
-        <div style={{ flex: 1 }}>
-          <div style={{
-            height: 6,
-            background: 'var(--bg-tertiary)',
-            borderRadius: 'var(--radius-full)',
-            overflow: 'hidden',
-          }}>
-            <div style={{
-              height: '100%',
-              width: `${progress}%`,
-              background: 'var(--accent-primary)',
-              borderRadius: 'var(--radius-full)',
-              transition: 'width 0.1s linear',
-            }} />
+        <div className="preview-player__progress-wrap">
+          <div className="preview-player__progress-bar">
+            <div className="preview-player__progress-fill" style={{ width: `${progress}%` }} />
           </div>
         </div>
-        <span style={{ fontSize: '13px', color: 'var(--text-secondary)', minWidth: 80, textAlign: 'right' }}>
+        <span className="preview-player__time">
           {formatTime(currentBeat, bpm)} / {formatTime(totalBeats, bpm)}
         </span>
       </div>
-      <div style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>
+      <div className="preview-player__info">
         Bar {currentBar} / {Math.ceil(totalBeats / 4)} &middot; Beat {beatInBar} &middot; {bpm} BPM
       </div>
     </div>
   );
 }
-
-const btnStyle: React.CSSProperties = {
-  width: 40,
-  height: 40,
-  borderRadius: '50%',
-  background: 'var(--bg-tertiary)',
-  color: 'var(--text-primary)',
-  border: '1px solid var(--border)',
-  fontSize: '16px',
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-};

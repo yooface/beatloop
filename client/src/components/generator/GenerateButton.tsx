@@ -1,3 +1,5 @@
+import './GenerateButton.scss';
+
 interface Props {
   onClick: () => void;
   loading: boolean;
@@ -9,25 +11,7 @@ export default function GenerateButton({ onClick, loading, disabled }: Props) {
     <button
       onClick={onClick}
       disabled={disabled || loading}
-      style={{
-        width: '100%',
-        padding: '14px 0',
-        background: disabled ? 'var(--bg-tertiary)' : 'var(--accent-primary)',
-        color: disabled ? 'var(--text-tertiary)' : '#000',
-        fontWeight: 700,
-        fontSize: '16px',
-        borderRadius: 'var(--radius-lg)',
-        cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        transition: 'all 0.15s',
-        opacity: disabled ? 0.5 : 1,
-        border: 'none',
-      }}
-      onMouseOver={e => {
-        if (!disabled && !loading) e.currentTarget.style.background = 'var(--accent-hover)';
-      }}
-      onMouseOut={e => {
-        if (!disabled && !loading) e.currentTarget.style.background = 'var(--accent-primary)';
-      }}
+      className={`generate-btn ${disabled ? 'generate-btn--disabled' : ''} ${loading ? 'generate-btn--loading' : ''}`}
     >
       {loading ? '生成中...' : '生成 Beat'}
     </button>

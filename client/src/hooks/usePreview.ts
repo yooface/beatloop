@@ -35,6 +35,8 @@ export function usePreview() {
   const soloRef = useRef<Set<string>>(new Set());
   const muteRef = useRef<Set<string>>(new Set());
   const pausedBeatRef = useRef<number>(0);
+  const isPlayingRef = useRef(false);
+  const stopRef = useRef<() => void>(() => {});
 
   const getCtx = useCallback(() => {
     if (!ctxRef.current) {
@@ -105,7 +107,12 @@ export function usePreview() {
     soloRef.current = new Set();
     muteRef.current = new Set();
     pausedBeatRef.current = 0;
-  }, []);
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+    setCurrentBeat(0);
+    clearNodes();
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+  }, [clearNodes]);
 
   const play = useCallback(() => {
     const ctx = getCtx();
@@ -125,23 +132,25 @@ export function usePreview() {
 
     startTimeRef.current = ctx.currentTime;
     setIsPlaying(true);
+    isPlayingRef.current = true;
 
     const updateBeat = () => {
-      if (!isPlaying) return; // stopped via pause/stop
+      if (!isPlayingRef.current) return; // stopped via pause/stop
       const elapsed = ctx.currentTime - startTimeRef.current;
       const beat = pausedBeatRef.current + elapsed * (bpmRef.current / 60);
       setCurrentBeat(beat);
       if (beat < plan.meta.bars * plan.meta.timeSignature.numerator + 1) {
         rafRef.current = requestAnimationFrame(updateBeat);
       } else {
-        stop();
+        stopRef.current();
       }
     };
     rafRef.current = requestAnimationFrame(updateBeat);
-  }, [getCtx, clearNodes, scheduleTrack, isPlaying]);
+  }, [getCtx, clearNodes, scheduleTrack]);
 
   const pause = useCallback(() => {
     setIsPlaying(false);
+    isPlayingRef.current = false;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     pausedBeatRef.current = currentBeat;
     clearNodes();
@@ -149,11 +158,14 @@ export function usePreview() {
 
   const stop = useCallback(() => {
     setIsPlaying(false);
+    isPlayingRef.current = false;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     pausedBeatRef.current = 0;
     setCurrentBeat(0);
     clearNodes();
   }, [clearNodes]);
+
+  stopRef.current = stop;
 
   const toggleSolo = useCallback((trackName: string) => {
     if (soloRef.current.has(trackName)) {

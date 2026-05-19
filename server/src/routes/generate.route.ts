@@ -3,8 +3,9 @@ import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import type { GenerationRequest, GenerationResponse } from 'shared';
 import { validateGenerateRequest } from '../middleware/request-validator';
-import { writeFileSync } from 'fs';
+import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
+import dayjs from 'dayjs';
 import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, ParseError } from '../services/ai';
 import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
 import { cacheService } from '../services/cache.service';
@@ -19,6 +20,31 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
   try {
     // 1. Build prompts (async — fetches drum templates from DB)
     const prompts = await buildPrompts(genRequest);
+
+    // 1.5 Debug: save full prompt to disk for optimization iteration
+    try {
+      const promptDir = join(__dirname, '../../../debug/prompts');
+      mkdirSync(promptDir, { recursive: true });
+      const ts = dayjs().format('MM-DD_HH-mm-ss');
+      const fileName = `${genRequest.subStyle}_${genRequest.key.replace(/\s+/g, '-')}_${genRequest.bpm}bpm_${ts}.txt`;
+      const content = [
+        '='.repeat(60),
+        `Style: ${genRequest.style} > ${genRequest.subStyle}`,
+        `Key: ${genRequest.key}  BPM: ${genRequest.bpm}  Bars: ${genRequest.bars}`,
+        `Provider: ${genRequest.provider}  Model: ${genRequest.model || 'default'}`,
+        '='.repeat(60),
+        '',
+        '─── SYSTEM PROMPT ───',
+        '',
+        prompts.systemPrompt,
+        '',
+        '─── USER PROMPT ───',
+        '',
+        prompts.userPrompt,
+      ].join('\n');
+      writeFileSync(join(promptDir, fileName), content, 'utf-8');
+      console.log(`[Generate] Prompt saved → debug/prompts/${fileName}`);
+    } catch { /* debug save failure must not block generation */ }
 
     // 2. Create AI provider
     const provider = createProvider(genRequest.provider, {

@@ -1,5 +1,8 @@
+import { Select, Slider } from 'antd';
+import './ParameterPanel.scss';
+
 interface Props {
-  key: string;
+  selectedKey: string;
   bpm: number;
   bars: number;
   onKeyChange: (k: string) => void;
@@ -24,87 +27,64 @@ const ALL_KEYS = [
   'B minor', 'B major',
 ];
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '8px 12px',
-  background: 'var(--bg-primary)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-md)',
-  color: 'var(--text-primary)',
-  fontSize: '13px',
-};
+export default function ParameterPanel({ selectedKey, bpm, bars, onKeyChange, onBpmChange, onBarsChange, recommendedKeys, bpmRange }: Props) {
+  const keyOptions = [
+    ...(recommendedKeys?.length
+      ? [{ label: '推荐调式', options: recommendedKeys.map(k => ({ label: `★ ${k}`, value: k })) }]
+      : []),
+    {
+      label: '全部调式',
+      options: ALL_KEYS
+        .filter(k => !recommendedKeys?.includes(k))
+        .map(k => ({ label: k, value: k })),
+    },
+  ];
 
-const labelStyle: React.CSSProperties = {
-  fontSize: '13px',
-  color: 'var(--text-secondary)',
-  display: 'block',
-  marginBottom: 6,
-};
-
-export default function ParameterPanel({ key, bpm, bars, onKeyChange, onBpmChange, onBarsChange, recommendedKeys, bpmRange }: Props) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-        参数设置
-      </div>
+    <div className="parameter-panel">
+      <div className="parameter-panel__title">参数设置</div>
 
-      {/* Key */}
-      <div>
-        <label style={labelStyle}>
-          调式 {recommendedKeys?.length ? '(推荐: ' + recommendedKeys.slice(0, 3).join(', ') + ')' : ''}
+      <div className="parameter-panel__field">
+        <label className="parameter-panel__label">
+          调式 {recommendedKeys?.length ? `(推荐: ${recommendedKeys.slice(0, 3).join(', ')})` : ''}
         </label>
-        <select
-          value={key}
-          onChange={e => onKeyChange(e.target.value)}
-          style={inputStyle}
-        >
-          {recommendedKeys && recommendedKeys.length > 0 && (
-            <optgroup label="推荐调式">
-              {recommendedKeys.map(k => (
-                <option key={k} value={k}>{k} ★</option>
-              ))}
-            </optgroup>
-          )}
-          <optgroup label="全部调式">
-            {ALL_KEYS.filter(k => !recommendedKeys?.includes(k)).map(k => (
-              <option key={k} value={k}>{k}</option>
-            ))}
-          </optgroup>
-        </select>
+        <Select
+          value={selectedKey}
+          onChange={onKeyChange}
+          options={keyOptions}
+          className="parameter-panel__select"
+          popupClassName="parameter-panel__select-dropdown"
+        />
       </div>
 
-      {/* BPM */}
-      <div>
-        <label style={labelStyle}>
+      <div className="parameter-panel__field">
+        <label className="parameter-panel__label">
           BPM: {bpm} {bpmRange ? `(推荐 ${bpmRange[0]}-${bpmRange[1]})` : ''}
         </label>
-        <input
-          type="range"
+        <Slider
           min={40}
           max={200}
           value={bpm}
-          onChange={e => onBpmChange(parseInt(e.target.value))}
-          style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
+          onChange={v => onBpmChange(v)}
+          className="parameter-panel__slider"
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-tertiary)' }}>
+        <div className="parameter-panel__range-labels">
           <span>40</span>
           <span>{bpmRange ? `${bpmRange[0]} - ${bpmRange[1]}` : '80 - 140'}</span>
           <span>200</span>
         </div>
       </div>
 
-      {/* Bars */}
-      <div>
-        <label style={labelStyle}>小节数: {bars}</label>
-        <input
-          type="range"
+      <div className="parameter-panel__field">
+        <label className="parameter-panel__label">小节数: {bars}</label>
+        <Slider
           min={1}
           max={32}
           value={bars}
-          onChange={e => onBarsChange(parseInt(e.target.value))}
-          style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
+          onChange={v => onBarsChange(v)}
+          className="parameter-panel__slider"
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-tertiary)' }}>
+        <div className="parameter-panel__range-labels">
           <span>1</span>
           <span>8 (推荐)</span>
           <span>32</span>

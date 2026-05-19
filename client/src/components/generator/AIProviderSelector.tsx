@@ -1,4 +1,6 @@
 import type { AIProvider } from 'shared';
+import { Select, Input } from 'antd';
+import './AIProviderSelector.scss';
 
 interface Props {
   provider: AIProvider;
@@ -17,60 +19,31 @@ const PROVIDERS: { id: AIProvider; label: string; defaultModel: string }[] = [
 
 export default function AIProviderSelector({ provider, onChange, model, onModelChange, endpoint, onEndpointChange }: Props) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <label style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>AI 模型</label>
-      <select
+    <div className="ai-provider-selector">
+      <label className="ai-provider-selector__label">AI 模型</label>
+      <Select
         value={provider}
-        onChange={e => {
-          const p = e.target.value as AIProvider;
+        onChange={(p) => {
           onChange(p);
           const def = PROVIDERS.find(x => x.id === p);
           if (def) onModelChange(def.defaultModel);
         }}
-        style={{
-          padding: '8px 12px',
-          background: 'var(--bg-primary)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-md)',
-          color: 'var(--text-primary)',
-          fontSize: '13px',
-        }}
-      >
-        {PROVIDERS.map(p => (
-          <option key={p.id} value={p.id}>{p.label}</option>
-        ))}
-      </select>
+        options={PROVIDERS.map(p => ({ label: p.label, value: p.id }))}
+        className="ai-provider-selector__select"
+      />
       {provider === 'compatible' && (
-        <>
-          <input
-            type="text"
+        <div className="ai-provider-selector__extra">
+          <Input
             value={model}
             onChange={e => onModelChange(e.target.value)}
             placeholder="模型名称 (如 deepseek-chat)"
-            style={{
-              padding: '8px 12px',
-              background: 'var(--bg-primary)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--text-primary)',
-              fontSize: '13px',
-            }}
           />
-          <input
-            type="text"
+          <Input
             value={endpoint}
             onChange={e => onEndpointChange(e.target.value)}
             placeholder="API Endpoint URL"
-            style={{
-              padding: '8px 12px',
-              background: 'var(--bg-primary)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--text-primary)',
-              fontSize: '13px',
-            }}
           />
-        </>
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,78 @@
+.style-selector {
+  &__title {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  &__tabs {
+    display: flex;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  &__tab {
+    flex: 1;
+    padding: 10px 0;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+
+    &--active {
+      color: var(--text-primary);
+      border-bottom-color: var(--accent-primary);
+    }
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__card {
+    padding: 10px 12px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    color: inherit;
+    font-family: inherit;
+
+    &--selected {
+      background: var(--accent-muted);
+      border-color: var(--accent-primary);
+    }
+  }
+
+  &__card-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+
+    &--selected {
+      color: var(--accent-primary);
+    }
+  }
+
+  &__card-desc {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+
+  &__card-meta {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+    display: flex;
+    gap: 12px;
+  }
+}

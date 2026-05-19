@@ -1,0 +1,40 @@
+.download-btn {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  &__name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  &__meta {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+  }
+
+  &__link {
+    display: inline-block;
+    padding: 12px 28px;
+    background: var(--accent-primary);
+    color: #000;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--accent-hover);
+      color: #000;
+    }
+  }
+}

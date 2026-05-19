@@ -1,0 +1,70 @@
+.usage-guide {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid var(--border);
+
+  &__title {
+    font-weight: 600;
+    margin-bottom: 16px;
+    font-size: 16px;
+  }
+
+  &__tracks {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__track {
+    padding: 12px;
+    background: var(--bg-primary);
+    border-radius: var(--radius-md);
+  }
+
+  &__track-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  &__track-chan {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  &__track-vst {
+    font-size: 12px;
+    color: var(--accent-primary);
+  }
+
+  &__track-mix {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  &__overall {
+    margin-top: 16px;
+    padding: 12px;
+    background: var(--accent-muted);
+    border-radius: var(--radius-md);
+    border-left: 3px solid var(--accent-primary);
+  }
+
+  &__overall-title {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  &__overall-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+}
