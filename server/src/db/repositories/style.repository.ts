@@ -1,3 +1,4 @@
+import type { SubStylePreset } from 'shared';
 import { getPool, RowDataPacket } from '../connection';
 
 export interface StyleRow extends RowDataPacket {
@@ -17,7 +18,45 @@ export interface StyleRow extends RowDataPacket {
   drum_character: string;
   common_progressions: string;
   production_notes: string;
+  instrument_guidance: string;
   is_active: number;
+}
+
+function parseJsonField(v: unknown): any {
+  if (typeof v === 'string') return JSON.parse(v);
+  return v;
+}
+
+function splitTextField(v: string): string[] {
+  if (!v || !v.trim()) return [];
+  return v.split('\n').filter(Boolean);
+}
+
+/** Convert a DB row to the canonical SubStylePreset used by the AI prompt builder */
+export function styleRowToPreset(row: StyleRow): SubStylePreset {
+  const keys: string[] = parseJsonField(row.recommended_keys) || [];
+  const progressions: string[][] = (parseJsonField(row.common_progressions) || []) as string[][];
+  const [numerator, denominator] = (row.time_signature || '4/4').split('/').map(Number);
+
+  return {
+    id: row.id as any,
+    name: row.name,
+    parentStyle: row.parent_style as any,
+    description: row.description || '',
+    bpm: { default: row.bpm_default, range: [row.bpm_min, row.bpm_max] },
+    keys,
+    timeSignature: { numerator: numerator || 4, denominator: denominator || 4 },
+    swing: row.swing,
+    harmonicCharacter: splitTextField(row.harmonic_character),
+    melodicCharacter: splitTextField(row.melodic_character),
+    bassCharacter: splitTextField(row.bass_character),
+    drumCharacter: splitTextField(row.drum_character),
+    commonProgressions: progressions,
+    recommendedInstruments: { chords: [], melody: [], bass: [], pads: [] },
+    productionNotes: splitTextField(row.production_notes),
+    instrumentGuidance: row.instrument_guidance || '',
+    drumPatterns: { kick: '', snare: '', hihat: '', percussion: '' },
+  };
 }
 
 export async function getAllStyles(): Promise<StyleRow[]> {

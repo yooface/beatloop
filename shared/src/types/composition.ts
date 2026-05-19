@@ -145,6 +145,7 @@ export interface SubStylePreset {
     pads: string[];
   };
   productionNotes: string[];
+  instrumentGuidance?: string;
   drumPatterns: {
     kick: string;
     snare: string;

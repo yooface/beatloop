@@ -602,8 +602,8 @@ export async function seedDatabase(): Promise<void> {
       await conn.query(
         `INSERT INTO style_presets (id, name, parent_style, description, bpm_default, bpm_min, bpm_max,
          recommended_keys, swing, time_signature, harmonic_character, melodic_character, bass_character,
-         drum_character, common_progressions, production_notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         drum_character, common_progressions, production_notes, instrument_guidance)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id,
           preset.name,
@@ -621,6 +621,7 @@ export async function seedDatabase(): Promise<void> {
           preset.drumCharacter.join('\n'),
           JSON.stringify(preset.commonProgressions),
           preset.productionNotes.join('\n'),
+          preset.instrumentGuidance || '',
         ],
       );
 

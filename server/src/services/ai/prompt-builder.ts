@@ -1,6 +1,6 @@
 import type { GenerationRequest, SubStylePreset } from 'shared';
 import { getSubStylePreset } from '../../data/style-presets';
-import { getPromptTemplate } from '../../db/repositories';
+import { getPromptTemplate, getStyleById, styleRowToPreset } from '../../db/repositories';
 import { drumPatternService } from '../drum-pattern.service';
 
 // ─── Static System Prompt ───────────────────────────────────────────
@@ -99,6 +99,12 @@ function buildStyleKnowledge(preset: SubStylePreset): string {
   lines.push('');
   lines.push('### Production Notes');
   for (const p of preset.productionNotes) lines.push(`- ${p}`);
+  // Instrument guidance — rich style-specific orchestration directions for AI
+  if (preset.instrumentGuidance) {
+    lines.push('');
+    lines.push('### Instrument Selection & Orchestration');
+    lines.push(preset.instrumentGuidance);
+  }
   return lines.join('\n');
 }
 
@@ -138,7 +144,13 @@ export interface BuiltPrompts {
 }
 
 export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts> {
-  const preset = getSubStylePreset(req.subStyle);
+  // Read style preset from DB first (Admin-editable), fallback to hardcoded file
+  let preset: SubStylePreset | undefined;
+  try {
+    const row = await getStyleById(req.subStyle);
+    if (row) preset = styleRowToPreset(row);
+  } catch { /* DB not available */ }
+  if (!preset) preset = getSubStylePreset(req.subStyle);
 
   // 1. Load system prompt from DB (fallback to hardcoded)
   let systemPrompt = SYSTEM_PROMPT;

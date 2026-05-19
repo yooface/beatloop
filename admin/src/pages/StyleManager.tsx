@@ -100,6 +100,7 @@ function EditForm({ initial, onSave, onCancel }: {
     { label: '贝斯特征', key: 'bass_character', type: 'area' },
     { label: '鼓组特征', key: 'drum_character', type: 'area' },
     { label: '制作建议', key: 'production_notes', type: 'area' },
+    { label: '乐器建议', key: 'instrument_guidance', type: 'area' },
   ];
 
   return (
@@ -107,7 +108,7 @@ function EditForm({ initial, onSave, onCancel }: {
       {fields.map(f => (
         <Field key={f.key} label={f.label}>
           {f.type === 'area' ? (
-            <Input.TextArea value={(data as any)[f.key] || ''} onChange={e => setData(p => ({ ...p, [f.key]: e.target.value }))} rows={3} />
+            <Input.TextArea value={(data as any)[f.key] || ''} onChange={e => setData(p => ({ ...p, [f.key]: e.target.value }))} rows={f.key === 'instrument_guidance' ? 8 : 3} />
           ) : f.type === 'num' ? (
             <InputNumber value={(data as any)[f.key]} onChange={v => setData(p => ({ ...p, [f.key]: v }))} style={{ width: '100%' }} step={f.key === 'swing' ? 0.05 : 1} />
           ) : (

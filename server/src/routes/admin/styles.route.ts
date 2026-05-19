@@ -16,10 +16,16 @@ router.get('/:id', async (req, res) => {
 });
 
 router.put('/:id', async (req, res) => {
-  const fields = Object.keys(req.body).filter((k: string) => k !== 'id');
+  // Exclude auto-managed columns — MySQL handles these automatically
+  const fields = Object.keys(req.body).filter((k: string) =>
+    k !== 'id' && k !== 'created_at' && k !== 'updated_at',
+  );
   if (fields.length > 0) {
-    const setClause = fields.map(f => `${f} = ?`).join(', ');
-    const values = fields.map(f => (req.body as any)[f]);
+    const setClause = fields.map(f => `\`${f}\` = ?`).join(', ');
+    const values = fields.map(f => {
+      const v = (req.body as any)[f];
+      return (typeof v === 'object' && v !== null) ? JSON.stringify(v) : v;
+    });
     await getPool().query(`UPDATE style_presets SET ${setClause} WHERE id = ?`, [...values, req.params.id]);
   }
   const updated = await getStyleById(req.params.id);
@@ -35,8 +41,8 @@ router.post('/', async (req, res) => {
   await getPool().query(
     `INSERT INTO style_presets (id, name, parent_style, description, bpm_default, bpm_min, bpm_max,
      recommended_keys, harmonic_character, melodic_character, bass_character, drum_character,
-     common_progressions, production_notes)
-     VALUES (?, ?, ?, ?, 140, 70, 180, '[]', '', '', '', '', '[]', '')`,
+     common_progressions, production_notes, instrument_guidance)
+     VALUES (?, ?, ?, ?, 140, 70, 180, '[]', '', '', '', '', '[]', '', '')`,
     [id, name, parent_style, req.body.description || ''],
   );
   const style = await getStyleById(id);

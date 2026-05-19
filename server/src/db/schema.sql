@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS style_presets (
   drum_character TEXT,
   common_progressions JSON,
   production_notes TEXT,
+  instrument_guidance TEXT,
   is_active TINYINT DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

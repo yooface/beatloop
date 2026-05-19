@@ -62,6 +62,7 @@ const BOOM_BAP_PRESETS: SubStylePreset[] = [
       '适中的混响，不要淹没细节',
       'EQ: 贝斯和底鼓的低频空间分割',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '1拍和3拍为主，偶尔在2.5拍加弱拍。节奏松散但有力。',
       snare: '2拍和4拍强击，ghost notes 在二四拍之间有 vel 30-40 的弱击。',
@@ -124,6 +125,7 @@ const BOOM_BAP_PRESETS: SubStylePreset[] = [
       '滤波截止频率自动化增加动态 (CC 74)',
       '旋律乐器轻微 detune 增加温暖感',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '1拍和3拍为主，有时在3.5拍加弱拍。偶尔在2.75拍双踩增加律动。',
       snare: '2拍和4拍强击 (vel 85-95)。ghost notes 在 2-3 和 4-1 拍之间的弱位。',
@@ -183,6 +185,7 @@ const BOOM_BAP_PRESETS: SubStylePreset[] = [
       '采样 grit 质感',
       '侧重低频 + 中频存在感',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '1拍和3拍重击。偶尔2.5拍加弱拍。简单但有冲击力。',
       snare: '2拍和4拍硬击，偶尔加上层叠。最小限度的 ghost notes。',
@@ -237,6 +240,7 @@ const BOOM_BAP_PRESETS: SubStylePreset[] = [
       '适度的混响和延迟',
       '低频控制精确',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '1拍重击，3拍强击。比老派 Boom Bap 更有冲击力。',
       snare: '2拍4拍强击，ghost notes 增加律动。',
@@ -290,6 +294,7 @@ const BOOM_BAP_PRESETS: SubStylePreset[] = [
       '激进的多段压缩',
       '较少混响，保持前冲感',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '高频度的底鼓，可能在所有强拍都有重击。',
       snare: '2拍4拍重击，力度接近最大。',
@@ -350,6 +355,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '旋律的长混响尾音',
       '激进的踩镲滚奏和断续效果',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '轰鸣的 808 在第 1 拍，偶尔变化。部分小节第 3 拍 drop。',
       snare: '硬朗的拍手/军鼓在第 3 拍（half-time 感）。偶尔军鼓 roll。',
@@ -405,6 +411,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '极简混音，空间感强',
       '军鼓滚奏的混响处理',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '1拍808重击+滑音，3拍drop。快速kick roll常见。',
       snare: '军鼓在第3拍。快速军鼓滚奏和填空（贯穿小节之间）。',
@@ -462,6 +469,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '人声友好的中频空间',
       '适中的压缩',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '1拍808重击，3拍强击。偶尔在2.5拍加弱击。',
       snare: '第3拍拍手。有时在2.5拍加军鼓弱击。',
@@ -518,6 +526,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '低通滤波自动化',
       'Pitch shift 和 time stretch 效果',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '稀疏的808重击。主要在第1拍。给人空间感。',
       snare: '第3拍拍手，带长混响。可能在第2.5拍有 ghost snare。',
@@ -573,6 +582,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '牛铃要突出',
       '整体偏暗的音色',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '808重击在第1拍。有些小节第3拍加808。快速kick roll。',
       snare: '第3拍的有力拍手。偶尔军鼓。',
@@ -628,6 +638,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '高能量，极限音量',
       '激烈的 Hi-hat 滚奏和断续',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '808重击在1拍，有时在3拍。快速kick fill。大量失真。',
       snare: '重型拍手/军鼓在第3拍。可能在2.5拍有强化。',
@@ -685,6 +696,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '明亮的高频',
       '合成器的 chorus 效果',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '弹性808在1拍和3拍。较轻的力度。',
       snare: '第3拍轻型拍手。可能有轻ghost notes。',
@@ -742,6 +754,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '商业级别的制作',
       'Verse 和 Chorus 的动态差异',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '808在1和3拍。Verse部分可能简化，Hook部分增强。',
       snare: '第3拍拍手。Hook部分可能加snare roll。',
@@ -800,6 +813,7 @@ const TRAP_PRESETS: SubStylePreset[] = [
       '商业级别的人声空间',
       '专业的多段压缩和限制',
     ],
+    instrumentGuidance: '',
     drumPatterns: {
       kick: '紧凑的808在1和3拍。Hook部分增强。Verse部分可能有变化。',
       snare: '第3拍清晰拍手。Hook增强。Verse可能有变化。',

@@ -26,7 +26,7 @@ export interface StyleData {
   recommended_keys: string; swing: number;
   harmonic_character: string; melodic_character: string;
   bass_character: string; drum_character: string;
-  common_progressions: string; production_notes: string;
+  common_progressions: string; production_notes: string; instrument_guidance: string;
   is_active: number;
 }
 
