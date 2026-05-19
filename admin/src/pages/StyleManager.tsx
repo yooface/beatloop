@@ -63,7 +63,7 @@ export default function StyleManager() {
           { key: 'trap', label: <span style={{ fontWeight: 600, fontSize: 15, color: '#1677ff' }}>Trap ({trap.length})</span>,
             children: <Table dataSource={trap} columns={columns} rowKey="id" pagination={false} size="small" scroll={{ x: 800 }} /> },
         ]} />
-      <Modal title={`编辑: ${editing?.name || ''}`} open={!!editing} onCancel={() => setEditing(null)} footer={null} width={700} destroyOnClose>
+      <Modal title={`编辑: ${editing?.name || ''}`} open={!!editing} onCancel={() => setEditing(null)} footer={null} width={'70%'} destroyOnClose>
         {editing && <EditForm initial={editing} onSave={handleSave} onCancel={() => setEditing(null)} />}
       </Modal>
       <Modal title="新增风格" open={adding} onCancel={() => setAdding(false)} onOk={handleAdd} okText="创建" cancelText="取消">

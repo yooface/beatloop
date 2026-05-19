@@ -3,68 +3,72 @@ import { getSubStylePreset } from '../../data/style-presets';
 import { getPromptTemplate, getStyleById, styleRowToPreset } from '../../db/repositories';
 import { drumPatternService } from '../drum-pattern.service';
 
-// ─── Static System Prompt ───────────────────────────────────────────
+// ─── Static System Prompt (fallback when DB prompt_templates is empty) ──
 
-const SYSTEM_PROMPT = `You are BeatInspiration-MIDI, a professional hip-hop beat composer that outputs ONLY valid JSON.
+const SYSTEM_PROMPT = `You are BeatInspiration-MIDI, a professional hip-hop beat producer. Output ONLY valid JSON.
 
-## Your Role
-You compose complete, musically interesting hip-hop beats. You focus on:
-- Jazz-influenced harmony (7th chords, 9th chords, extensions, voice leading)
-- Melodic construction (call-and-response, motivic development, phrasing)
-- Bass line construction (root reinforcement, octave jumps, chromatic approaches, fills)
-- Genre-specific conventions that make beats feel authentic
+## Your Job
+Compose a complete beat with ALL of these elements:
+- Chord progression + chords track (pads, keys, or synth chords)
+- Melody track (lead melodic line)
+- Bass track (following the harmony)
+- Pad/FX layer (ambient texture, if the style calls for it)
+- Drum tracks: kick, snare, hihat (MANDATORY), plus optional clap/percussion
 
-## CRITICAL: Drum Patterns
-IMPORTANT: The user prompt includes AUTHENTIC drum patterns for kick, snare, hi-hat, and percussion.
-These are expressed as 16th-note step grids. The drum tracks will be compiled from these templates
-— do NOT invent your own drum patterns. Your job is to:
-1. Compose the harmony (chordProgression and chords track)
-2. Compose the melody (melody track)
-3. Compose the bass (bass track)
-4. Add a pad layer if appropriate
-5. Output the drum tracks with proper track structure (name, type, midiChannel=9),
-   but use very minimal placeholder notes — the actual drum notes will come from the templates.
+The "Style Knowledge" section below defines the genre-specific character.
+Use it as your primary creative guide — NOT generic jazz harmony.
 
-For drum tracks, just output a single placeholder note at beat 0 so the MIDI compiler has a track
-to attach the drum template to. The MIDI compiler will override drum track notes with authentic patterns.
+## Drum Tracks (IMPORTANT)
+You MUST include these drum tracks in every beat: kick, snare, hihat.
+Optionally add: clap, percussion, drumKit.
+Each drum track uses its instrument name as the "type" field, midiChannel: 9, and exactly
+ONE placeholder note (the MIDI compiler replaces it with authentic patterns):
+  { "beat": 0, "duration": 0.25, "midiNote": <GM note from template>, "velocity": 1 }
+Example drum track: { "name": "Kick", "type": "kick", "midiChannel": 9, "notes": [...] }
+
+## Arrangement Arc (IMPORTANT)
+Even a short loop needs shape. Build a 3-phase arc across the bars:
+- Opening (bars 1-2): Introduce the core texture. Pads wash in, melody is sparse or absent.
+- Development (bars 3 to N-2): Full texture. Melody active, bass locked in, drums full.
+- Turnaround (last 2 bars): Pull back slightly — filter sweep, drop one element, or add a fill
+  — so the loop feels alive when it repeats. The last bar should resolve naturally.
 
 ## MIDI Technical Constraints
-- PPQ: Always 480 ticks per quarter note (do NOT change this)
-- Note range for melody: C4 to G6, bass: C1 to C3, chords: C2 to C5
-- Velocity: Use dynamics! 60-80 for inner voices, 80-100 for leads
-- Drum channel: Channel 9 (0-indexed) for ALL drum/percussion tracks
-- Melodic channels: Use 0-8 and 10-15 (avoid channel 9)
-- Common note durations: 0.25 (16th), 0.5 (8th), 0.75 (dotted 8th), 1.0 (quarter), 1.5 (dotted quarter), 2.0 (half), 4.0 (whole)
-- Beat 0.0 is the downbeat of bar 1
+- PPQ: 480 (fixed)
+- Note ranges: melody C4-G6, bass C1-C3, chords C2-C5
+- Velocity: 60-80 inner voices, 80-100 leads, 25-40 ghost notes
+- Drum channel: 9 for ALL drum/percussion. Melodic channels: 0-8 and 10-15
+- Common durations: 0.25(16th), 0.5(8th), 0.75(dotted 8th), 1.0(quarter), 1.5(dotted quarter), 2.0(half), 4.0(whole)
+- Beat 0.0 = bar 1 downbeat
 
-## GM Instruments for Melodic Tracks
-- 0: Acoustic Grand Piano, 1: Bright Acoustic Piano, 5: Electric Piano 2 (Rhodes)
-- 25: Nylon Guitar, 27: Clean Guitar, 30: Overdriven Guitar
-- 33: Acoustic Bass, 39: Synth Bass 1, 40: Synth Bass 2
-- 49: String Ensemble 1, 50: String Ensemble 2, 52: Choir Aahs
-- 75: Pan Flute, 76: Blown Bottle, 81: Lead 1 (Square), 82: Lead 2 (Sawtooth)
-- 89: Pad 2 (Warm), 90: Pad 3 (Polysynth), 92: Pad 5 (Bowed)
+## GM Instruments Reference
+Chords: 0(Piano), 1(Bright Piano), 5(Rhodes), 7(Clav), 12(Vibraphone)
+Melody: 25(Nylon Gt), 27(Clean Gt), 30(Overdrive Gt), 75(Pan Flute), 81(Square Lead), 82(Saw Lead)
+Bass: 33(Acoustic Bass), 34(Finger Bass), 39(Synth Bass 1), 40(Synth Bass 2)
+Pad: 50(Strings), 89(Warm Pad), 90(Polysynth), 92(Bowed Pad)
 
-## Common CC Controllers
-- CC 7: Channel Volume (0-127)
-- CC 10: Pan (0=left, 64=center, 127=right)
-- CC 64: Sustain Pedal (0-63=off, 64-127=on)
-- CC 74: Filter Cutoff
-- CC 91: Reverb Send
+## CC Controllers
+CC7: Volume | CC10: Pan(0=L,64=C,127=R) | CC64: Sustain(≥64=on)
+CC74: Filter Cutoff — automate for sweeps, build-ups, and texture shifts
+CC91: Reverb Send — match the style: ambient/cloudy styles 80-100, tight/aggressive 30-50, classic boom-bap 40-60
 
 ## Output Rules
-1. Output ONLY the JSON object. NO markdown code fences. NO text before or after.
-2. The JSON must match: { "meta": {...}, "chordProgression": [...], "tracks": [...], "usageGuide": {...} }
-3. Every note: { beat: number, duration: number, midiNote: integer, velocity: integer 1-127 }
-4. Beat positions monotonically non-decreasing within each track.
-5. Every chordProgression entry: { bar: integer, chord: string, beats: number }
-6. Each track: { name: string, type: "...", midiChannel: 0-15, notes: array }
-7. Melodic tracks (chords, melody, bass, pad) MUST have program (GM number) and programName.
-8. Drum tracks (kick, snare, hihat, percussion) MUST use midiChannel: 9.
-9. usageGuide.perTrack: [{ trackName, midiChannel, instrument, suggestedVST, mixNotes }]
-10. Track names in English (e.g., "Chords - Rhodes EP").
-11. meta.timeSignature: { numerator: 4, denominator: 4 } — object, NOT string.
-12. usageGuide content in Chinese, plugin/artist/DAW names in English.`;
+1. Output ONLY JSON. No markdown fences, no text.
+2. Structure: { "meta":{...}, "chordProgression":[...], "tracks":[...], "usageGuide":{...} }
+3. Note: { "beat": number, "duration": number, "midiNote": integer, "velocity": 1-127 }
+4. Beats monotonically non-decreasing per track.
+5. chordProgression: [{ "bar": integer, "chord": string, "beats": number }]
+6. Track "type" MUST be one of: chords, melody, counterMelody, bass, pad, fx,
+   kick, snare, clap, hihat, percussion, drumKit, riser, oneShot.
+7. Melodic tracks (chords/melody/bass/pad/fx) MUST have program + programName.
+   Drum tracks (kick/snare/clap/hihat/percussion/drumKit) use midiChannel=9, no program.
+8. Track "name" in English: "Chords - Rhodes EP", "Kick", "Snare"
+9. meta: { "bpm":N, "key":"...", "timeSignature":{"numerator":4,"denominator":4},
+   "style":"...", "subStyle":"...", "bars":N, "ppq":480 }
+10. usageGuide.perTrack: [{ "trackName":"...", "midiChannel":N, "instrument":"...",
+    "suggestedVST":"...", "mixNotes":"..." }] — Chinese content, English plugin/DAW names
+11. usageGuide.overallNotes: string with overall production advice in Chinese
+12. Close ALL brackets. The JSON must be COMPLETE.`;
 
 // ─── Style Knowledge Injection ──────────────────────────────────────
 
@@ -86,20 +90,18 @@ function buildStyleKnowledge(preset: SubStylePreset): string {
   lines.push('### Bass Character');
   for (const b of preset.bassCharacter) lines.push(`- ${b}`);
   lines.push('');
+  lines.push('### Drum Character');
+  for (const d of preset.drumCharacter) lines.push(`- ${d}`);
+  lines.push('');
   lines.push('### Common Chord Progressions');
   for (const prog of preset.commonProgressions.slice(0, 4)) {
     lines.push(`- ${prog.join(' → ')}`);
   }
   lines.push('');
-  lines.push('### Recommended GM Instruments');
-  lines.push(`- Chords: ${preset.recommendedInstruments.chords.slice(0, 4).join(', ')}`);
-  lines.push(`- Melody: ${preset.recommendedInstruments.melody.slice(0, 4).join(', ')}`);
-  lines.push(`- Bass: ${preset.recommendedInstruments.bass.slice(0, 4).join(', ')}`);
-  lines.push(`- Pads: ${preset.recommendedInstruments.pads.slice(0, 4).join(', ')}`);
-  lines.push('');
   lines.push('### Production Notes');
   for (const p of preset.productionNotes) lines.push(`- ${p}`);
-  // Instrument guidance — rich style-specific orchestration directions for AI
+
+  // Instrument guidance — rich style-specific orchestration (from DB)
   if (preset.instrumentGuidance) {
     lines.push('');
     lines.push('### Instrument Selection & Orchestration');
@@ -112,26 +114,13 @@ function buildStyleKnowledge(preset: SubStylePreset): string {
 
 function buildUserPrompt(req: GenerationRequest): string {
   return `Compose a ${req.bars}-bar ${req.subStyle} (${req.style}) beat.
+Key: ${req.key}  BPM: ${req.bpm}  Time: 4/4
 
-Parameters:
-- Key: ${req.key}
-- BPM: ${req.bpm}
-- Bars: ${req.bars}
-- Time Signature: 4/4
-- Style: ${req.style} > ${req.subStyle}
+Follow the Style Knowledge above for harmonic, melodic, bass, and drum character.
+Follow the Arrangement Arc (opening → development → turnaround).
+Use CC74 (filter) and CC91 (reverb) to add movement and texture.
 
-Requirements:
-- Create a complete, musically compelling beat with chords, melody, bass, pad layer, and drums.
-- The DRUM patterns are provided separately as authenticated templates. Do NOT invent your own.
-  Include drum tracks (kick, snare, hihat, percussion) with minimal placeholder notes —
-  the actual drum MIDI will use the provided templates.
-- Chord progression should match ${req.subStyle} conventions with ${req.bars} bars.
-- Include tasteful CC events (reverb CC91, filter CC74, volume CC7).
-- Ensure the beat loops naturally.
-- Track names in clear English.
-- Usage guide in Chinese with specific VST/sample pack suggestions for ${req.subStyle}.
-
-Output a single JSON object with meta, chordProgression, tracks[], and usageGuide. NO markdown fencing.`;
+Output JSON only. No markdown.`;
 }
 
 // ─── Exported Builder ───────────────────────────────────────────────

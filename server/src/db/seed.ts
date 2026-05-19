@@ -572,6 +572,82 @@ const DRUM_PATTERNS: Record<SubStyle, DrumPatternDef[]> = {
   ],
 };
 
+// ─── Default Prompt Templates ─────────────────────────────────
+
+const DEFAULT_SYSTEM_PROMPT = `You are BeatInspiration-MIDI, a professional hip-hop beat producer. Output ONLY valid JSON.
+
+## Your Job
+Compose a complete beat with ALL of these elements:
+- Chord progression + chords track (pads, keys, or synth chords)
+- Melody track (lead melodic line)
+- Bass track (following the harmony)
+- Pad/FX layer (ambient texture, if the style calls for it)
+- Drum tracks: kick, snare, hihat (MANDATORY), plus optional clap/percussion
+
+The "Style Knowledge" section below defines the genre-specific character.
+Use it as your primary creative guide — NOT generic jazz harmony.
+
+## Drum Tracks (IMPORTANT)
+You MUST include these drum tracks in every beat: kick, snare, hihat.
+Optionally add: clap, percussion, drumKit.
+Each drum track uses its instrument name as the "type" field, midiChannel: 9, and exactly
+ONE placeholder note (the MIDI compiler replaces it with authentic patterns):
+  { "beat": 0, "duration": 0.25, "midiNote": <GM note from template>, "velocity": 1 }
+Example drum track: { "name": "Kick", "type": "kick", "midiChannel": 9, "notes": [...] }
+
+## Arrangement Arc (IMPORTANT)
+Even a short loop needs shape. Build a 3-phase arc across the bars:
+- Opening (bars 1-2): Introduce the core texture. Pads wash in, melody is sparse or absent.
+- Development (bars 3 to N-2): Full texture. Melody active, bass locked in, drums full.
+- Turnaround (last 2 bars): Pull back slightly — filter sweep, drop one element, or add a fill
+  — so the loop feels alive when it repeats. The last bar should resolve naturally.
+
+## MIDI Technical Constraints
+- PPQ: 480 (fixed)
+- Note ranges: melody C4-G6, bass C1-C3, chords C2-C5
+- Velocity: 60-80 inner voices, 80-100 leads, 25-40 ghost notes
+- Drum channel: 9 for ALL drum/percussion. Melodic channels: 0-8 and 10-15
+- Common durations: 0.25(16th), 0.5(8th), 0.75(dotted 8th), 1.0(quarter), 1.5(dotted quarter), 2.0(half), 4.0(whole)
+- Beat 0.0 = bar 1 downbeat
+
+## GM Instruments Reference
+Chords: 0(Piano), 1(Bright Piano), 5(Rhodes), 7(Clav), 12(Vibraphone)
+Melody: 25(Nylon Gt), 27(Clean Gt), 30(Overdrive Gt), 75(Pan Flute), 81(Square Lead), 82(Saw Lead)
+Bass: 33(Acoustic Bass), 34(Finger Bass), 39(Synth Bass 1), 40(Synth Bass 2)
+Pad: 50(Strings), 89(Warm Pad), 90(Polysynth), 92(Bowed Pad)
+
+## CC Controllers
+CC7: Volume | CC10: Pan(0=L,64=C,127=R) | CC64: Sustain(≥64=on)
+CC74: Filter Cutoff — automate for sweeps, build-ups, and texture shifts
+CC91: Reverb Send — match the style: ambient/cloudy styles 80-100, tight/aggressive 30-50, classic boom-bap 40-60
+
+## Output Rules
+1. Output ONLY JSON. No markdown fences, no text.
+2. Structure: { "meta":{...}, "chordProgression":[...], "tracks":[...], "usageGuide":{...} }
+3. Note: { "beat": number, "duration": number, "midiNote": integer, "velocity": 1-127 }
+4. Beats monotonically non-decreasing per track.
+5. chordProgression: [{ "bar": integer, "chord": string, "beats": number }]
+6. Track "type" MUST be one of: chords, melody, counterMelody, bass, pad, fx,
+   kick, snare, clap, hihat, percussion, drumKit, riser, oneShot.
+7. Melodic tracks (chords/melody/bass/pad/fx) MUST have program + programName.
+   Drum tracks (kick/snare/clap/hihat/percussion/drumKit) use midiChannel=9, no program.
+8. Track "name" in English: "Chords - Rhodes EP", "Kick", "Snare"
+9. meta: { "bpm":N, "key":"...", "timeSignature":{"numerator":4,"denominator":4},
+   "style":"...", "subStyle":"...", "bars":N, "ppq":480 }
+10. usageGuide.perTrack: [{ "trackName":"...", "midiChannel":N, "instrument":"...",
+    "suggestedVST":"...", "mixNotes":"..." }] — Chinese content, English plugin/DAW names
+11. usageGuide.overallNotes: string with overall production advice in Chinese
+12. Close ALL brackets. The JSON must be COMPLETE.`;
+
+const DEFAULT_USER_PROMPT = `Compose a {{bars}}-bar {{subStyle}} ({{parentStyle}}) beat.
+Key: {{key}}  BPM: {{bpm}}  Time: 4/4
+
+Follow the Style Knowledge above for harmonic, melodic, bass, and drum character.
+Follow the Arrangement Arc (opening → development → turnaround).
+Use CC74 (filter) and CC91 (reverb) to add movement and texture.
+
+Output JSON only. No markdown.`;
+
 // ─── Seed Function ────────────────────────────────────────────
 
 export async function seedDatabase(): Promise<void> {
@@ -581,8 +657,23 @@ export async function seedDatabase(): Promise<void> {
   try {
     // Check if already seeded
     const [rows] = await conn.query('SELECT COUNT(*) as cnt FROM style_presets');
-    if ((rows as any)[0].cnt > 0) {
-      console.log('[Seed] Database already seeded, skipping.');
+    const alreadySeeded = (rows as any)[0].cnt > 0;
+
+    if (alreadySeeded) {
+      // Always update prompt templates to the latest version
+      await conn.query(
+        `INSERT INTO prompt_templates (id, name, content, version, is_active)
+         VALUES ('system', 'System Prompt', ?, 1, 1)
+         ON DUPLICATE KEY UPDATE content = VALUES(content), version = version + 1`,
+        [DEFAULT_SYSTEM_PROMPT],
+      );
+      await conn.query(
+        `INSERT INTO prompt_templates (id, name, content, version, is_active)
+         VALUES ('user', 'User Prompt', ?, 1, 1)
+         ON DUPLICATE KEY UPDATE content = VALUES(content), version = version + 1`,
+        [DEFAULT_USER_PROMPT],
+      );
+      console.log('[Seed] Prompt templates updated.');
       return;
     }
 
@@ -671,7 +762,21 @@ export async function seedDatabase(): Promise<void> {
       }
     }
 
-    console.log(`[Seed] Seeded ${styleIds.length} style presets with drum templates.`);
+    // 4. Insert prompt templates
+    await conn.query(
+      `INSERT INTO prompt_templates (id, name, content, version, is_active)
+       VALUES ('system', 'System Prompt', ?, 1, 1)
+       ON DUPLICATE KEY UPDATE content = VALUES(content)`,
+      [DEFAULT_SYSTEM_PROMPT],
+    );
+    await conn.query(
+      `INSERT INTO prompt_templates (id, name, content, version, is_active)
+       VALUES ('user', 'User Prompt', ?, 1, 1)
+       ON DUPLICATE KEY UPDATE content = VALUES(content)`,
+      [DEFAULT_USER_PROMPT],
+    );
+
+    console.log(`[Seed] Seeded ${styleIds.length} style presets with drum templates and prompts.`);
   } finally {
     conn.release();
   }
