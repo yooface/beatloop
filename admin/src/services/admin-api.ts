@@ -60,6 +60,12 @@ export const fetchAllPrompts = () => request<{ prompts: PromptTemplateData[] }>(
 export const updatePrompt = (id: string, content: string) =>
   request<{ ok: boolean }>(`/prompts/${id}`, { method: 'PUT', body: JSON.stringify({ content }) });
 
+export interface PromptVersion { id: number; prompt_id: string; version: number; content: string; created_at: string; }
+export const fetchPromptVersions = (promptId: string) =>
+  request<{ versions: PromptVersion[] }>(`/prompts/${promptId}/versions`);
+export const activatePromptVersion = (promptId: string, version: number) =>
+  request<{ ok: boolean }>(`/prompts/${promptId}/activate/${version}`, { method: 'PUT' });
+
 export const fetchStyleInstruments = (styleId: string) =>
   request<{ instruments: { role: string; one_shot_id: number; name: string; instrument_type: string; file_path: string }[] }>(`/styles/${styleId}/instruments`);
 export const updateStyleInstruments = (styleId: string, instruments: Record<string, number | null>) =>

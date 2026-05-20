@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import { observer } from 'mobx-react-lite';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme, Layout, Menu, App as AntApp, Spin } from 'antd';
-import { AppstoreOutlined, DashboardOutlined, FileTextOutlined, AudioOutlined, SoundOutlined } from '@ant-design/icons';
+import { PartitionOutlined, ControlOutlined, EditOutlined, CustomerServiceOutlined } from '@ant-design/icons';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
 import { authStore } from './stores';
@@ -16,10 +16,10 @@ const OneShotManager = lazy(() => import('./pages/OneShotManager'));
 const { Header, Content } = Layout;
 
 const menuItems = [
-  { key: '/styles', icon: <AppstoreOutlined />, label: <NavLink to="/styles">风格管理</NavLink> },
-  { key: '/drums', icon: <DashboardOutlined />, label: <NavLink to="/drums">鼓组编辑</NavLink> },
-  { key: '/oneshots', icon: <AudioOutlined />, label: <NavLink to="/oneshots">音色池</NavLink> },
-  { key: '/prompts', icon: <FileTextOutlined />, label: <NavLink to="/prompts">Prompt 模板</NavLink> },
+  { key: '/styles', icon:<PartitionOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/styles">风格管理</NavLink> },
+  { key: '/drums', icon: <ControlOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/drums">鼓组编排</NavLink> },
+  { key: '/oneshots', icon: <CustomerServiceOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/oneshots">Oneshot 音色库</NavLink> },
+  { key: '/prompts', icon: <EditOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/prompts">Prompt 管理</NavLink> },
 ];
 
 function AppLayout() {

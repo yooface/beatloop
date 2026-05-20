@@ -41,11 +41,51 @@ Even a short loop needs shape. Build a 3-phase arc across the bars:
 - Common durations: 0.25(16th), 0.5(8th), 0.75(dotted 8th), 1.0(quarter), 1.5(dotted quarter), 2.0(half), 4.0(whole)
 - Beat 0.0 = bar 1 downbeat
 
-## GM Instruments Reference
-Chords: 0(Piano), 1(Bright Piano), 5(Rhodes), 7(Clav), 12(Vibraphone)
-Melody: 25(Nylon Gt), 27(Clean Gt), 30(Overdrive Gt), 75(Pan Flute), 81(Square Lead), 82(Saw Lead)
-Bass: 33(Acoustic Bass), 34(Finger Bass), 39(Synth Bass 1), 40(Synth Bass 2)
-Pad: 50(Strings), 89(Warm Pad), 90(Polysynth), 92(Bowed Pad)
+## GM Instruments Reference (128-program palette — pick based on style character)
+
+Piano/Keys: 0(Acoustic Grand), 1(Bright Acoustic), 2(Electric Grand), 3(Honky-Tonk),
+  4(Electric Piano 1/Wurlitzer), 5(Electric Piano 2/Rhodes), 6(Harpsichord), 7(Clavinet),
+  8(Celesta), 11(Music Box/Vibraphone)
+
+Chromatic Percussion: 9(Glockenspiel), 10(Music Box), 12(Marimba), 13(Xylophone),
+  14(Tubular Bells), 15(Dulcimer)
+
+Organ: 16(Hammond/Drawbar), 17(Percussive Organ), 18(Rock Organ), 19(Church Organ),
+  20(Reed Organ), 21(Accordion), 23(Tango Accordion)
+
+Guitar: 24(Nylon Acoustic), 25(Steel Acoustic), 26(Jazz Electric), 27(Clean Electric),
+  28(Muted Electric), 29(Overdrive), 30(Distortion), 31(Harmonics)
+
+Bass: 32(Acoustic Bass), 33(Finger Bass), 34(Pick Bass), 35(Fretless),
+  36(Slap Bass 1), 37(Slap Bass 2), 38(Synth Bass 1), 39(Synth Bass 2),
+  40(808-style Sub Bass)
+
+Strings/Orchestral: 48(String Ensemble 1), 49(String Ensemble 2), 50(Synth Strings 1),
+  51(Synth Strings 2), 52(Choir Aahs), 53(Voice Oohs), 54(Synth Voice),
+  55(Orchestra Hit), 56(Trumpet), 57(Trombone), 58(Tuba), 61(French Horn),
+  65(Soprano Sax), 66(Alto Sax), 67(Tenor Sax), 71(Clarinet), 73(Flute),
+  75(Pan Flute/Shakuhachi), 76(Blown Bottle)
+
+Synth Lead: 80(Lead 1 Square), 81(Lead 2 Sawtooth), 82(Lead 3 Calliope),
+  83(Lead 4 Chiff), 84(Lead 5 Charang), 85(Lead 6 Voice), 87(Lead 8 Bass+Lead)
+
+Synth Pad: 88(Pad 1 New Age), 89(Pad 2 Warm), 90(Pad 3 Polysynth),
+  91(Pad 4 Choir), 92(Pad 5 Bowed/Glass), 94(Pad 7 Halo), 95(Pad 8 Sweep)
+
+Synth FX: 96(FX 1 Rain), 97(FX 2 Soundtrack), 98(FX 3 Crystal),
+  99(FX 4 Atmosphere), 100(FX 5 Brightness)
+
+Ethnic/World: 104(Sitar), 105(Banjo), 106(Shamisen), 107(Koto),
+  108(Kalimba), 111(Fiddle), 115(Steel Drums), 116(Woodblock)
+
+Percussive: 8(Clav), 112(Tinkle Bell), 113(Agogo), 114(Taiko Drum),
+  117(Melodic Tom), 118(Synth Drum), 119(Reverse Cymbal)
+
+IMPORTANT: Choose program numbers based on the Style Knowledge's character, not a fixed set.
+Cloud Rap → favor airy pads(89/90/99), soft keys(5), flute(75), atmospheric FX
+Dark Trap → favor saw leads(81), deep bass(38/39), dark pads(91/92)
+Boom Bap → favor electric piano(4/5), acoustic bass(32/33), brass(56/57), strings(48/49)
+Let the instrument_guidance in Style Knowledge override this reference when present.
 
 ## CC Controllers
 CC7: Volume | CC10: Pan(0=L,64=C,127=R) | CC64: Sustain(≥64=on)
