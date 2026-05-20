@@ -14,27 +14,9 @@ export interface DrumTemplateRow extends RowDataPacket {
   is_active: number;
 }
 
-export interface DrumFillRow extends RowDataPacket {
-  id: number;
-  style_id: string;
-  instrument: string;
-  midi_note: number;
-  trigger_bar: string;
-  steps: string;
-  description: string;
-}
-
 export async function getDrumTemplatesByStyle(styleId: string): Promise<DrumTemplateRow[]> {
   const [rows] = await getPool().query<DrumTemplateRow[]>(
     'SELECT * FROM drum_templates WHERE style_id = ? AND is_active = 1 ORDER BY instrument',
-    [styleId],
-  );
-  return rows;
-}
-
-export async function getDrumFillByStyle(styleId: string): Promise<DrumFillRow[]> {
-  const [rows] = await getPool().query<DrumFillRow[]>(
-    'SELECT * FROM drum_fills WHERE style_id = ?',
     [styleId],
   );
   return rows;

@@ -120,10 +120,7 @@ AI 只负责和声走向、旋律、贝斯线条。
 
 - **style_presets** — 14 种风格预设（替代硬编码 style-presets.ts）
 - **drum_templates** — 56+ 条鼓组模板，每风格 4+ 乐器，16-step JSON grid
-- **drum_fills** — 鼓组 Fill 模板
 - **prompt_templates** — System / User prompt 模板（DB 热更新）
-- **instrument_presets** — 风格→GM 乐器推荐
-- **sample_kits** — 采样套鼓（TR-808 / TR-909 / Lofi Dusty）
 
 鼓组 Step 格式：
 ```json

@@ -38,17 +38,6 @@ CREATE TABLE IF NOT EXISTS drum_templates (
   FOREIGN KEY (style_id) REFERENCES style_presets(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE IF NOT EXISTS drum_fills (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  style_id VARCHAR(32) NOT NULL,
-  instrument VARCHAR(16) NOT NULL,
-  midi_note INT NOT NULL,
-  trigger_bar VARCHAR(16) NOT NULL,
-  steps JSON NOT NULL,
-  description TEXT,
-  FOREIGN KEY (style_id) REFERENCES style_presets(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 CREATE TABLE IF NOT EXISTS prompt_templates (
   id VARCHAR(32) PRIMARY KEY,
   name VARCHAR(64) NOT NULL,
@@ -68,28 +57,9 @@ CREATE TABLE IF NOT EXISTS prompt_versions (
   INDEX idx_prompt_version (prompt_id, version DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE IF NOT EXISTS instrument_presets (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  style_id VARCHAR(32) NOT NULL,
-  role VARCHAR(16) NOT NULL,
-  gm_program INT NOT NULL,
-  gm_name VARCHAR(64) NOT NULL,
-  priority INT DEFAULT 0,
-  FOREIGN KEY (style_id) REFERENCES style_presets(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS sample_kits (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(64) NOT NULL,
-  description TEXT,
-  samples JSON NOT NULL,
-  is_active TINYINT DEFAULT 1,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 CREATE TABLE IF NOT EXISTS instrument_types (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(32) NOT NULL,
+  name VARCHAR(32) NOT NULL UNIQUE,
   category VARCHAR(16) NOT NULL DEFAULT 'melodic',
   is_active TINYINT DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

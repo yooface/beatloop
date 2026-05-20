@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Table, Button, Modal, Input, Select, Upload, Tag, message, Space, Popconfirm, Switch, Tabs } from 'antd';
 import { InboxOutlined, PlusOutlined, DeleteOutlined, PlayCircleOutlined, EditOutlined } from '@ant-design/icons';
 import type { UploadFile } from 'antd/es/upload';
@@ -81,25 +81,46 @@ export default function OneShotManager() {
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState({ name: '', typeId: 0, role: 'kick', instrumentType: '', key_root: 'C', key_root_midi: 60, is_default: false, description: '' });
   const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [roleCounts, setRoleCounts] = useState<Record<string, number>>({});
 
-  const load = async () => {
+  const load = async (p?: number, ps?: number, role?: string) => {
     setLoading(true);
     try {
+      const pg = p ?? page;
+      const pz = ps ?? pageSize;
+      const r = role !== undefined ? role : filter;
+      const params = new URLSearchParams({ page: String(pg), pageSize: String(pz) });
+      if (r !== 'all') params.set('role', r);
+
       const [s, t] = await Promise.all([
-        api<{ oneShots: OneShot[] }>('/one-shots'),
+        api<{ oneShots: OneShot[]; total: number; roleCounts: { role: string; count: number }[] }>(`/one-shots?${params.toString()}`),
         fetch('/api/instrument-types').then(r => r.json()),
       ]);
       setShots(s.oneShots);
+      setTotal(s.total);
+      setRoleCounts(Object.fromEntries(s.roleCounts.map(rc => [rc.role, rc.count])));
       setInstTypes(t.types || []);
     } catch { message.error('加载失败'); }
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
 
-  const filtered = useMemo(() => {
-    if (filter === 'all') return shots;
-    return shots.filter(s => s.role === filter);
-  }, [shots, filter]);
+  const handleFilterChange = (key: string) => {
+    setFilter(key);
+    setPage(1);
+    load(1, pageSize, key);
+  };
+
+  const handleTableChange = (pagination: { current?: number; pageSize?: number }) => {
+    const p = pagination.current || 1;
+    const ps = pagination.pageSize || 20;
+    setPage(p);
+    setPageSize(ps);
+    load(p, ps);
+  };
 
   const openAdd = (presetRole?: string) => {
     const role = presetRole || 'kick';
@@ -203,18 +224,34 @@ export default function OneShotManager() {
     },
   ];
 
-  const tabItems = ROLE_TABS.map(t => ({
-    key: t.key,
-    label: `${t.label} (${t.key === 'all' ? shots.length : shots.filter(s => s.role === t.key).length})`,
-  }));
+  const allCount = Object.values(roleCounts).reduce((a, b) => a + b, 0);
+  const tabItems = ROLE_TABS.map(t => {
+    const count = t.key === 'all' ? allCount : (roleCounts[t.key] || 0);
+    return { key: t.key, label: `${t.label} (${count})` };
+  });
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <Tabs activeKey={filter} onChange={k => setFilter(k)} items={tabItems} style={{ marginBottom: 0, flex: 1 }} />
+        <Tabs activeKey={filter} onChange={handleFilterChange} items={tabItems} style={{ marginBottom: 0, flex: 1 }} />
         <Button type="primary" icon={<PlusOutlined />} onClick={() => openAdd(filter !== 'all' ? filter : undefined)}>上传 One-Shot</Button>
       </div>
-      <Table dataSource={filtered} columns={columns} rowKey="id" loading={loading} pagination={false} size="small" />
+      <Table
+        dataSource={shots}
+        columns={columns}
+        rowKey="id"
+        loading={loading}
+        size="small"
+        onChange={handleTableChange}
+        pagination={{
+          current: page,
+          pageSize: pageSize,
+          total: total,
+          showSizeChanger: true,
+          pageSizeOptions: ['10', '20', '50', '100'],
+          showTotal: (t: number) => `共 ${t} 条`,
+        }}
+      />
 
       {/* Upload Modal */}
       <Modal title="上传 One-Shot" open={addOpen} onCancel={() => setAddOpen(false)} onOk={handleAdd} okText="上传" cancelText="取消" width={480}>
@@ -254,7 +291,8 @@ export default function OneShotManager() {
               value={form.typeId || undefined}
               onChange={v => setForm(p => ({ ...p, typeId: v }))}
               style={{ width: '100%' }}
-              placeholder="选择乐器类型"
+              placeholder="搜索选择乐器类型"
+              optionFilterProp="label"
               options={[
                 { label: '鼓组', options: instTypes.filter(t => t.category === 'drums').map(t => ({ label: t.name, value: t.id })) },
                 { label: '旋律乐器', options: instTypes.filter(t => t.category === 'melodic').map(t => ({ label: t.name, value: t.id })) },
@@ -263,7 +301,7 @@ export default function OneShotManager() {
           </div>
           <div>
             <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>角色</div>
-            <Select value={form.role} onChange={v => setForm(p => ({ ...p, role: v }))} style={{ width: '100%' }} options={ROLE_OPTIONS} />
+            <Select showSearch value={form.role} onChange={v => setForm(p => ({ ...p, role: v }))} style={{ width: '100%' }} options={ROLE_OPTIONS} optionFilterProp="label" />
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
             <div style={{ flex: 1 }}>
@@ -300,13 +338,14 @@ export default function OneShotManager() {
               value={form.instrumentType || undefined}
               onChange={v => setForm(p => ({ ...p, instrumentType: v }))}
               style={{ width: '100%' }}
-              placeholder="选择乐器类型"
+              placeholder="搜索选择乐器类型"
               options={instTypes.map(t => ({ label: t.name, value: t.name }))}
+              optionFilterProp="label"
             />
           </div>
           <div>
             <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>角色</div>
-            <Select value={form.role} onChange={v => setForm(p => ({ ...p, role: v }))} style={{ width: '100%' }} options={ROLE_OPTIONS} />
+            <Select showSearch value={form.role} onChange={v => setForm(p => ({ ...p, role: v }))} style={{ width: '100%' }} options={ROLE_OPTIONS} optionFilterProp="label" />
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
             <div style={{ flex: 1 }}>

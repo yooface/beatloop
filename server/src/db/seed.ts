@@ -732,54 +732,11 @@ const INSTRUMENT_TYPES: { name: string; category: string }[] = [
   { name: 'Downlifter', category: 'melodic' },
   { name: 'Electric Guitar', category: 'melodic' },
 ];
-
-const SAMPLE_KITS: { name: string; description: string; samples: Record<string, string> }[] = [
-  {
-    name: 'Roland TR-808',
-    description: '经典 808 鼓机音色——Hip-Hop / Trap 标配',
-    samples: {
-      kick: '/samples/808-kick.wav',
-      snare: '/samples/808-snare.wav',
-      clap: '/samples/808-clap.wav',
-      hihat: '/samples/808-hh-closed.wav',
-      oh: '/samples/808-hh-open.wav',
-      crash: '/samples/808-cymbal.wav',
-      percussion: '/samples/808-rim.wav',
-    },
-  },
-  {
-    name: 'Roland TR-909',
-    description: '909 鼓机——电子/House 风格 Punch 感',
-    samples: {
-      kick: '/samples/909-kick.wav',
-      snare: '/samples/909-snare.wav',
-      clap: '/samples/909-clap.wav',
-      hihat: '/samples/909-hh-closed.wav',
-      oh: '/samples/909-hh-open.wav',
-      crash: '/samples/909-cymbal.wav',
-      percussion: '/samples/909-rim.wav',
-    },
-  },
-  {
-    name: 'Lofi / Dusty',
-    description: '低保真尘土感——Lo-Fi HipHop 首选',
-    samples: {
-      kick: '/samples/lofi-kick.wav',
-      snare: '/samples/lofi-snare.wav',
-      clap: '/samples/lofi-clap.wav',
-      hihat: '/samples/lofi-hh-closed.wav',
-      oh: '/samples/lofi-hh-open.wav',
-      crash: '/samples/lofi-cymbal.wav',
-      percussion: '/samples/lofi-perc.wav',
-    },
-  },
-];
-
 async function seedInstrumentTypes(conn: any) {
   await conn.query(
     `CREATE TABLE IF NOT EXISTS instrument_types (
       id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(32) NOT NULL,
+      name VARCHAR(32) NOT NULL UNIQUE,
       category VARCHAR(16) NOT NULL DEFAULT 'melodic',
       is_active TINYINT DEFAULT 1
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
@@ -833,27 +790,6 @@ async function ensureStyleInstrumentsTable(conn: any) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   );
 }
-
-async function seedSampleKits(conn: any) {
-  await conn.query(
-    `CREATE TABLE IF NOT EXISTS sample_kits (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(64) NOT NULL,
-      description TEXT,
-      samples JSON NOT NULL,
-      is_active TINYINT DEFAULT 1,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
-  );
-  for (const k of SAMPLE_KITS) {
-    await conn.query(
-      `INSERT INTO sample_kits (name, description, samples) VALUES (?, ?, ?)
-       ON DUPLICATE KEY UPDATE description = VALUES(description), samples = VALUES(samples)`,
-      [k.name, k.description, JSON.stringify(k.samples)],
-    );
-  }
-}
-
 // ─── Seed Function ────────────────────────────────────────────
 
 export async function seedDatabase(): Promise<void> {
@@ -884,7 +820,6 @@ export async function seedDatabase(): Promise<void> {
       await ensureOneShotsTable(conn);
       await ensureStyleInstrumentsTable(conn);
       await seedInstrumentTypes(conn);
-      await seedSampleKits(conn);
       console.log('[Seed] Prompt templates & reference data updated.');
       return;
     }
@@ -940,41 +875,9 @@ export async function seedDatabase(): Promise<void> {
           );
         }
       }
-
-      // 3. Insert instrument presets
-      for (let i = 0; i < preset.recommendedInstruments.chords.length; i++) {
-        // We store GM name strings, not program numbers here. In a real implementation,
-        // we'd resolve them from gm-instruments.ts. For now, store name as reference.
-        await conn.query(
-          `INSERT INTO instrument_presets (style_id, role, gm_program, gm_name, priority)
-           VALUES (?, 'chords', 0, ?, ?)`,
-          [id, preset.recommendedInstruments.chords[i], i],
-        );
-      }
-      for (let i = 0; i < preset.recommendedInstruments.melody.length; i++) {
-        await conn.query(
-          `INSERT INTO instrument_presets (style_id, role, gm_program, gm_name, priority)
-           VALUES (?, 'melody', 0, ?, ?)`,
-          [id, preset.recommendedInstruments.melody[i], i],
-        );
-      }
-      for (let i = 0; i < preset.recommendedInstruments.bass.length; i++) {
-        await conn.query(
-          `INSERT INTO instrument_presets (style_id, role, gm_program, gm_name, priority)
-           VALUES (?, 'bass', 0, ?, ?)`,
-          [id, preset.recommendedInstruments.bass[i], i],
-        );
-      }
-      for (let i = 0; i < preset.recommendedInstruments.pads.length; i++) {
-        await conn.query(
-          `INSERT INTO instrument_presets (style_id, role, gm_program, gm_name, priority)
-           VALUES (?, 'pad', 0, ?, ?)`,
-          [id, preset.recommendedInstruments.pads[i], i],
-        );
-      }
     }
 
-    // 4. Insert prompt templates
+    // 3. Insert prompt templates
     await conn.query(
       `INSERT INTO prompt_templates (id, name, content, version, is_active)
        VALUES ('system', 'System Prompt', ?, 1, 1)
@@ -988,12 +891,11 @@ export async function seedDatabase(): Promise<void> {
       [DEFAULT_USER_PROMPT],
     );
 
-    // 5. Create auxiliary tables
+    // 4. Create auxiliary tables
     await ensurePromptVersionsTable(conn);
     await ensureOneShotsTable(conn);
     await ensureStyleInstrumentsTable(conn);
     await seedInstrumentTypes(conn);
-    await seedSampleKits(conn);
 
     console.log(`[Seed] Seeded ${styleIds.length} style presets with drum templates.`);
   } finally {
