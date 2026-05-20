@@ -1,10 +1,11 @@
-import { useState, Suspense, lazy } from 'react';
+import { Suspense, lazy } from 'react';
+import { observer } from 'mobx-react-lite';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme, Layout, Menu, App as AntApp, Spin } from 'antd';
 import { SoundOutlined, CustomerServiceOutlined, FileTextOutlined, AudioOutlined } from '@ant-design/icons';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
-import { getAdminKey } from './services/admin-api';
+import { authStore } from './stores';
 import './styles/app.scss';
 
 const StyleManager = lazy(() => import('./pages/StyleManager'));
@@ -58,13 +59,11 @@ function AppLayout() {
   );
 }
 
-export default function App() {
-  const [authorized, setAuthorized] = useState(!!getAdminKey());
-
-  if (!authorized) {
+const App = observer(function App() {
+  if (!authStore.authorized) {
     return (
       <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }} locale={zhCN}>
-        <LoginPage onSuccess={() => setAuthorized(true)} />
+        <LoginPage onSuccess={() => {}} />
       </ConfigProvider>
     );
   }
@@ -89,4 +88,6 @@ export default function App() {
       </AntApp>
     </ConfigProvider>
   );
-}
+});
+
+export default App;

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { observer } from 'mobx-react-lite';
 import { ConfigProvider, theme as antTheme } from 'antd';
 import { Icon } from '@iconify/react';
 import AppLayout from './components/layout/AppLayout';
@@ -16,12 +17,12 @@ import LoadingSpinner from './components/common/LoadingSpinner';
 import ErrorAlert from './components/common/ErrorAlert';
 import { useGeneration } from './hooks/useGeneration';
 import { usePreview } from './hooks/usePreview';
-import { useLocalStorage } from './hooks/useLocalStorage';
 import { fetchStyles } from './services/api-client';
-import type { StyleCategory, SubStyle, StyleCategoryGroup, AIProvider } from './types/composition';
+import { aiStore } from './stores';
+import type { StyleCategory, SubStyle, StyleCategoryGroup } from './types/composition';
 import './App.scss';
 
-export default function App() {
+const App = observer(function App() {
   // Style data
   const [categories, setCategories] = useState<StyleCategoryGroup[]>([]);
   const [activeCategory, setActiveCategory] = useState<StyleCategory>('boom-bap');
@@ -31,12 +32,6 @@ export default function App() {
   const [selectedKey, setSelectedKey] = useState('D minor');
   const [bpm, setBpm] = useState(80);
   const [bars, setBars] = useState(8);
-
-  // AI config
-  const [provider, setProvider] = useState<AIProvider>('claude');
-  const [apiKey, setApiKey] = useLocalStorage<string>('beat-inspiration-api-key', '');
-  const [model, setModel] = useState('');
-  const [customEndpoint, setCustomEndpoint] = useLocalStorage<string>('beat-inspiration-endpoint', 'https://api.deepseek.com/v1/chat/completions');
 
   // Generation
   const gen = useGeneration();
@@ -71,17 +66,17 @@ export default function App() {
   };
 
   const handleGenerate = () => {
-    if (!selectedSubStyle || !apiKey) return;
+    if (!selectedSubStyle || !aiStore.apiKey) return;
     gen.generate({
       style: activeCategory,
       subStyle: selectedSubStyle,
       key: selectedKey,
       bpm,
       bars,
-      provider,
-      apiKey,
-      model: model || undefined,
-      customEndpoint: provider === 'compatible' ? customEndpoint : undefined,
+      provider: aiStore.provider,
+      apiKey: aiStore.apiKey,
+      model: aiStore.model || undefined,
+      customEndpoint: aiStore.provider === 'compatible' ? aiStore.endpoint : undefined,
     });
   };
 
@@ -119,14 +114,14 @@ export default function App() {
         }
         rightSidebar={
           <div className="sidebar-content">
-            <APIKeyInput value={apiKey} onChange={setApiKey} />
+            <APIKeyInput value={aiStore.apiKey} onChange={aiStore.setApiKey} />
             <AIProviderSelector
-              provider={provider}
-              onChange={setProvider}
-              model={model}
-              onModelChange={setModel}
-              endpoint={customEndpoint}
-              onEndpointChange={setCustomEndpoint}
+              provider={aiStore.provider}
+              onChange={aiStore.setProvider}
+              model={aiStore.model}
+              onModelChange={aiStore.setModel}
+              endpoint={aiStore.endpoint}
+              onEndpointChange={aiStore.setEndpoint}
             />
             <ParameterPanel
               selectedKey={selectedKey}
@@ -141,7 +136,7 @@ export default function App() {
             <GenerateButton
               onClick={handleGenerate}
               loading={gen.state === 'loading'}
-              disabled={!selectedSubStyle || !apiKey}
+              disabled={!selectedSubStyle || !aiStore.apiKey}
             />
           </div>
         }
@@ -198,4 +193,6 @@ export default function App() {
       </AppLayout>
     </ConfigProvider>
   );
-}
+});
+
+export default App;

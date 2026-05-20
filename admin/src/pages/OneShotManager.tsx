@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Table, Button, Modal, Input, Select, Upload, Tag, message, Space, Popconfirm, Switch } from 'antd';
 import { InboxOutlined, PlusOutlined, DeleteOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import type { UploadFile } from 'antd/es/upload';
+import { authStore } from '../stores';
 
 interface OneShot {
   id: number; name: string; instrument_type: string; role: string;
@@ -26,8 +27,6 @@ const ROLES = [
   ]},
 ];
 
-function getAdminKey() { return localStorage.getItem('admin-key') || ''; }
-
 let _previewCtx: AudioContext | null = null;
 async function previewSample(filePath: string) {
   if (!_previewCtx) _previewCtx = new AudioContext();
@@ -45,7 +44,7 @@ async function previewSample(filePath: string) {
 
 async function api<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`/api/admin${url}`, {
-    headers: { ...options?.headers, 'x-admin-key': getAdminKey() },
+    headers: { ...options?.headers, 'x-admin-key': authStore.getKey() },
     ...options,
   });
   if (!resp.ok) throw new Error(await resp.text());
@@ -88,7 +87,7 @@ export default function OneShotManager() {
     fd.append('description', form.description);
 
     try {
-      await fetch('/api/admin/one-shots', { method: 'POST', headers: { 'x-admin-key': getAdminKey() }, body: fd });
+      await fetch('/api/admin/one-shots', { method: 'POST', headers: { 'x-admin-key': authStore.getKey() }, body: fd });
       message.success('上传成功');
       setAddOpen(false);
       setFileList([]);

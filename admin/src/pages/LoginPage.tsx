@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Input, Button, Card, Typography, Space } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
-import { setAdminKey } from '../services/admin-api';
+import { authStore } from '../stores';
 import './LoginPage.scss';
 
 const { Title, Text } = Typography;
@@ -13,14 +13,15 @@ export default function LoginPage({ onSuccess }: Props) {
   const [error, setError] = useState('');
 
   const handleLogin = async () => {
-    setAdminKey(key);
-    localStorage.setItem('admin-key', key);
     try {
       const resp = await fetch('/api/admin/styles', { headers: { 'x-admin-key': key } });
-      if (resp.ok) { onSuccess(); } else {
-        setError('Admin Key 不正确'); setAdminKey(''); localStorage.removeItem('admin-key');
+      if (resp.ok) {
+        authStore.login(key);
+        onSuccess();
+      } else {
+        setError('Admin Key 不正确');
       }
-    } catch { setError('无法连接到服务器'); setAdminKey(''); }
+    } catch { setError('无法连接到服务器'); }
   };
 
   return (

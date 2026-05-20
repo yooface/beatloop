@@ -3,6 +3,7 @@ import { Select, Button, Card, message, Space, Tag, Popover, Popconfirm, Slider,
 import { PlayCircleOutlined, StopOutlined, PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import { fetchAllStyles, fetchDrums, updateDrum, createDrum, deleteDrum, type StyleData, type DrumTemplateData } from '../services/admin-api';
 import { DrumMachine } from '../services/drum-machine';
+import { authStore } from '../stores';
 import './DrumEditor.scss';
 
 interface DrumStep { pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean; }
@@ -72,7 +73,7 @@ export default function DrumEditor() {
         fetchDrums(first.id).then(d2 => setDrums(d2.drums)).catch(() => {});
       }
     }).catch(() => {});
-    fetch('/api/admin/kits', { headers: { 'x-admin-key': localStorage.getItem('admin-key') || '' } })
+    fetch('/api/admin/kits', { headers: { 'x-admin-key': authStore.getKey() } })
       .then(r => r.json()).then(d => {
         setKits(d.kits || []);
         if (d.kits?.length > 0) {

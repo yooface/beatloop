@@ -1,15 +1,14 @@
+import { authStore } from '../stores';
+
 const BASE = '/api/admin';
 
-let adminKey = '';
-
-export function setAdminKey(key: string) { adminKey = key; }
-export function getAdminKey() { return adminKey; }
+export function getAdminKey() { return authStore.getKey(); }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`${BASE}${url}`, {
     headers: {
       'Content-Type': 'application/json',
-      'x-admin-key': adminKey,
+      'x-admin-key': authStore.getKey(),
     },
     ...options,
   });
