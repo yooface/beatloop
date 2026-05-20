@@ -4,7 +4,7 @@ import cors from 'cors';
 import path from 'path';
 import { config } from './config';
 import { errorHandler } from './middleware/error-handler';
-import { initDb, seedDatabase } from './db';
+import { initDb } from './db';
 import { getPool } from './db/connection';
 import stylesRouter from './routes/styles.route';
 import generateRouter from './routes/generate.route';
@@ -33,7 +33,7 @@ app.get('/api/health', (_req, res) => {
 // Public API: get instrument types
 app.get('/api/instrument-types', async (_req, res) => {
   try {
-    const [rows] = await getPool().query('SELECT id, name, category FROM instrument_types WHERE is_active = 1 ORDER BY category, id');
+    const [rows] = await getPool().query('SELECT id, name, category, midi_note FROM instrument_types WHERE is_active = 1 ORDER BY category, id');
     res.json({ types: rows });
   } catch { res.json({ types: [] }); }
 });
@@ -68,7 +68,6 @@ app.use(errorHandler);
 // Start
 async function start() {
   await initDb();
-  await seedDatabase();
 
   app.listen(config.port, () => {
     console.log(`Beat Loop server running on http://localhost:${config.port}`);

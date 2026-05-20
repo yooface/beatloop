@@ -11,28 +11,20 @@ const SPB = 16; // steps per bar
 const BARS = 4;
 const TOTAL = SPB * BARS;
 
-const GM_DRUM_SOUNDS: { label: string; instrument: string; midiNote: number; color: string }[] = [
-  { label: 'Kick 808', instrument: 'kick', midiNote: 36, color: '#1677ff' },
-  { label: 'Snare', instrument: 'snare', midiNote: 38, color: '#f5222d' },
-  { label: 'Snare (Electric)', instrument: 'snare', midiNote: 40, color: '#f5222d' },
-  { label: 'Clap', instrument: 'clap', midiNote: 39, color: '#fa8c16' },
-  { label: 'Rimshot', instrument: 'percussion', midiNote: 37, color: '#722ed1' },
-  { label: 'HH Closed', instrument: 'hihat', midiNote: 42, color: '#13c2c2' },
-  { label: 'HH Open', instrument: 'oh', midiNote: 46, color: '#13c2c2' },
-  { label: 'HH Pedal', instrument: 'hihat', midiNote: 44, color: '#13c2c2' },
-  { label: 'Ride Cymbal', instrument: 'crash', midiNote: 51, color: '#13c2c2' },
-  { label: 'Crash Cymbal', instrument: 'crash', midiNote: 49, color: '#eb2f96' },
-  { label: 'Cowbell', instrument: 'cowbell', midiNote: 56, color: '#faad14' },
-  { label: 'Tambourine', instrument: 'percussion', midiNote: 54, color: '#722ed1' },
-  { label: 'Shaker', instrument: 'percussion', midiNote: 70, color: '#722ed1' },
-  { label: 'Triangle (Mute)', instrument: 'fx', midiNote: 80, color: '#a0d911' },
-  { label: 'Triangle (Open)', instrument: 'fx', midiNote: 81, color: '#a0d911' },
-  { label: 'Hi Tom', instrument: 'tom', midiNote: 50, color: '#2f54eb' },
-  { label: 'Mid Tom', instrument: 'tom', midiNote: 47, color: '#2f54eb' },
-  { label: 'Low Tom', instrument: 'tom', midiNote: 45, color: '#2f54eb' },
-  { label: 'High Bongo', instrument: 'percussion', midiNote: 60, color: '#722ed1' },
-  { label: 'Low Bongo', instrument: 'percussion', midiNote: 61, color: '#722ed1' },
-];
+interface DrumInstType { id: number; name: string; midi_note: number | null; }
+
+// Derive drum role from instrument type name (e.g. "Kick" → "kick", "Hi-hat Closed" → "hihat")
+function toDrumRole(name: string): string {
+  const m: Record<string, string> = {
+    'Kick': 'kick', 'Snare': 'snare', 'Clap': 'clap',
+    'Hi-hat Closed': 'hihat', 'Hi-hat Open': 'oh',
+    'Ride Cymbal': 'crash', 'Crash Cymbal': 'crash',
+    'Rimshot': 'percussion', 'Cowbell': 'cowbell',
+    'Tambourine': 'percussion', 'Shaker': 'percussion',
+    'Tom Hi': 'tom', 'Tom Mid': 'tom', 'Tom Low': 'tom',
+  };
+  return m[name] || name.toLowerCase().replace(/\s+/g, '-');
+}
 
 const TAG_COLORS: Record<string, string> = {
   kick: '#1677ff', snare: '#f5222d', clap: '#fa8c16', hihat: '#13c2c2',
@@ -49,7 +41,8 @@ export default function DrumEditor() {
   const [loop, setLoop] = useState(false);
   const [dirty, setDirty] = useState<Record<number, DrumStep[]>>({});
   const [addOpen, setAddOpen] = useState(false);
-  const [newInst, setNewInst] = useState(GM_DRUM_SOUNDS[0]);
+  const [drumInstTypes, setDrumInstTypes] = useState<DrumInstType[]>([]);
+  const [newInst, setNewInst] = useState<DrumInstType | null>(null);
 
   const dmRef = useRef<DrumMachine | null>(null);
   const drumsRef = useRef(drums); drumsRef.current = drums;
@@ -98,6 +91,11 @@ export default function DrumEditor() {
         loadStyleInstruments(first.id);
       }
     }).catch(() => {});
+    // Load drum instrument types from DB
+    fetch('/api/instrument-types')
+      .then(r => r.json())
+      .then(d => setDrumInstTypes((d.types || []).filter((t: any) => t.category === 'drums' && t.midi_note != null)))
+      .catch(() => {});
     dmRef.current = new DrumMachine();
     dmRef.current.onStep(s => setPlayPos(s));
     return () => { dmRef.current?.stop(); };
@@ -143,18 +141,20 @@ export default function DrumEditor() {
   };
 
   const handleAdd = async () => {
+    if (!newInst || newInst.midi_note == null) return;
+    const role = toDrumRole(newInst.name);
     try {
       const res = await createDrum(styleId, {
-        instrument: newInst.instrument, midi_note: newInst.midiNote,
+        instrument: role, midi_note: newInst.midi_note,
         grid_division: 16, swing: 0, humanize_amount: 0.05, steps: '[]', description: '',
       });
       setDrums(prev => [...prev, {
-        id: res.id, style_id: styleId, instrument: newInst.instrument,
-        midi_note: newInst.midiNote, grid_division: 16, swing: 0,
+        id: res.id, style_id: styleId, instrument: role,
+        midi_note: newInst.midi_note!, grid_division: 16, swing: 0,
         humanize_amount: 0.05, steps: '[]', description: '',
       }]);
       setAddOpen(false);
-      message.success(`已添加 ${newInst.label}`);
+      message.success(`已添加 ${newInst.name}`);
     } catch { message.error('添加失败'); }
   };
 
@@ -261,18 +261,25 @@ export default function DrumEditor() {
       )}
 
       {/* Add Modal */}
-      <Modal title="添加鼓轨道" open={addOpen} onCancel={() => setAddOpen(false)} onOk={handleAdd} okText="添加" cancelText="取消" width={400}>
-        <div style={{ marginBottom: 12, color: '#999', fontSize: 12 }}>选择 GM 鼓音色</div>
-        <Select style={{ width: '100%' }} value={newInst.label}
+      <Modal title="添加鼓轨道" open={addOpen} onCancel={() => setAddOpen(false)} onOk={handleAdd} okText="添加" cancelText="取消" width={400}
+        okButtonProps={{ disabled: !newInst || newInst.midi_note == null }}>
+        <div style={{ marginBottom: 12, color: '#999', fontSize: 12 }}>选择鼓音色（来自乐器库）</div>
+        <Select
+          showSearch
+          style={{ width: '100%' }}
+          value={newInst?.id || undefined}
           onChange={(_val, opt) => {
             const o = opt as any;
-            setNewInst({ label: o.label, instrument: o.instrument, midiNote: o.midiNote, color: o.color });
+            setNewInst({ id: o.value, name: o.label, midi_note: o.midiNote });
           }}
-          options={GM_DRUM_SOUNDS.map(s => ({
-            label: `${s.label} (MIDI ${s.midiNote}, type: ${s.instrument})`,
-            value: s.label, instrument: s.instrument, midiNote: s.midiNote, color: s.color,
+          placeholder="搜索并选择鼓音色"
+          optionFilterProp="label"
+          options={drumInstTypes.map(t => ({
+            label: t.name,
+            value: t.id,
+            midiNote: t.midi_note,
           }))} />
-        <div style={{ marginTop: 8, fontSize: 11, color: '#666' }}>将创建: {newInst.label}</div>
+        {newInst && <div style={{ marginTop: 8, fontSize: 11, color: '#666' }}>将创建: {newInst.name}（MIDI {newInst.midi_note}，角色: {toDrumRole(newInst.name)}）</div>}
       </Modal>
     </div>
   );

@@ -213,12 +213,12 @@ export default function OneShotManager() {
       title: '操作', key: 'actions', width: 200,
       render: (_: unknown, r: OneShot) => (
         <Space size="small">
-          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(r)} />
-          {!r.is_default && <Button size="small" onClick={() => handleSetDefault(r.id)}>默认</Button>}
           <Button size="small" icon={<PlayCircleOutlined />} onClick={() => previewSample(r.file_path)} />
+          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(r)} />
           <Popconfirm title="删除？" onConfirm={() => handleDelete(r.id)} okText="删除" cancelText="取消">
             <Button size="small" danger icon={<DeleteOutlined />} />
           </Popconfirm>
+          {!r.is_default && <Button size="small" onClick={() => handleSetDefault(r.id)}>设为默认</Button>}
         </Space>
       ),
     },

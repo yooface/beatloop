@@ -170,7 +170,7 @@ function InstrumentModal({ style, onClose }: { style: StyleData; onClose: () => 
       for (const inst of d.instruments) map[inst.role] = inst.one_shot_id;
       setInstruments(map);
     }).catch(() => {});
-    fetch('/api/admin/one-shots', { headers: { 'x-admin-key': authStore.getKey() } })
+    fetch('/api/admin/one-shots?all=true', { headers: { 'x-admin-key': authStore.getKey() } })
       .then(r => r.json())
       .then(d => setAllShots((d.oneShots || []).map((s: any) => ({ id: s.id, name: s.name, role: s.role }))))
       .catch(() => {});

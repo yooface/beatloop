@@ -21,31 +21,41 @@ const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 
 const router = Router();
 
-// GET all (with pagination & optional role filter)
+// GET all (with pagination & optional role filter; pass all=true to disable pagination)
 router.get('/', async (req, res) => {
-  const page = Math.max(1, parseInt(req.query.page as string) || 1);
-  const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize as string) || 20));
+  const all = req.query.all === 'true';
   const role = (req.query.role as string) || null;
-  const offset = (page - 1) * pageSize;
-
-  const whereClause = role ? 'WHERE role = ?' : '';
   const params: any[] = role ? [role] : [];
 
   const [countRows] = await getPool().query(
-    `SELECT COUNT(*) as total FROM one_shots ${whereClause}`,
+    `SELECT COUNT(*) as total FROM one_shots ${role ? 'WHERE role = ?' : ''}`,
     params,
   ) as any;
   const total = countRows[0]?.total || 0;
 
-  // Per-role counts for tab display (always unfiltered)
   const [roleCounts] = await getPool().query(
     'SELECT role, COUNT(*) as count FROM one_shots GROUP BY role',
   ) as any;
 
-  const [rows] = await getPool().query(
-    `SELECT * FROM one_shots ${whereClause} ORDER BY instrument_type, created_at DESC LIMIT ? OFFSET ?`,
-    [...params, pageSize, offset],
-  );
+  let rows: any;
+  let page = 1;
+  let pageSize = 20;
+
+  if (all) {
+    pageSize = total;
+    [rows] = await getPool().query(
+      `SELECT * FROM one_shots ${role ? 'WHERE role = ?' : ''} ORDER BY instrument_type, created_at DESC`,
+      params,
+    ) as any;
+  } else {
+    page = Math.max(1, parseInt(req.query.page as string) || 1);
+    pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize as string) || 20));
+    const offset = (page - 1) * pageSize;
+    [rows] = await getPool().query(
+      `SELECT * FROM one_shots ${role ? 'WHERE role = ?' : ''} ORDER BY instrument_type, created_at DESC LIMIT ? OFFSET ?`,
+      [...params, pageSize, offset],
+    ) as any;
+  }
 
   res.json({ oneShots: rows, total, page, pageSize, roleCounts });
 });
