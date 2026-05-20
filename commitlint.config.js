@@ -13,6 +13,7 @@ module.exports = {
       'ci',       // CI 配置
       'build',    // 构建系统
       'revert',   // 回滚
+      'static',   // 静态资源变更 
     ]],
     'subject-case': [0], // 不限制 subject 大小写（中文提交信息用）
   },
