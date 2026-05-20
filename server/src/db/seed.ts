@@ -770,6 +770,17 @@ async function ensureOneShotsTable(conn: any) {
   );
 }
 
+async function ensureStyleInstrumentsTable(conn: any) {
+  await conn.query(
+    `CREATE TABLE IF NOT EXISTS style_instruments (
+      style_id VARCHAR(32) NOT NULL,
+      role VARCHAR(16) NOT NULL,
+      one_shot_id INT NOT NULL,
+      PRIMARY KEY (style_id, role)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  );
+}
+
 async function seedSampleKits(conn: any) {
   await conn.query(
     `CREATE TABLE IF NOT EXISTS sample_kits (
@@ -817,6 +828,7 @@ export async function seedDatabase(): Promise<void> {
       );
       // Ensure reference data is up-to-date
       await ensureOneShotsTable(conn);
+      await ensureStyleInstrumentsTable(conn);
       await seedInstrumentTypes(conn);
       await seedSampleKits(conn);
       console.log('[Seed] Prompt templates & reference data updated.');
@@ -924,6 +936,7 @@ export async function seedDatabase(): Promise<void> {
 
     // 5. Create auxiliary tables
     await ensureOneShotsTable(conn);
+    await ensureStyleInstrumentsTable(conn);
     await seedInstrumentTypes(conn);
     await seedSampleKits(conn);
 

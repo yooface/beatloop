@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import type { StyleCategoryGroup } from '../types/composition';
 import { getAllStyles, styleRowToPreset } from '../db/repositories';
+import { getPool } from '../db/connection';
 
 const router = Router();
 
@@ -27,6 +28,26 @@ router.get('/', async (_req, res) => {
     // DB not available — load static fallback
     const { STYLE_CATEGORIES } = await import('../data/style-presets');
     res.json({ categories: STYLE_CATEGORIES });
+  }
+});
+
+// GET /api/styles/:id/instruments — get style instrument assignments for preview
+router.get('/:id/instruments', async (req, res) => {
+  try {
+    const [rows] = await getPool().query(
+      `SELECT si.role, os.name, os.file_path, os.key_root_midi, os.instrument_type
+       FROM style_instruments si
+       JOIN one_shots os ON os.id = si.one_shot_id
+       WHERE si.style_id = ?`,
+      [req.params.id],
+    );
+    const byRole: Record<string, { filePath: string; keyRootMidi: number }> = {};
+    for (const r of rows as any[]) {
+      byRole[r.role] = { filePath: r.file_path, keyRootMidi: r.key_root_midi };
+    }
+    res.json({ instruments: byRole, defaults: {} });
+  } catch {
+    res.json({ instruments: {}, defaults: {} });
   }
 });
 

@@ -59,3 +59,8 @@ export const deleteDrum = (styleId: string, drumId: number) =>
 export const fetchAllPrompts = () => request<{ prompts: PromptTemplateData[] }>('/prompts');
 export const updatePrompt = (id: string, content: string) =>
   request<{ ok: boolean }>(`/prompts/${id}`, { method: 'PUT', body: JSON.stringify({ content }) });
+
+export const fetchStyleInstruments = (styleId: string) =>
+  request<{ instruments: { role: string; one_shot_id: number; name: string; instrument_type: string; file_path: string }[] }>(`/styles/${styleId}/instruments`);
+export const updateStyleInstruments = (styleId: string, instruments: Record<string, number | null>) =>
+  request<{ ok: boolean }>(`/styles/${styleId}/instruments`, { method: 'PUT', body: JSON.stringify({ instruments }) });

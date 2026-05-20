@@ -54,19 +54,21 @@ router.post('/', upload.single('file'), async (req, res) => {
 
 // PUT edit
 router.put('/:id', async (req, res) => {
-  const { name, key_root, key_root_midi, is_default, description } = req.body;
+  const { name, role, instrument_type, key_root, key_root_midi, is_default, description } = req.body;
   const fields: string[] = [];
   const values: any[] = [];
   if (name !== undefined) { fields.push('name = ?'); values.push(name); }
+  if (role !== undefined) { fields.push('role = ?'); values.push(role); }
+  if (instrument_type !== undefined) { fields.push('instrument_type = ?'); values.push(instrument_type); }
   if (key_root !== undefined) { fields.push('key_root = ?'); values.push(key_root); }
   if (key_root_midi !== undefined) { fields.push('key_root_midi = ?'); values.push(parseInt(key_root_midi)); }
   if (description !== undefined) { fields.push('description = ?'); values.push(description); }
   if (is_default !== undefined) {
     fields.push('is_default = ?'); values.push(is_default === 'true' ? 1 : 0);
     if (is_default === 'true') {
-      const [row] = await getPool().query('SELECT instrument_type FROM one_shots WHERE id = ?', [req.params.id]) as any;
-      if (row?.[0]?.instrument_type) {
-        await getPool().query('UPDATE one_shots SET is_default = 0 WHERE instrument_type = ? AND id != ?', [row[0].instrument_type, req.params.id]);
+      const [row] = await getPool().query('SELECT role FROM one_shots WHERE id = ?', [req.params.id]) as any;
+      if (row?.[0]?.role) {
+        await getPool().query('UPDATE one_shots SET is_default = 0 WHERE role = ? AND id != ?', [row[0].role, req.params.id]);
       }
     }
   }

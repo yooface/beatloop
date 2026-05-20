@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import { observer } from 'mobx-react-lite';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme, Layout, Menu, App as AntApp, Spin } from 'antd';
-import { SoundOutlined, CustomerServiceOutlined, FileTextOutlined, AudioOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, DashboardOutlined, FileTextOutlined, AudioOutlined, SoundOutlined } from '@ant-design/icons';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
 import { authStore } from './stores';
@@ -16,9 +16,9 @@ const OneShotManager = lazy(() => import('./pages/OneShotManager'));
 const { Header, Content } = Layout;
 
 const menuItems = [
-  { key: '/styles', icon: <SoundOutlined />, label: <NavLink to="/styles">风格管理</NavLink> },
-  { key: '/drums', icon: <CustomerServiceOutlined />, label: <NavLink to="/drums">鼓组编辑</NavLink> },
-  { key: '/oneshots', icon: <AudioOutlined />, label: <NavLink to="/oneshots">One-Shot 管理</NavLink> },
+  { key: '/styles', icon: <AppstoreOutlined />, label: <NavLink to="/styles">风格管理</NavLink> },
+  { key: '/drums', icon: <DashboardOutlined />, label: <NavLink to="/drums">鼓组编辑</NavLink> },
+  { key: '/oneshots', icon: <AudioOutlined />, label: <NavLink to="/oneshots">音色池</NavLink> },
   { key: '/prompts', icon: <FileTextOutlined />, label: <NavLink to="/prompts">Prompt 模板</NavLink> },
 ];
 

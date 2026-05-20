@@ -97,3 +97,10 @@ CREATE TABLE IF NOT EXISTS one_shots (
   description TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS style_instruments (
+  style_id VARCHAR(32) NOT NULL,
+  role VARCHAR(16) NOT NULL,
+  one_shot_id INT NOT NULL,
+  PRIMARY KEY (style_id, role)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

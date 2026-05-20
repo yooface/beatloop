@@ -7,8 +7,6 @@ import { authStore } from '../stores';
 import './DrumEditor.scss';
 
 interface DrumStep { pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean; }
-interface KitData { id: number; name: string; description: string; samples: Record<string, string>; }
-
 const SPB = 16; // steps per bar
 const BARS = 4;
 const TOTAL = SPB * BARS;
@@ -44,9 +42,7 @@ const TAG_COLORS: Record<string, string> = {
 
 export default function DrumEditor() {
   const [styles, setStyles] = useState<StyleData[]>([]);
-  const [kits, setKits] = useState<KitData[]>([]);
   const [styleId, setStyleId] = useState('');
-  const [kitId, setKitId] = useState(0);
   const [drums, setDrums] = useState<DrumTemplateData[]>([]);
   const [playPos, setPlayPos] = useState(-1);
   const [playBpm, setPlayBpm] = useState(120);
@@ -59,8 +55,37 @@ export default function DrumEditor() {
   const drumsRef = useRef(drums); drumsRef.current = drums;
   const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
 
-  // Ref for current kits (for init race condition)
-  const kitsRef = useRef(kits); kitsRef.current = kits;
+  const loadStyleInstruments = async (id: string) => {
+    // Load style-configured instruments into the drum machine
+    try {
+      const resp = await fetch(`/api/styles/${id}/instruments`);
+      const data = await resp.json();
+      const instruments = data.instruments || {};
+      const samples: Record<string, string> = {};
+      for (const [role, info] of Object.entries(instruments) as [string, any][]) {
+        // Only drum/rhythm roles
+        if (['kick', 'snare', 'clap', 'hihat', 'oh', 'crash', 'percussion', 'cowbell', 'tom'].includes(role)) {
+          samples[role] = info.filePath;
+        }
+      }
+      if (Object.keys(samples).length > 0 && dmRef.current) {
+        await dmRef.current.loadKit(samples);
+      } else {
+        // Fallback: load default one-shots for drum roles
+        const defResp = await fetch('/api/one-shots/defaults');
+        const defData = await defResp.json();
+        const defSamples: Record<string, string> = {};
+        for (const [role, info] of Object.entries(defData.byRole || {}) as [string, any][]) {
+          if (['kick', 'snare', 'clap', 'hihat', 'oh', 'crash', 'percussion'].includes(role)) {
+            defSamples[role] = info.filePath;
+          }
+        }
+        if (Object.keys(defSamples).length > 0 && dmRef.current) {
+          await dmRef.current.loadKit(defSamples);
+        }
+      }
+    } catch { /* ignore */ }
+  };
 
   useEffect(() => {
     fetchAllStyles().then(d => {
@@ -69,18 +94,10 @@ export default function DrumEditor() {
         const first = d.styles[0];
         setStyleId(first.id);
         setPlayBpm(first.bpm_default);
-        // Load drums directly (styles state not yet updated in this tick)
         fetchDrums(first.id).then(d2 => setDrums(d2.drums)).catch(() => {});
+        loadStyleInstruments(first.id);
       }
     }).catch(() => {});
-    fetch('/api/admin/kits', { headers: { 'x-admin-key': authStore.getKey() } })
-      .then(r => r.json()).then(d => {
-        setKits(d.kits || []);
-        if (d.kits?.length > 0) {
-          setKitId(d.kits[0].id);
-          if (dmRef.current) dmRef.current.loadKit(d.kits[0].samples);
-        }
-      }).catch(() => {});
     dmRef.current = new DrumMachine();
     dmRef.current.onStep(s => setPlayPos(s));
     return () => { dmRef.current?.stop(); };
@@ -88,15 +105,10 @@ export default function DrumEditor() {
 
   const loadDrums = async (id: string) => {
     setStyleId(id); setDirty({});
-    // Auto-set BPM from style data
     const s = styles.find(x => x.id === id);
     if (s) setPlayBpm(s.bpm_default);
     try { const d = await fetchDrums(id); setDrums(d.drums); } catch { message.error('加载失败'); }
-  };
-  const loadKit = async (id: number) => {
-    setKitId(id);
-    const kit = kitsRef.current.find(k => k.id === id);
-    if (kit && dmRef.current) await dmRef.current.loadKit(kit.samples);
+    await loadStyleInstruments(id);
   };
 
   const getSteps = (drumId: number): DrumStep[] => {
@@ -174,13 +186,10 @@ export default function DrumEditor() {
       <Card size="small" className="drum-editor__toolbar">
         <div className="drum-editor__toolbar-row">
           <Space><span className="drum-editor__tool-label">风格:</span>
-            <Select style={{ width: 180 }} placeholder="选择风格" value={styleId || undefined} onChange={loadDrums}
+            <Select style={{ width: 200 }} placeholder="选择风格" value={styleId || undefined} onChange={loadDrums}
               options={styles.map(s => ({ label: `${s.name} (${s.parent_style})`, value: s.id }))} />
           </Space>
-          <Space><span className="drum-editor__tool-label">鼓组:</span>
-            <Select style={{ width: 150 }} placeholder="采样鼓组" value={kitId || undefined} onChange={loadKit}
-              options={kits.map(k => ({ label: k.name, value: k.id }))} />
-          </Space>
+          <span className="drum-editor__tool-label" style={{ color: '#666', fontSize: 12 }}>音色自动从风格设置加载</span>
           <div style={{ flex: 1 }} />
           <Space><span className="drum-editor__tool-label">BPM</span>
             <Slider className="drum-editor__bpm-slider" min={60} max={200} value={playBpm} onChange={v => setPlayBpm(v)} />

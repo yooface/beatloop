@@ -46,6 +46,19 @@ export function usePreview() {
     isPlayingRef.current = false;
     setCurrentBeat(0);
     engineRef.current?.stop();
+
+    // Load style-specific instruments (async, will be ready for preview)
+    fetch(`/api/styles/${plan.meta.subStyle}/instruments`)
+      .then(r => r.json())
+      .then(data => {
+        const instruments = data.instruments || {};
+        const newKit = { ...kitRef.current };
+        for (const [role, info] of Object.entries(instruments) as [string, any][]) {
+          newKit[role] = { filePath: info.filePath, keyRootMidi: info.key_root_midi };
+        }
+        kitRef.current = newKit;
+      })
+      .catch(() => {});
   }, []);
 
   const play = useCallback(() => {
