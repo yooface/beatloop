@@ -1,4 +1,4 @@
-import type { NoteEvent } from 'shared';
+import type { NoteEvent } from '../types/composition';
 import { getDrumTemplatesByStyle, type DrumTemplateRow } from '../db/repositories';
 
 interface DrumStep {

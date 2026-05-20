@@ -1,5 +1,5 @@
 // Provider Factory — creates the right AI provider based on config
-import type { AIProvider } from 'shared';
+import type { AIProvider } from '../../types/composition';
 import type { AIProviderConfig, IAIProvider } from './provider.interface';
 import { ClaudeProvider } from './claude.provider';
 import { OpenAIProvider } from './openai.provider';

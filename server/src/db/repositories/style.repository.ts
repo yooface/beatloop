@@ -1,4 +1,4 @@
-import type { SubStylePreset } from 'shared';
+import type { SubStylePreset } from '../../types/composition';
 import { getPool, RowDataPacket } from '../connection';
 
 export interface StyleRow extends RowDataPacket {

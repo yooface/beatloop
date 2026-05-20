@@ -245,7 +245,9 @@ export default function DrumEditor() {
           </div>
         </Card>
       ) : (
-        <div className="drum-editor__empty">选择风格后编辑鼓组</div>
+        <div className="drum-editor__empty">
+          {styleId ? '该风格尚无鼓组模板，点击上方「添加轨道」开始编辑' : '选择风格后编辑鼓组'}
+        </div>
       )}
 
       {/* Add Modal */}

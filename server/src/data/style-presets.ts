@@ -1,7 +1,7 @@
 // Style Knowledge Base — complete presets for all 14 hip-hop sub-styles
 // Every preset feeds into the AI prompt to ensure genre-authentic output
 
-import type { SubStylePreset, StyleCategoryGroup } from 'shared';
+import type { SubStylePreset, StyleCategoryGroup } from '../types/composition';
 
 const BOOM_BAP_PRESETS: SubStylePreset[] = [
   {

@@ -1,7 +1,7 @@
 // POST /api/generate — orchestrates AI generation + MIDI compilation
 import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import type { GenerationRequest, GenerationResponse } from 'shared';
+import type { GenerationRequest, GenerationResponse } from '../types/composition';
 import { validateGenerateRequest } from '../middleware/request-validator';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';

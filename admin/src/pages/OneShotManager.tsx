@@ -28,6 +28,21 @@ const ROLES = [
 
 function getAdminKey() { return localStorage.getItem('admin-key') || ''; }
 
+let _previewCtx: AudioContext | null = null;
+async function previewSample(filePath: string) {
+  if (!_previewCtx) _previewCtx = new AudioContext();
+  const ctx = _previewCtx;
+  const resp = await fetch(filePath);
+  const buf = await ctx.decodeAudioData(await resp.arrayBuffer());
+  const src = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  gain.gain.value = 0.25;
+  src.buffer = buf;
+  src.connect(gain);
+  gain.connect(ctx.destination);
+  src.start();
+}
+
 async function api<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`/api/admin${url}`, {
     headers: { ...options?.headers, 'x-admin-key': getAdminKey() },
@@ -107,7 +122,7 @@ export default function OneShotManager() {
       render: (_: unknown, r: OneShot) => (
         <Space size="small">
           {!r.is_default && <Button size="small" onClick={() => handleSetDefault(r.id)}>设为默认</Button>}
-          <Button size="small" icon={<PlayCircleOutlined />} onClick={() => { new Audio(r.file_path).play().catch(() => {}); }} />
+          <Button size="small" icon={<PlayCircleOutlined />} onClick={() => previewSample(r.file_path)} />
           <Popconfirm title="删除？" onConfirm={() => handleDelete(r.id)} okText="删除" cancelText="取消">
             <Button size="small" danger icon={<DeleteOutlined />} />
           </Popconfirm>

@@ -1,6 +1,6 @@
 // In-memory cache for generated results (TTL-based, no database)
 
-import type { CompositionPlan } from 'shared';
+import type { CompositionPlan } from '../types/composition';
 
 interface CacheEntry {
   compositionPlan: CompositionPlan;

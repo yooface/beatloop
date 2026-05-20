@@ -18,7 +18,7 @@ import { useGeneration } from './hooks/useGeneration';
 import { usePreview } from './hooks/usePreview';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { fetchStyles } from './services/api-client';
-import type { StyleCategory, SubStyle, StyleCategoryGroup, AIProvider } from 'shared';
+import type { StyleCategory, SubStyle, StyleCategoryGroup, AIProvider } from './types/composition';
 import './App.scss';
 
 export default function App() {

@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import type { CompositionPlan, CompositionTrack } from 'shared';
+import type { CompositionPlan, CompositionTrack } from '../types/composition';
 import { SamplePreviewEngine } from '../services/sample-preview-engine';
 
 type KitMap = Record<string, { filePath: string; keyRootMidi: number }>;

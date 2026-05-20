@@ -1,5 +1,5 @@
 // MIDI Compiler Service — translates CompositionPlan JSON into MIDI binary
-import type { CompositionPlan, CompositionTrack, TrackType } from 'shared';
+import type { CompositionPlan, CompositionTrack, TrackType } from '../types/composition';
 import { TrackBuilder, MidiWriter, beatToTick, isDrumChannel } from '../core';
 import { drumPatternService } from './drum-pattern.service';
 

@@ -1,6 +1,6 @@
 // useGeneration — state machine for the beat generation lifecycle
 import { useState, useCallback } from 'react';
-import type { GenerationRequest, GenerationResponse } from 'shared';
+import type { GenerationRequest, GenerationResponse } from '../types/composition';
 import { generateBeat } from '../services/api-client';
 
 export type GenerationState = 'idle' | 'loading' | 'success' | 'error';

@@ -1,4 +1,4 @@
-import type { GenerationRequest, SubStylePreset } from 'shared';
+import type { GenerationRequest, SubStylePreset } from '../../types/composition';
 import { getSubStylePreset } from '../../data/style-presets';
 import { getPromptTemplate, getStyleById, styleRowToPreset } from '../../db/repositories';
 import { drumPatternService } from '../drum-pattern.service';

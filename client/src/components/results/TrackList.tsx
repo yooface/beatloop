@@ -1,4 +1,4 @@
-import type { CompositionTrack, ChordEntry } from 'shared';
+import type { CompositionTrack, ChordEntry } from '../../types/composition';
 import './TrackList.scss';
 
 interface Props {

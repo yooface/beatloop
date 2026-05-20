@@ -1,6 +1,6 @@
 // GET /api/styles — returns all style categories and sub-styles from DB
 import { Router } from 'express';
-import type { StyleCategoryGroup } from 'shared';
+import type { StyleCategoryGroup } from '../types/composition';
 import { getAllStyles, styleRowToPreset } from '../db/repositories';
 
 const router = Router();

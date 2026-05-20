@@ -1,4 +1,4 @@
-import type { AIProvider } from 'shared';
+import type { AIProvider } from '../../types/composition';
 import { Select, Input } from 'antd';
 import './AIProviderSelector.scss';
 

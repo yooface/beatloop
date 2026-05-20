@@ -1,6 +1,6 @@
 // Simple request validation middleware
 import type { Request, Response, NextFunction } from 'express';
-import type { GenerationRequest } from 'shared';
+import type { GenerationRequest } from '../types/composition';
 
 export function validateGenerateRequest(req: Request, res: Response, next: NextFunction): void {
   const body = req.body as Partial<GenerationRequest>;

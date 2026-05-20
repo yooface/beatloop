@@ -1,4 +1,4 @@
-import type { GenerationMeta } from 'shared';
+import type { GenerationMeta } from '../../types/composition';
 import { getDownloadUrl } from '../../services/api-client';
 import './DownloadButton.scss';
 

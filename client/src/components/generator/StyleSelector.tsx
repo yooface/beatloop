@@ -1,4 +1,4 @@
-import type { StyleCategory, SubStyle, StyleCategoryGroup } from 'shared';
+import type { StyleCategory, SubStyle, StyleCategoryGroup } from '../../types/composition';
 import './StyleSelector.scss';
 
 interface Props {

@@ -1,4 +1,4 @@
-import type { UsageGuide as UsageGuideType } from 'shared';
+import type { UsageGuide as UsageGuideType } from '../../types/composition';
 import './UsageGuide.scss';
 
 interface Props {

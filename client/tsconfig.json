@@ -10,10 +10,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "noEmit": true,
-    "paths": {
-      "shared": ["../shared/src"]
-    }
+    "noEmit": true
   },
   "include": ["src"]
 }

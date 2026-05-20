@@ -1,0 +1,15 @@
+.header {
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    background: #1E1E1E;
+    border-bottom: 1px solid #333;
+    justify-content: space-between;
+    user-select: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 14;
+    width: 100%;
+}

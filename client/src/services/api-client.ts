@@ -1,5 +1,5 @@
 // API Client — fetches from the Express backend
-import type { GenerationRequest, GenerationResponse, StyleCategoryGroup } from 'shared';
+import type { GenerationRequest, GenerationResponse, StyleCategoryGroup } from '../types/composition';
 
 const BASE = '/api';
 

@@ -1,6 +1,6 @@
 import { getPool } from './connection';
 import { getSubStylePreset } from '../data/style-presets';
-import type { SubStyle } from 'shared';
+import type { SubStyle } from '../types/composition';
 
 interface DrumStep {
   pos: number;
@@ -648,6 +648,148 @@ Use CC74 (filter) and CC91 (reverb) to add movement and texture.
 
 Output JSON only. No markdown.`;
 
+// ─── Reference Data ───────────────────────────────────────────
+
+const INSTRUMENT_TYPES: { name: string; category: string }[] = [
+  // Drums
+  { name: 'Kick', category: 'drums' },
+  { name: 'Snare', category: 'drums' },
+  { name: 'Clap', category: 'drums' },
+  { name: 'Hi-hat Closed', category: 'drums' },
+  { name: 'Hi-hat Open', category: 'drums' },
+  { name: 'Ride Cymbal', category: 'drums' },
+  { name: 'Crash Cymbal', category: 'drums' },
+  { name: 'Rimshot', category: 'drums' },
+  { name: 'Cowbell', category: 'drums' },
+  { name: 'Tambourine', category: 'drums' },
+  { name: 'Shaker', category: 'drums' },
+  { name: 'Tom Hi', category: 'drums' },
+  { name: 'Tom Mid', category: 'drums' },
+  { name: 'Tom Low', category: 'drums' },
+  // Melodic
+  { name: 'Acoustic Piano', category: 'melodic' },
+  { name: 'Electric Piano', category: 'melodic' },
+  { name: 'Rhodes', category: 'melodic' },
+  { name: 'Nylon Guitar', category: 'melodic' },
+  { name: 'Clean Guitar', category: 'melodic' },
+  { name: 'Saw Lead', category: 'melodic' },
+  { name: 'Square Lead', category: 'melodic' },
+  { name: 'Pan Flute', category: 'melodic' },
+  { name: 'Trumpet', category: 'melodic' },
+  { name: 'Violin', category: 'melodic' },
+  { name: 'Pluck Synth', category: 'melodic' },
+  { name: 'Bell', category: 'melodic' },
+  { name: 'Synth Bass 1', category: 'melodic' },
+  { name: 'Synth Bass 2', category: 'melodic' },
+  { name: 'Acoustic Bass', category: 'melodic' },
+  { name: 'Finger Bass', category: 'melodic' },
+  { name: '808 Bass', category: 'melodic' },
+  { name: 'Warm Pad', category: 'melodic' },
+  { name: 'Strings', category: 'melodic' },
+  { name: 'Choir', category: 'melodic' },
+  { name: 'Polysynth Pad', category: 'melodic' },
+  { name: 'Riser', category: 'melodic' },
+  { name: 'Downlifter', category: 'melodic' },
+  { name: 'Electric Guitar', category: 'melodic' },
+];
+
+const SAMPLE_KITS: { name: string; description: string; samples: Record<string, string> }[] = [
+  {
+    name: 'Roland TR-808',
+    description: '经典 808 鼓机音色——Hip-Hop / Trap 标配',
+    samples: {
+      kick: '/samples/808-kick.wav',
+      snare: '/samples/808-snare.wav',
+      clap: '/samples/808-clap.wav',
+      hihat: '/samples/808-hh-closed.wav',
+      oh: '/samples/808-hh-open.wav',
+      crash: '/samples/808-cymbal.wav',
+      percussion: '/samples/808-rim.wav',
+    },
+  },
+  {
+    name: 'Roland TR-909',
+    description: '909 鼓机——电子/House 风格 Punch 感',
+    samples: {
+      kick: '/samples/909-kick.wav',
+      snare: '/samples/909-snare.wav',
+      clap: '/samples/909-clap.wav',
+      hihat: '/samples/909-hh-closed.wav',
+      oh: '/samples/909-hh-open.wav',
+      crash: '/samples/909-cymbal.wav',
+      percussion: '/samples/909-rim.wav',
+    },
+  },
+  {
+    name: 'Lofi / Dusty',
+    description: '低保真尘土感——Lo-Fi HipHop 首选',
+    samples: {
+      kick: '/samples/lofi-kick.wav',
+      snare: '/samples/lofi-snare.wav',
+      clap: '/samples/lofi-clap.wav',
+      hihat: '/samples/lofi-hh-closed.wav',
+      oh: '/samples/lofi-hh-open.wav',
+      crash: '/samples/lofi-cymbal.wav',
+      percussion: '/samples/lofi-perc.wav',
+    },
+  },
+];
+
+async function seedInstrumentTypes(conn: any) {
+  await conn.query(
+    `CREATE TABLE IF NOT EXISTS instrument_types (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(32) NOT NULL,
+      category VARCHAR(16) NOT NULL DEFAULT 'melodic',
+      is_active TINYINT DEFAULT 1
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  );
+  for (const t of INSTRUMENT_TYPES) {
+    await conn.query(
+      `INSERT INTO instrument_types (name, category) VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE category = VALUES(category)`,
+      [t.name, t.category],
+    );
+  }
+}
+
+async function ensureOneShotsTable(conn: any) {
+  await conn.query(
+    `CREATE TABLE IF NOT EXISTS one_shots (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(64) NOT NULL,
+      instrument_type VARCHAR(16) NOT NULL,
+      role VARCHAR(16) DEFAULT NULL,
+      file_path VARCHAR(255) NOT NULL,
+      key_root VARCHAR(8) DEFAULT 'C',
+      key_root_midi INT DEFAULT 60,
+      is_default TINYINT DEFAULT 0,
+      description TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  );
+}
+
+async function seedSampleKits(conn: any) {
+  await conn.query(
+    `CREATE TABLE IF NOT EXISTS sample_kits (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(64) NOT NULL,
+      description TEXT,
+      samples JSON NOT NULL,
+      is_active TINYINT DEFAULT 1,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  );
+  for (const k of SAMPLE_KITS) {
+    await conn.query(
+      `INSERT INTO sample_kits (name, description, samples) VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE description = VALUES(description), samples = VALUES(samples)`,
+      [k.name, k.description, JSON.stringify(k.samples)],
+    );
+  }
+}
+
 // ─── Seed Function ────────────────────────────────────────────
 
 export async function seedDatabase(): Promise<void> {
@@ -673,7 +815,11 @@ export async function seedDatabase(): Promise<void> {
          ON DUPLICATE KEY UPDATE content = VALUES(content), version = version + 1`,
         [DEFAULT_USER_PROMPT],
       );
-      console.log('[Seed] Prompt templates updated.');
+      // Ensure reference data is up-to-date
+      await ensureOneShotsTable(conn);
+      await seedInstrumentTypes(conn);
+      await seedSampleKits(conn);
+      console.log('[Seed] Prompt templates & reference data updated.');
       return;
     }
 
@@ -776,7 +922,12 @@ export async function seedDatabase(): Promise<void> {
       [DEFAULT_USER_PROMPT],
     );
 
-    console.log(`[Seed] Seeded ${styleIds.length} style presets with drum templates and prompts.`);
+    // 5. Create auxiliary tables
+    await ensureOneShotsTable(conn);
+    await seedInstrumentTypes(conn);
+    await seedSampleKits(conn);
+
+    console.log(`[Seed] Seeded ${styleIds.length} style presets with drum templates.`);
   } finally {
     conn.release();
   }

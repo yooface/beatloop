@@ -1,6 +1,6 @@
 // Response Parser — robustly extracts JSON from AI responses
 
-import type { CompositionPlan } from 'shared';
+import type { CompositionPlan } from '../../types/composition';
 
 export class ParseError extends Error {
   constructor(message: string, public readonly recoverable: boolean) {
