@@ -59,6 +59,7 @@ class HistoryStore {
 
   async add(plan: CompositionPlan) {
     const item: HistoryItem = {
+      id: Date.now(), // Use timestamp as unique id for guest records
       compositionPlan: plan,
       style: plan.meta.style,
       subStyle: plan.meta.subStyle,
@@ -84,22 +85,21 @@ class HistoryStore {
         });
         if (resp.ok) {
           const data = await resp.json();
-          item.id = data.id;
+          item.id = data.id; // Override with server id
         }
       } catch { /* fallback to guest storage */ }
     }
 
+    this.items.unshift(item);
     if (!userStore.isLoggedIn) {
-      this.items.unshift(item);
       if (this.items.length > MAX_GUEST) this.items = this.items.slice(0, MAX_GUEST);
       this.saveGuest();
-    } else {
-      this.items.unshift(item);
     }
   }
 
-  async remove(id: number) {
-    if (userStore.isLoggedIn && id) {
+  async remove(id: number | undefined) {
+    if (!id) return;
+    if (userStore.isLoggedIn) {
       try {
         await fetch(`/api/history/${id}`, { method: 'DELETE', headers: userStore.authHeaders });
       } catch { /* */ }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { Icon } from '@iconify/react';
 import AppLayout from '../components/layout/AppLayout';
@@ -13,12 +13,11 @@ import UsageGuide from '../components/results/UsageGuide';
 import DownloadButton from '../components/results/DownloadButton';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorAlert from '../components/common/ErrorAlert';
-import { useGeneration } from '../hooks/useGeneration';
 import { usePreview } from '../hooks/usePreview';
-import { fetchStyles } from '../services/api-client';
-import { aiStore, historyStore } from '../stores';
+import { fetchStyles, generateBeat } from '../services/api-client';
+import { aiStore, historyStore, generationStore } from '../stores';
 import { takePreviewPlan } from '../services/preview-bridge';
-import type { StyleCategory, SubStyle, StyleCategoryGroup } from '../types/composition';
+import type { StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
 import logoUrl from '../assets/images/logo.png';
 
 const Generator = observer(function Generator() {
@@ -29,28 +28,32 @@ const Generator = observer(function Generator() {
   const [bpm, setBpm] = useState(80);
   const [bars, setBars] = useState(8);
 
-  const gen = useGeneration();
+  const gen = generationStore;
   const preview = usePreview();
+  const processedResultRef = useRef<unknown>(null);
 
   useEffect(() => {
     fetchStyles().then(d => setCategories(d.categories)).catch(() => {});
   }, []);
 
+  // Load result into preview + save history ONCE per result
   useEffect(() => {
-    if (gen.result?.compositionPlan) {
+    if (gen.result?.compositionPlan && gen.result !== processedResultRef.current) {
+      processedResultRef.current = gen.result;
       preview.load(gen.result.compositionPlan);
       historyStore.add(gen.result.compositionPlan).catch(() => {});
     }
-  }, [gen.result, preview]);
+  }, [gen.result]);
 
   // Load preview from history if navigated from history page
   useEffect(() => {
     const plan = takePreviewPlan();
     if (plan) {
+      processedResultRef.current = null;
       preview.load(plan);
       document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [preview]);
+  }, []);
 
   const handleSubStyleSelect = (subStyleId: SubStyle) => {
     setSelectedSubStyle(subStyleId);
@@ -64,14 +67,22 @@ const Generator = observer(function Generator() {
     }
   };
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!selectedSubStyle || !aiStore.apiKey) return;
-    gen.generate({
+    const params: GenerationRequest = {
       style: activeCategory, subStyle: selectedSubStyle, key: selectedKey, bpm, bars,
       provider: aiStore.provider, apiKey: aiStore.apiKey,
       model: aiStore.model || undefined,
       customEndpoint: aiStore.provider === 'compatible' ? aiStore.endpoint : undefined,
-    });
+    };
+    gen.setLoading();
+    processedResultRef.current = null;
+    try {
+      const resp = await generateBeat(params);
+      gen.setSuccess(resp);
+    } catch (err) {
+      gen.setError(err instanceof Error ? err.message : 'Unknown error');
+    }
   };
 
   const selectedPreset = (() => {

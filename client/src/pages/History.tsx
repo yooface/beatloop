@@ -37,7 +37,7 @@ const HistoryPage = observer(function HistoryPage() {
   };
 
   const handleDelete = async (item: HistoryItem) => {
-    if (item.id) await historyStore.remove(item.id);
+    await historyStore.remove(item.id);
   };
 
   return (
@@ -87,7 +87,7 @@ const HistoryPage = observer(function HistoryPage() {
             render: (_, r) => (
               <span className="history-table__tracks">
                 {(r.compositionPlan?.tracks || []).map((t: any) => (
-                  <Tag key={t.type} color={t.midiChannel === 9 ? 'orange' : 'blue'} style={{ margin: '1px 2px' }}>{t.type}</Tag>
+                  <Tag key={t.name} color={t.midiChannel === 9 ? 'orange' : 'blue'} style={{ margin: '1px 2px' }}>{t.type}</Tag>
                 ))}
               </span>
             ),
