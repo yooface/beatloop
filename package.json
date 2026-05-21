@@ -9,7 +9,8 @@
     "admin"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\" \"npm run dev -w admin\"",
+    "dev": "concurrently --names server,client,admin -c green,cyan,yellow \"npm run dev -w server\" \"npm run wait-server && npm run dev -w client\" \"npm run wait-server && npm run dev -w admin\"",
+    "wait-server": "node -e \"const wait=()=>{require('http').get('http://localhost:3001/api/health',(r)=>{r.statusCode===200?process.exit(0):setTimeout(wait,500)}).on('error',()=>setTimeout(wait,500))};wait()\"",
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "dev:admin": "npm run dev -w admin",

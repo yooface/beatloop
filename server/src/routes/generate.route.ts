@@ -174,6 +174,24 @@ router.get('/:id', (req, res) => {
   });
 });
 
+// POST /api/generate/download-from-json — regenerate MIDI from stored composition JSON
+router.post('/download-from-json', async (req, res) => {
+  try {
+    const plan = req.body.compositionPlan;
+    if (!plan?.tracks) { res.status(400).json({ error: 'Invalid composition plan' }); return; }
+
+    const compileResult = await compileCompositionToMidi(plan);
+    const fileName = generateFileName(plan);
+
+    res.setHeader('Content-Type', 'audio/midi');
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileName)}"`);
+    res.send(compileResult.midiBuffer);
+  } catch (err) {
+    console.error('[Generate] download-from-json error:', err);
+    res.status(500).json({ error: 'MIDI 生成失败' });
+  }
+});
+
 // GET /api/generate/:id/download — download MIDI file
 router.get('/:id/download', (req, res) => {
   const cached = cacheService.get(req.params.id);

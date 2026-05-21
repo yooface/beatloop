@@ -18,6 +18,12 @@
     color: var(--text-tertiary);
     flex-direction: column;
     gap: 16px;
+    user-select: none;
+  }
+
+  &__logo {
+    width: 60px;
+    height: 60px;
   }
 
   &__idle-title {

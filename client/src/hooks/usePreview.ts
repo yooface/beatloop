@@ -7,6 +7,7 @@ type KitMap = Record<string, { filePath: string; keyRootMidi: number }>;
 export function usePreview() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
+  const [loadedPlan, setLoadedPlan] = useState<CompositionPlan | null>(null);
   const engineRef = useRef<SamplePreviewEngine | null>(null);
   const kitRef = useRef<KitMap>({});
   const compositionRef = useRef<CompositionPlan | null>(null);
@@ -38,6 +39,7 @@ export function usePreview() {
 
   const load = useCallback((plan: CompositionPlan) => {
     compositionRef.current = plan;
+    setLoadedPlan(plan);
     bpmRef.current = plan.meta.bpm;
     soloRef.current = new Set();
     muteRef.current = new Set();
@@ -132,7 +134,7 @@ export function usePreview() {
   }, []);
 
   return {
-    isPlaying, currentBeat, load, play, pause, stop,
+    isPlaying, currentBeat, loadedPlan, load, play, pause, stop,
     toggleSolo, toggleMute, setVolume, setLoop,
     soloTracks: soloRef.current, muteTracks: muteRef.current,
   };

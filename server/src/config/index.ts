@@ -1,4 +1,8 @@
-// Server configuration (env-based with defaults)
+// Server configuration — env vars loaded by dotenv in index.ts
+
+function env(key: string, fallback: string): string {
+  return process.env[key] || fallback;
+}
 
 export const config = {
   port: parseInt(process.env.PORT || '3001', 10),
@@ -15,4 +19,15 @@ export const config = {
   },
 
   adminKey: process.env.ADMIN_KEY || '111111',
+
+  jwtSecret: process.env.JWT_SECRET || 'beat-inspiration-jwt-secret-change-me',
+
+  email: {
+    host: process.env.SMTP_HOST || 'smtp.qq.com',
+    port: parseInt(process.env.SMTP_PORT || '465', 10),
+    secure: process.env.SMTP_SECURE !== 'false',
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || '',
+  },
 };

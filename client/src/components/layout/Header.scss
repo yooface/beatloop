@@ -1,5 +1,6 @@
 .header {
-  padding: 12px 24px;
+  padding: 0px 24px;
+  height: 60px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-secondary);
   display: flex;
@@ -7,22 +8,54 @@
   gap: 12px;
   user-select: none;
 
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
   &__logo {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     flex-shrink: 0;
   }
 
   &__title {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
   }
 
-  &__subtitle {
+  &__link {
+    padding: 6px 14px;
+    border-radius: 6px;
     font-size: 13px;
-    color: #ffffffa6;
-    margin-left: 8px;
-    margin-top: 4px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+
+    &:hover { color: #fff; }
+
+    &--active {
+      color: #1DB954;
+    }
+  }
+
+  &__user {
+    display: flex;
+    align-items: center;
+    padding: 4px 12px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+
+    &:hover { border-color: #888; }
   }
 }

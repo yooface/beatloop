@@ -1,0 +1,99 @@
+.settings-page {
+  padding: 40px 48px;
+
+  &__heading {
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 6px;
+    letter-spacing: -0.3px;
+  }
+
+  &__sub {
+    font-size: 14px;
+    color: #888;
+    margin: 0 0 32px;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 50vh;
+    text-align: center;
+  }
+}
+
+.settings-card {
+  max-width: 560px;
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  margin-bottom: 24px;
+
+  &__profile {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  &__info {
+    flex: 1;
+  }
+
+  &__nickname {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  &__email {
+    font-size: 14px;
+    color: #888;
+  }
+}
+
+.settings-actions {
+  display: flex;
+  gap: 16px;
+  max-width: 560px;
+
+  &__item {
+    flex: 1;
+    display: flex !important;
+    align-items: center;
+    gap: 16px;
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: 20px !important;
+    cursor: pointer;
+    transition: all 0.15s;
+
+    &:hover {
+      border-color: rgba(29, 185, 84, 0.3) !important;
+      background: rgba(29, 185, 84, 0.04) !important;
+    }
+
+    &--danger:hover {
+      border-color: rgba(231, 76, 60, 0.3) !important;
+      background: rgba(231, 76, 60, 0.04) !important;
+    }
+
+    .ant-card-body { padding: 0 !important; width: 100%; display: flex; align-items: center; gap: 16px; }
+  }
+
+  &__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+
+  &__desc {
+    font-size: 12px;
+    color: #888;
+  }
+}

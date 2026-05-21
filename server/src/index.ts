@@ -1,13 +1,16 @@
 // Beat Loop — Express Server Entry Point
+// Env loaded via preload.ts (--import flag in dev/start scripts)
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
-import path from 'path';
 import { config } from './config';
 import { errorHandler } from './middleware/error-handler';
 import { initDb } from './db';
 import { getPool } from './db/connection';
 import stylesRouter from './routes/styles.route';
 import generateRouter from './routes/generate.route';
+import authRouter from './routes/auth.route';
+import historyRouter from './routes/history.route';
 import adminRouter from './routes/admin';
 
 const app = express();
@@ -60,6 +63,8 @@ app.get('/api/one-shots/defaults', async (_req, res) => {
 
 app.use('/api/styles', stylesRouter);
 app.use('/api/generate', generateRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/history', historyRouter);
 app.use('/api/admin', adminRouter);
 
 // Global error handler (must be last)
@@ -68,6 +73,38 @@ app.use(errorHandler);
 // Start
 async function start() {
   await initDb();
+  const pool = getPool();
+
+  // Ensure users + generation_history tables exist
+  await pool.query(`CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    nickname VARCHAR(64) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS generation_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    style VARCHAR(32) NOT NULL,
+    sub_style VARCHAR(32) NOT NULL,
+    \`key\` VARCHAR(16) NOT NULL,
+    bpm INT NOT NULL,
+    bars INT NOT NULL,
+    composition_json JSON NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS verification_codes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    code VARCHAR(6) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    INDEX idx_email (email),
+    INDEX idx_expires (expires_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 
   app.listen(config.port, () => {
     console.log(`Beat Loop server running on http://localhost:${config.port}`);

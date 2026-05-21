@@ -1,1 +1,3 @@
 export { aiStore } from './ai.store';
+export { userStore } from './user.store';
+export { historyStore } from './history.store';
