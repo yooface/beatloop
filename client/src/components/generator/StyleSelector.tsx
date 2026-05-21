@@ -12,8 +12,6 @@ interface Props {
 export default function StyleSelector({ categories, activeCategory, onCategoryChange, selectedSubStyle, onSubStyleSelect }: Props) {
   return (
     <div className="style-selector">
-      <div className="style-selector__title">风格选择</div>
-
       <div className="style-selector__tabs">
         <button
           className={`style-selector__tab ${activeCategory === 'boom-bap' ? 'style-selector__tab--active' : ''}`}
