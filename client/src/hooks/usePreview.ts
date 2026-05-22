@@ -10,6 +10,7 @@ export function usePreview() {
   const [loadedPlan, setLoadedPlan] = useState<CompositionPlan | null>(null);
   const [soloTracks, setSoloTracks] = useState<Set<string>>(new Set());
   const [muteTracks, setMuteTracks] = useState<Set<string>>(new Set());
+  const [loop, setLoopState] = useState(false);
   const engineRef = useRef<SamplePreviewEngine | null>(null);
   const kitRef = useRef<KitMap>({});
   const compositionRef = useRef<CompositionPlan | null>(null);
@@ -139,13 +140,14 @@ export function usePreview() {
     // Volume control via master gain — could be added to engine
   }, []);
 
-  const setLoop = useCallback((loop: boolean) => {
-    loopRef.current = loop;
+  const setLoop = useCallback((v: boolean) => {
+    loopRef.current = v;
+    setLoopState(v);
   }, []);
 
   return {
     isPlaying, currentBeat, loadedPlan, load, play, pause, stop,
-    toggleSolo, toggleMute, setVolume, setLoop,
+    toggleSolo, toggleMute, setVolume, setLoop, loop,
     soloTracks, muteTracks,
   };
 }

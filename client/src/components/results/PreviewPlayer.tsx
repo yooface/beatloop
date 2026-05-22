@@ -6,9 +6,11 @@ interface Props {
   currentBeat: number;
   totalBeats: number;
   bpm: number;
+  loop: boolean;
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
+  onLoopToggle: () => void;
 }
 
 function formatTime(beat: number, bpm: number): string {
@@ -19,7 +21,7 @@ function formatTime(beat: number, bpm: number): string {
   return `${min}:${sec.toString().padStart(2, '0')}`;
 }
 
-export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm, onPlay, onPause, onStop }: Props) {
+export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm, loop, onPlay, onPause, onStop, onLoopToggle }: Props) {
   const progress = Math.min((currentBeat / totalBeats) * 100, 100);
   const currentBar = Math.floor(currentBeat / 4) + 1;
   const beatInBar = Math.floor(currentBeat % 4) + 1;
@@ -27,6 +29,13 @@ export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm,
   return (
     <div className="preview-player">
       <div className="preview-player__controls">
+        <button
+          className={`preview-player__btn ${loop ? 'preview-player__btn--active' : ''}`}
+          onClick={onLoopToggle}
+          title={loop ? '关闭循环' : '循环播放'}
+        >
+          <Icon icon="mdi:repeat" width={18} height={18} />
+        </button>
         <button className="preview-player__btn" onClick={onStop} title="停止">
           <Icon icon="mdi:stop" width={18} height={18} />
         </button>

@@ -24,6 +24,12 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+
+    &--active {
+      background: var(--accent-primary);
+      color: #000;
+      border-color: var(--accent-primary);
+    }
   }
 
   &__progress-wrap {

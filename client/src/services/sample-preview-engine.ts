@@ -4,6 +4,7 @@ export class SamplePreviewEngine {
   private ctx: AudioContext | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private activeSources: AudioBufferSourceNode[] = [];
+  private masterGain: GainNode | null = null;
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private posTimerId: ReturnType<typeof setInterval> | null = null;
   private playing = false;
@@ -54,6 +55,10 @@ export class SamplePreviewEngine {
 
   stop(notify = true) {
     this.playing = false;
+    // Disconnect master gain to instantly silence everything (including future-scheduled sources)
+    if (this.masterGain) {
+      try { this.masterGain.disconnect(); } catch { /* */ }
+    }
     this.killSources();
     this.clearTimers();
     if (notify && this.onTick) this.onTick(-1);
@@ -73,6 +78,12 @@ export class SamplePreviewEngine {
     this.bpm = bpm;
     const ctx = this.getCtx();
     if (ctx.state === 'suspended') ctx.resume();
+
+    // Recreate master gain for this playback session
+    if (this.masterGain) { try { this.masterGain.disconnect(); } catch { /* */ } }
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = 0.7;
+    this.masterGain.connect(ctx.destination);
 
     const secPerBeat = 60 / bpm;
     const startTime = ctx.currentTime + 0.05;
@@ -114,7 +125,7 @@ export class SamplePreviewEngine {
         gain.gain.exponentialRampToValueAtTime(0.001, noteEnd + 0.02);
 
         src.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.masterGain!);
         src.start(noteStart, (effectiveBeat - note.beat) * secPerBeat);
         src.stop(noteEnd + 0.05);
 
@@ -126,24 +137,31 @@ export class SamplePreviewEngine {
       }
     }
 
-    // Position tracking
-    const startMs = performance.now();
+    // Position tracking — use AudioContext clock to stay in sync with audio scheduling
+    const audioStartTime = startTime;
     const totalBeats = this.totalBeats;
     const onTick = this.onTick;
     const loopPlay = () => { this.play(tracks, kit, bpm, 0); };
+    const totalDuration = (totalBeats - startBeat) * (60 / bpm);
+
+    // Schedule playback stop at precise audio time
+    this.timerId = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.loop) {
+        this.killSources();
+        this.clearTimers();
+        loopPlay();
+      } else {
+        this.stop(true);
+      }
+    }, totalDuration * 1000 + 100); // +100ms safety margin
 
     this.posTimerId = setInterval(() => {
       if (!this.playing) { this.clearTimers(); return; }
-      const elapsed = (performance.now() - startMs) / 1000;
+      const elapsed = ctx.currentTime - audioStartTime;
       const beat = startBeat + elapsed * (bpm / 60);
       if (beat >= totalBeats) {
-        if (this.loop) {
-          this.killSources();
-          this.clearTimers();
-          loopPlay();
-        } else {
-          this.stop(true);
-        }
+        this.clearTimers();
         return;
       }
       if (onTick) onTick(beat);
