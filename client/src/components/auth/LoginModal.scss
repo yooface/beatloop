@@ -1,5 +1,5 @@
 .login-modal {
-  padding: 0;
+  padding: 4px 0 0;
   text-align: center;
 
   &__close {
@@ -9,35 +9,127 @@
     cursor: pointer;
     color: #555;
     font-size: 16px;
-    &:hover { color: #fff; }
+    line-height: 1;
+    &:hover { color: #aaa; }
   }
 
-  &__logo {
-    margin-bottom: 12px;
+  &__brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+
     img {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
     }
   }
 
-  &__title {
-    font-size: 17px;
+  &__brand-name {
+    font-size: 18px;
     font-weight: 600;
     color: #fff;
-    margin-bottom: 24px;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 30px 0 20px 0;
+  }
+
+  &__title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  &__register-hint {
+    font-size: 13px;
+    color: #999;
+
+    .ant-btn-link {
+      font-size: 13px;
+      color: #1DB954 !important;
+      padding: 0;
+      &:hover { color: #1ed760 !important; }
+    }
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .ant-input-lg,
+    .ant-input-affix-wrapper-lg {
+      background: #2a2a2a;
+      border-color: #3a3a3a;
+      color: #fff;
+      &:focus, &:hover { border-color: #1DB954; }
+      .ant-input {
+        background: transparent;
+        color: #fff;
+        &::placeholder { color: #666; }
+      }
+      .ant-input-password-icon {
+        color: #666;
+        &:hover { color: #999; }
+      }
+    }
+  }
+
+  &__code-row {
+    display: flex;
+    gap: 8px;
+
+    > .ant-input-affix-wrapper-lg,
+    > .ant-input-lg {
+      flex: 1;
+      background: #2a2a2a;
+      border-color: #3a3a3a;
+      color: #fff;
+      &:focus, &:hover { border-color: #1DB954; }
+      input {
+        background: transparent;
+        color: #fff;
+        &::placeholder { color: #666; }
+      }
+    }
+  }
+
+  &__options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__options-text {
+    color: #999;
+    font-size: 13px;
+  }
+
+  &__mode-switch {
+    font-size: 13px;
+    color: #999 !important;
+    padding: 0;
+    &:hover { color: #1DB954 !important; }
+  }
+
+  &__footer {
+    margin-top: 16px;
+    .ant-btn-link {
+      font-size: 13px;
+      color: #999 !important;
+      &:hover { color: #1DB954 !important; }
+    }
   }
 
   &__hint {
-    color: #666;
+    margin-top: 12px;
+    color: #faad14;
     font-size: 12px;
-    line-height: 1.6;
-  }
-
-  &__section-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: #1DB954;
-    margin-bottom: 4px;
   }
 }

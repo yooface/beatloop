@@ -8,6 +8,8 @@ import './App.scss';
 const Generator = lazy(() => import('./pages/Generator'));
 const HistoryPage = lazy(() => import('./pages/History'));
 const Settings = lazy(() => import('./pages/Settings'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 
 const PageLoader = () => (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '70vh' }}>
@@ -35,6 +37,8 @@ export default function App() {
             <Route path="/" element={<Generator />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

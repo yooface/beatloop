@@ -37,7 +37,7 @@ router.post('/login', async (req, res) => {
 
   // If using verification code
   if (code) {
-    if (!verifyCode(email, code)) { res.status(400).json({ error: '验证码错误或已过期' }); return; }
+    if (!await verifyCode(email, code)) { res.status(400).json({ error: '验证码错误或已过期' }); return; }
 
     if (!user) {
       // User doesn't exist — signal to client to register
@@ -67,8 +67,10 @@ router.post('/register', async (req, res) => {
   if (!email || !code || !nickname || !password) {
     res.status(400).json({ error: '请填写完整信息' }); return;
   }
-  if (password.length < 6) { res.status(400).json({ error: '密码至少 6 位' }); return; }
-  if (!verifyCode(email, code)) { res.status(400).json({ error: '验证码错误或已过期' }); return; }
+  if (!/^(?=.*[a-zA-Z])(?=.*\d)[^\s]{10,}$/.test(password)) {
+    res.status(400).json({ error: '密码至少10位，需包含字母和数字' }); return;
+  }
+  if (!await verifyCode(email, code)) { res.status(400).json({ error: '验证码错误或已过期' }); return; }
 
   // Check if already registered
   const [existing] = await getPool().query('SELECT id FROM users WHERE email = ?', [email]) as any;
@@ -83,6 +85,35 @@ router.post('/register', async (req, res) => {
   const userId = result.insertId;
   const token = jwt.sign({ userId, email }, config.jwtSecret, { expiresIn: '30d' });
   res.status(201).json({ ok: true, token, user: { id: userId, email, nickname } });
+});
+
+// POST /api/auth/reset-password — reset password with email + code + newPassword
+router.post('/reset-password', async (req, res) => {
+  const { email, code, newPassword } = req.body;
+  if (!email || !code || !newPassword) {
+    res.status(400).json({ error: '请填写完整信息' }); return;
+  }
+  if (!/^(?=.*[a-zA-Z])(?=.*\d)[^\s]{10,}$/.test(newPassword)) {
+    res.status(400).json({ error: '密码至少10位，需包含字母和数字' }); return;
+  }
+
+  if (!await verifyCode(email, code)) {
+    res.status(400).json({ error: '验证码错误或已过期' }); return;
+  }
+
+  const [rows] = await getPool().query(
+    'SELECT id FROM users WHERE email = ?',
+    [email],
+  ) as any;
+
+  if (!rows[0]) {
+    res.status(404).json({ error: '该邮箱未注册' }); return;
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await getPool().query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, rows[0].id]);
+
+  res.json({ ok: true, message: '密码重置成功' });
 });
 
 export default router;
