@@ -3,13 +3,80 @@
   background: #1a1a1a;
   border-radius: 0 0 6px 6px;
   overflow: hidden;
+  position: relative;
+
+  &--fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    border-radius: 0;
+    border: none;
+  }
+
+  &__fs-btn {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 5;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid #444;
+    border-radius: 4px;
+    color: #999;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ddd;
+      border-color: #666;
+    }
+  }
+
+  &__content {
+    width: 100%;
+  }
+
+  &__full-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    padding: 0 16px;
+    background: #252525;
+    border-bottom: 1px solid #444;
+    color: #ccc;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  &__full-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid #555;
+    border-radius: 4px;
+    color: #ccc;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+  }
 
   &__scroll {
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0;
+    overflow: auto;
 
     &::-webkit-scrollbar {
+      width: 8px;
       height: 8px;
     }
     &::-webkit-scrollbar-track {
@@ -20,10 +87,45 @@
       border-radius: 4px;
       &:hover { background: #555; }
     }
+    &::-webkit-scrollbar-corner {
+      background: #1a1a1a;
+    }
+  }
+
+  &__inner {
+    display: flex;
+  }
+
+  &__piano-fixed {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex-shrink: 0;
+    background: #1a1a1a;
+    border-right: 1px solid #444;
+  }
+
+  &__grid-area {
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
+  &__bar-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 28px;
+    line-height: 28px;
+    background: #252525;
+    border-bottom: 1px solid #444;
+    color: #888;
+    font-size: 10px;
+    font-family: monospace;
+    white-space: nowrap;
   }
 
   &__empty {
-    padding: 24px;
+    padding: 32px;
     text-align: center;
     color: #666;
     font-size: 13px;

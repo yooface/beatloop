@@ -1,4 +1,6 @@
-import { useRef, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Stage, Layer, Rect, Text, Line } from 'react-konva';
+import { Icon } from '@iconify/react';
 import type { CompositionTrack } from '../../types/composition';
 import './PianoRoll.scss';
 
@@ -6,18 +8,19 @@ interface Props {
   tracks: CompositionTrack[];
   bars: number;
   bpm: number;
+  filterTrack?: string;
 }
 
-const PIANO_WIDTH = 64;
-const HEADER_HEIGHT = 22;
-const ROW_HEIGHT = 16;
-const PX_PER_BEAT = 32;
-const NOTE_MIN_HEIGHT = 4;
+const KEY_WIDTH = 80;
+const HEADER_H = 28;
+const ROW_H = 22;
+const PX_PER_BEAT = 38;
+const NOTE_MIN_H = 6;
 
-const WHITE_KEY_NOTES = [0, 2, 4, 5, 7, 9, 11];
+const WHITE_KEYS = new Set([0, 2, 4, 5, 7, 9, 11]);
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-const TRACK_COLORS: Record<string, string> = {
+export const TRACK_COLORS: Record<string, string> = {
   chords: '#1677ff', melody: '#1DB954', counterMelody: '#52c41a',
   bass: '#722ed1', pad: '#13c2c2', fx: '#f759ab',
   kick: '#fa8c16', snare: '#fa541c', clap: '#faad14',
@@ -25,146 +28,233 @@ const TRACK_COLORS: Record<string, string> = {
   riser: '#2f54eb', oneShot: '#a0d911',
 };
 
-function getColor(type: string): string {
+export function getTrackColor(type: string): string {
   return TRACK_COLORS[type] || '#999';
 }
 
 function midiToNoteName(n: number): string {
   const octave = Math.floor(n / 12) - 1;
-  const name = NOTE_NAMES[n % 12];
-  return `${name}${octave}`;
+  return `${NOTE_NAMES[n % 12]}${octave}`;
 }
 
-export default function PianoRoll({ tracks, bars }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }: Props & { fullscreen?: boolean; onCloseFull?: () => void }) {
+  const { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats } = useMemo(() => {
+    const displayTracks = filterTrack
+      ? tracks.filter(t => t.name === filterTrack)
+      : tracks;
 
-  const allNotes = tracks.flatMap(t => t.notes.map(n => ({ ...n, type: t.type, trackName: t.name })));
-  if (allNotes.length === 0) return <div className="piano-roll__empty">该轨道暂无音符数据</div>;
+    const allNotes = displayTracks.flatMap(t =>
+      t.notes.map(n => ({ ...n, type: t.type, trackName: t.name })),
+    );
 
-  const minNote = Math.max(0, Math.min(...allNotes.map(n => n.midiNote)) - 6);
-  const maxNote = Math.min(127, Math.max(...allNotes.map(n => n.midiNote)) + 6);
-  const noteSpan = maxNote - minNote + 1;
-  const beatsPerBar = 4; // assumption, could use timeSignature
-  const totalBeats = bars * beatsPerBar;
+    if (allNotes.length === 0) {
+      return { displayTracks, allNotes, minNote: 60, maxNote: 72, noteSpan: 13, totalBeats: bars * 4 };
+    }
 
-  const canvasWidth = PIANO_WIDTH + totalBeats * PX_PER_BEAT;
-  const canvasHeight = HEADER_HEIGHT + noteSpan * ROW_HEIGHT;
+    const minNote = Math.max(0, Math.min(...allNotes.map(n => n.midiNote)) - 5);
+    const maxNote = Math.min(127, Math.max(...allNotes.map(n => n.midiNote)) + 5);
+    const noteSpan = maxNote - minNote + 1;
+    const totalBeats = bars * 4;
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = canvasWidth * dpr;
-    canvas.height = canvasHeight * dpr;
-    canvas.style.width = `${canvasWidth}px`;
-    canvas.style.height = `${canvasHeight}px`;
+    return { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats };
+  }, [tracks, bars, filterTrack]);
 
-    const ctx = canvas.getContext('2d')!;
-    ctx.scale(dpr, dpr);
+  if (allNotes.length === 0) {
+    return <div className="piano-roll__empty">{filterTrack ? '该轨道暂无音符数据' : '暂无音符数据'}</div>;
+  }
 
-    // Background
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  // Fullscreen: scale dimensions to fill viewport, with sane limits
+  const fsRowH = fullscreen ? Math.min(32, Math.max(22, Math.floor((window.innerHeight - 140) / noteSpan))) : ROW_H;
+  const fsPxBeat = fullscreen ? Math.max(38, Math.floor((window.innerWidth - KEY_WIDTH - 24) / totalBeats)) : PX_PER_BEAT;
+  const rowH = fullscreen ? fsRowH : ROW_H;
+  const pxBeat = fullscreen ? fsPxBeat : PX_PER_BEAT;
 
-    // Header background
-    ctx.fillStyle = '#252525';
-    ctx.fillRect(PIANO_WIDTH, 0, canvasWidth - PIANO_WIDTH, HEADER_HEIGHT);
+  const gridWidth = totalBeats * pxBeat;
+  const pianoHeight = noteSpan * rowH;
+  const scrollMaxH = fullscreen ? 'calc(100vh - 48px)' : '320px';
 
-    // Piano key area background
-    ctx.fillStyle = '#1e1e1e';
-    ctx.fillRect(0, HEADER_HEIGHT, PIANO_WIDTH, canvasHeight - HEADER_HEIGHT);
-
-    // Draw key rows
+  // Piano keys data
+  const pianoKeys = useMemo(() => {
+    const keys: Array<{ y: number; midiNote: number; isWhite: boolean }> = [];
     for (let i = 0; i < noteSpan; i++) {
       const midiNote = maxNote - i;
-      const y = HEADER_HEIGHT + i * ROW_HEIGHT;
-      const isWhite = WHITE_KEY_NOTES.includes(midiNote % 12);
-
-      ctx.fillStyle = isWhite ? '#2a2a2a' : '#1e1e1e';
-      ctx.fillRect(0, y, PIANO_WIDTH, ROW_HEIGHT);
-
-      // Key separator line
-      ctx.strokeStyle = '#333';
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(PIANO_WIDTH, y);
-      ctx.stroke();
-
-      // Note name label (only on C)
-      if (midiNote % 12 === 0) {
-        ctx.fillStyle = '#999';
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText(midiToNoteName(midiNote), PIANO_WIDTH - 6, y + ROW_HEIGHT - 4);
-      }
+      const y = i * rowH;
+      const isWhite = WHITE_KEYS.has(midiNote % 12);
+      keys.push({ y, midiNote, isWhite });
     }
+    return keys;
+  }, [maxNote, noteSpan, rowH]);
 
-    // Vertical separator
-    ctx.strokeStyle = '#444';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(PIANO_WIDTH, 0);
-    ctx.lineTo(PIANO_WIDTH, canvasHeight);
-    ctx.stroke();
-
-    // Grid lines (beats)
+  // Grid lines
+  const gridLines = useMemo(() => {
+    const lines: Array<{ x: number; isBar: boolean }> = [];
     for (let beat = 0; beat <= totalBeats; beat++) {
-      const x = PIANO_WIDTH + beat * PX_PER_BEAT;
-      const isBar = beat % beatsPerBar === 0;
-      ctx.strokeStyle = isBar ? '#444' : '#2a2a2a';
-      ctx.lineWidth = isBar ? 1 : 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x, HEADER_HEIGHT);
-      ctx.lineTo(x, canvasHeight);
-      ctx.stroke();
-
-      // Bar numbers
-      if (isBar) {
-        ctx.fillStyle = '#888';
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${beat / beatsPerBar + 1}`, x, HEADER_HEIGHT - 6);
-      }
+      const x = beat * pxBeat;
+      const isBar = beat % 4 === 0;
+      lines.push({ x, isBar });
     }
+    return lines;
+  }, [totalBeats, pxBeat]);
 
-    // Draw notes (grouped by track, then sorted for depth)
-    tracks.forEach(track => {
-      const color = getColor(track.type);
-      ctx.fillStyle = color;
+  // Note rects
+  const noteRects = useMemo(() => {
+    const pad = Math.max(2, Math.floor(rowH * 0.1));
+    const noteH = Math.max(rowH - pad * 2, NOTE_MIN_H);
+    return displayTracks.flatMap(track =>
+      track.notes.map((note, i) => {
+        const x = note.beat * pxBeat;
+        const w = Math.max(note.duration * pxBeat, 3);
+        const y = (maxNote - note.midiNote) * rowH + pad;
+        const h = noteH;
+        const color = getTrackColor(track.type);
+        return { x, y, w, h, color, vel: note.velocity, key: `${track.name}-${i}` };
+      }),
+    );
+  }, [displayTracks, maxNote, rowH, pxBeat]);
 
-      track.notes.forEach(note => {
-        const x = PIANO_WIDTH + note.beat * PX_PER_BEAT;
-        const w = Math.max(note.duration * PX_PER_BEAT, 2);
-        const y = HEADER_HEIGHT + (maxNote - note.midiNote) * ROW_HEIGHT + 2;
-        const h = Math.max(ROW_HEIGHT - 4, NOTE_MIN_HEIGHT);
+  const [vx0, vx1] = [0, 999999];
 
-        // Note body
-        ctx.globalAlpha = 0.85;
-        ctx.fillRect(x + 1, y, w - 2, h);
+  return (
+    <div className={`piano-roll__content ${fullscreen ? 'piano-roll__content--full' : ''}`}>
+      {fullscreen && (
+        <div className="piano-roll__full-header">
+          <span>{filterTrack ? `${filterTrack} — MIDI 钢琴窗` : '总览 — MIDI 钢琴窗'}</span>
+          <button className="piano-roll__full-close" onClick={onCloseFull}>
+            <Icon icon="mdi:fullscreen-exit" /> 退出全屏
+          </button>
+        </div>
+      )}
+      <div
+        className="piano-roll__scroll"
+        style={{ maxHeight: scrollMaxH }}
+      >
+        <div className="piano-roll__inner" style={{ minWidth: '100%' }}>
+          {/* Piano keys (sticky left) */}
+          <div className="piano-roll__piano-fixed">
+            <div style={{ height: HEADER_H, background: '#252525', borderBottom: '1px solid #333' }} />
+            <Stage width={KEY_WIDTH} height={pianoHeight}>
+              <Layer>
+                <Rect x={0} y={0} width={KEY_WIDTH} height={pianoHeight} fill="#1a1a1a" listening={false} />
+                {pianoKeys.map(k => (
+                  <Rect
+                    key={k.midiNote}
+                    x={0} y={k.y}
+                    width={KEY_WIDTH} height={rowH}
+                    fill={k.isWhite ? '#2a2a2a' : '#1e1e1e'}
+                    stroke="#333" strokeWidth={0.5}
+                  />
+                ))}
+                {pianoKeys.map(k => {
+                  const fs = Math.min(12, Math.max(9, rowH * 0.45));
+                  return (
+                  <Text
+                    key={`label-${k.midiNote}`}
+                    x={4} y={k.y + (rowH - fs) / 2}
+                    text={midiToNoteName(k.midiNote)}
+                    fontSize={fs} fontFamily="monospace"
+                    fill={k.isWhite ? '#999' : '#777'}
+                    width={KEY_WIDTH - 8} align="right"
+                    listening={false}
+                  />
+                )})}
+                <Line
+                  points={[KEY_WIDTH - 0.5, 0, KEY_WIDTH - 0.5, pianoHeight]}
+                  stroke="#444" strokeWidth={1} listening={false}
+                />
+              </Layer>
+            </Stage>
+          </div>
 
-        // Velocity indicator (brightness)
-        const alpha = 0.15 + (note.velocity / 127) * 0.3;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(x + 3, y + 1, w - 6, h - 2);
+          {/* Note grid */}
+          <div className="piano-roll__grid-area">
+            <div className="piano-roll__bar-header" style={{ width: gridWidth }}>
+              {Array.from({ length: bars }, (_, i) => (
+                <span key={i} style={{ width: 4 * pxBeat, textAlign: 'center', display: 'inline-block' }}>
+                  {i + 1}
+                </span>
+              ))}
+            </div>
+            <div style={{ position: 'relative' }}>
+              <Stage width={gridWidth} height={pianoHeight}>
+                <Layer>
+                  {pianoKeys.map(k => (
+                    <Rect
+                      key={`row-${k.midiNote}`}
+                      x={0} y={k.y}
+                      width={gridWidth} height={rowH}
+                      fill={k.isWhite ? '#2a2a2a' : '#1e1e1e'}
+                      stroke="#333" strokeWidth={0.3}
+                      listening={false}
+                    />
+                  ))}
+                  {gridLines.map(l => {
+                    if (l.x < vx0 || l.x > vx1) return null;
+                    return l.isBar ? (
+                      <Line
+                        key={`bar-${l.x}`}
+                        points={[l.x, 0, l.x, pianoHeight]}
+                        stroke="#555" strokeWidth={1}
+                        listening={false}
+                      />
+                    ) : (
+                      <Line
+                        key={`beat-${l.x}`}
+                        points={[l.x, 0, l.x, pianoHeight]}
+                        stroke="#2a2a2a" strokeWidth={0.5}
+                        listening={false}
+                      />
+                    );
+                  })}
+                </Layer>
+                <Layer>
+                  {noteRects.map(n => {
+                    const velAlpha = 0.15 + (n.vel / 127) * 0.3;
+                    return (
+                      <React.Fragment key={n.key}>
+                        <Rect
+                          x={n.x + 1} y={n.y}
+                          width={Math.max(n.w - 2, 1)} height={n.h}
+                          fill={n.color} opacity={0.85}
+                        />
+                        <Rect
+                          x={n.x + 3} y={n.y + 1}
+                          width={Math.max(n.w - 6, 1)} height={Math.max(n.h - 2, 1)}
+                          fill="white" opacity={velAlpha}
+                        />
+                      </React.Fragment>
+                    );
+                  })}
+                </Layer>
+              </Stage>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = color;
-      });
-    });
+export default function PianoRoll(props: Props) {
+  const [fullscreen, setFullscreen] = useState(false);
 
-    // Grid border
-    ctx.strokeStyle = '#444';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(PIANO_WIDTH, HEADER_HEIGHT, canvasWidth - PIANO_WIDTH, canvasHeight - HEADER_HEIGHT);
-  }, [tracks, bars, canvasWidth, canvasHeight, maxNote, minNote, noteSpan, totalBeats]);
+  if (fullscreen) {
+    return (
+      <div className="piano-roll piano-roll--fullscreen">
+        <PianoRollContent {...props} fullscreen onCloseFull={() => setFullscreen(false)} />
+      </div>
+    );
+  }
 
   return (
     <div className="piano-roll">
-      <div className="piano-roll__scroll">
-        <canvas ref={canvasRef} />
-      </div>
+      <button
+        className="piano-roll__fs-btn"
+        title="全屏"
+        onClick={() => setFullscreen(true)}
+      >
+        <Icon icon="mdi:fullscreen" />
+      </button>
+      <PianoRollContent {...props} />
     </div>
   );
 }
