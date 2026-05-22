@@ -2,59 +2,96 @@ import { Select, Slider } from 'antd';
 import './ParameterPanel.scss';
 
 interface Props {
-  selectedKey: string;
+  keyRoot: string;
+  mode: string;
+  onKeyChange: (keyRoot: string, mode: string) => void;
   bpm: number;
   bars: number;
-  onKeyChange: (k: string) => void;
   onBpmChange: (b: number) => void;
   onBarsChange: (b: number) => void;
   recommendedKeys?: string[];
   bpmRange?: [number, number];
 }
 
-const ALL_KEYS = [
-  'C major', 'C minor',
-  'C# minor', 'Db major',
-  'D major', 'D minor',
-  'Eb major', 'Eb minor',
-  'E minor', 'E major',
-  'F major', 'F minor',
-  'F# minor', 'Gb major',
-  'G major', 'G minor',
-  'Ab major', 'Ab minor',
-  'A major', 'A minor',
-  'Bb major', 'Bb minor',
-  'B minor', 'B major',
-];
+const KEY_ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const MODES = ['major', 'minor'];
 
-export default function ParameterPanel({ selectedKey, bpm, bars, onKeyChange, onBpmChange, onBarsChange, recommendedKeys, bpmRange }: Props) {
-  const keyOptions = [
-    ...(recommendedKeys?.length
-      ? [{ label: '推荐调式', options: recommendedKeys.map(k => ({ label: `★ ${k}`, value: k })) }]
+// Map old flat-key values to sharp
+const FLAT_TO_SHARP: Record<string, string> = {
+  'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#',
+};
+
+function toSharp(key: string): string {
+  return FLAT_TO_SHARP[key] || key;
+}
+
+// Parse "C# minor" → { keyRoot: "C#", mode: "minor" }
+function parseKey(full: string): { keyRoot: string; mode: string } {
+  const parts = full.split(/\s+/);
+  let root = parts[0];
+  let mode = parts[1] || 'minor';
+  root = toSharp(root);
+  if (!MODES.includes(mode)) mode = 'minor';
+  return { keyRoot: root, mode };
+}
+
+export default function ParameterPanel({ keyRoot, mode, onKeyChange, bpm, bars, onBpmChange, onBarsChange, recommendedKeys, bpmRange }: Props) {
+  const recParsed = (recommendedKeys || []).map(parseKey);
+
+  const rootOptions = [
+    ...(recParsed.length
+      ? [{
+          label: '推荐',
+          options: [...new Set(recParsed.map(r => r.keyRoot))].map(k => ({ label: `★ ${k}`, value: k })),
+        }]
       : []),
-    {
-      label: '全部调式',
-      options: ALL_KEYS
-        .filter(k => !recommendedKeys?.includes(k))
-        .map(k => ({ label: k, value: k })),
-    },
+    ...KEY_ROOTS
+      .filter(k => !recParsed.some(r => r.keyRoot === k))
+      .map(k => ({ label: k, value: k })),
   ];
+
+  const modeOptions = [
+    ...(recParsed.length
+      ? [{
+          label: '推荐',
+          options: [...new Set(recParsed.map(r => r.mode))].map(m => ({ label: `★ ${m === 'minor' ? 'Minor' : 'Major'}`, value: m })),
+        }]
+      : []),
+    ...MODES
+      .filter(m => !recParsed.some(r => r.mode === m))
+      .map(m => ({ label: m === 'minor' ? 'Minor' : 'Major', value: m })),
+  ];
+
+  const recDisplay = recParsed.length
+    ? `推荐: ${[...new Set(recParsed.map(r => `${r.keyRoot} ${r.mode}`))].slice(0, 3).join(', ')}`
+    : '';
 
   return (
     <div className="parameter-panel">
       <div className="parameter-panel__title">参数设置</div>
 
       <div className="parameter-panel__field">
-        <label className="parameter-panel__label">
-          调式 {recommendedKeys?.length ? `(推荐: ${recommendedKeys.slice(0, 3).join(', ')})` : ''}
-        </label>
-        <Select
-          value={selectedKey}
-          onChange={onKeyChange}
-          options={keyOptions}
-          className="parameter-panel__select"
-          popupClassName="parameter-panel__select-dropdown"
-        />
+        <label className="parameter-panel__label">调式 {recDisplay}</label>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Select
+            value={keyRoot}
+            onChange={v => onKeyChange(v, mode)}
+            options={rootOptions}
+            className="parameter-panel__select"
+            popupClassName="parameter-panel__select-dropdown"
+            style={{ flex: 1 }}
+            placeholder="调号"
+          />
+          <Select
+            value={mode}
+            onChange={v => onKeyChange(keyRoot, v)}
+            options={modeOptions}
+            className="parameter-panel__select"
+            popupClassName="parameter-panel__select-dropdown"
+            style={{ flex: 1 }}
+            placeholder="大小调"
+          />
+        </div>
       </div>
 
       <div className="parameter-panel__field">

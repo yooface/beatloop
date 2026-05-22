@@ -39,7 +39,7 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
           className={`track-list__midi-btn ${showOverview ? 'track-list__midi-btn--active' : ''}`}
           title="总览 MIDI"
         >
-          <Icon icon="mdi:piano" /> 总览
+          <Icon icon="mdi:piano" /> MIDI总览
         </button>
       </div>
 

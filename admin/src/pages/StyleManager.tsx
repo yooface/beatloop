@@ -119,7 +119,7 @@ function EditForm({ initial, onSave, onCancel }: {
   const fields: { label: string; key: keyof StyleData; type: 'text' | 'area' | 'num' | 'keys' }[] = [
     { label: '名称', key: 'name', type: 'text' },
     { label: '描述', key: 'description', type: 'area' },
-    { label: '推荐调式 (JSON数组)', key: 'recommended_keys', type: 'text' },
+    { label: '推荐调式', key: 'recommended_keys', type: 'keys' },
     { label: '默认 BPM', key: 'bpm_default', type: 'num' },
     { label: '最小 BPM', key: 'bpm_min', type: 'num' },
     { label: '最大 BPM', key: 'bpm_max', type: 'num' },
@@ -143,8 +143,15 @@ function EditForm({ initial, onSave, onCancel }: {
               <InputNumber value={(data as any)[f.key]} onChange={v => setData(p => ({ ...p, [f.key]: v }))} style={{ width: '100%' }} step={f.key === 'swing' ? 0.05 : 1} />
             ) : f.type === 'keys' ? (
               <Select mode="tags" value={typeof (data as any)[f.key] === 'string' ? JSON.parse((data as any)[f.key] || '[]') : ((data as any)[f.key] || [])}
-                onChange={v => setData(p => ({ ...p, [f.key]: JSON.stringify(v) }))} style={{ width: '100%' }}
-                options={['C major','C minor','C# minor','Db major','D major','D minor','Eb major','Eb minor','E minor','E major','F major','F minor','F# minor','Gb major','G major','G minor','Ab major','Ab minor','A major','A minor','Bb major','Bb minor','B minor','B major'].map(k => ({ label: k, value: k }))} />
+                onChange={v => setData(p => ({ ...p, [f.key]: v }))} style={{ width: '100%' }}
+                options={[
+                  'C major','C minor','C# major','C# minor',
+                  'D major','D minor','D# major','D# minor',
+                  'E major','E minor','F major','F minor',
+                  'F# major','F# minor','G major','G minor',
+                  'G# major','G# minor','A major','A minor',
+                  'A# major','A# minor','B major','B minor',
+                ].map(k => ({ label: k, value: k }))} />
             ) : (
               <Input value={(data as any)[f.key] || ''} onChange={e => setData(p => ({ ...p, [f.key]: e.target.value }))} />
             )}

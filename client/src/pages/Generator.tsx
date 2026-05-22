@@ -14,7 +14,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorAlert from '../components/common/ErrorAlert';
 import { usePreview } from '../hooks/usePreview';
 import { fetchStyles, generateBeat } from '../services/api-client';
-import { aiStore, historyStore, generationStore } from '../stores';
+import { aiStore, historyStore, generationStore, userStore } from '../stores';
 import { takePreviewPlan } from '../services/preview-bridge';
 import type { StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
 import logoUrl from '../assets/images/logo.png';
@@ -23,9 +23,12 @@ const Generator = observer(function Generator() {
   const [categories, setCategories] = useState<StyleCategoryGroup[]>([]);
   const [activeCategory, setActiveCategory] = useState<StyleCategory>('boom-bap');
   const [selectedSubStyle, setSelectedSubStyle] = useState<SubStyle | null>(null);
-  const [selectedKey, setSelectedKey] = useState('D minor');
+  const [selectedKeyRoot, setSelectedKeyRoot] = useState('D');
+  const [selectedMode, setSelectedMode] = useState('major');
   const [bpm, setBpm] = useState(80);
   const [bars, setBars] = useState(8);
+
+  const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
 
   const gen = generationStore;
   const preview = usePreview();
@@ -60,7 +63,11 @@ const Generator = observer(function Generator() {
       const preset = cat.subStyles.find(s => s.id === subStyleId);
       if (preset) {
         setBpm(preset.bpm.default);
-        setSelectedKey(preset.keys[0] || 'D minor');
+        const rawKey = preset.keys[0] || 'D minor';
+        const parts = rawKey.split(/\s+/);
+        const flatToSharp: Record<string, string> = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
+        setSelectedKeyRoot(flatToSharp[parts[0]] || parts[0] || 'D');
+        setSelectedMode(parts[1] === 'major' ? 'major' : 'minor');
         break;
       }
     }
@@ -75,7 +82,7 @@ const Generator = observer(function Generator() {
     gen.setLoading();
     processedResultRef.current = null;
     try {
-      const resp = await generateBeat(params);
+      const resp = await generateBeat(params, userStore.authHeaders);
       gen.setSuccess(resp);
     } catch (err) {
       gen.setError(err instanceof Error ? err.message : 'Unknown error');
@@ -102,8 +109,9 @@ const Generator = observer(function Generator() {
       rightSidebar={
         <div className="sidebar-content">
           <ModelSelector />
-          <ParameterPanel selectedKey={selectedKey} bpm={bpm} bars={bars}
-            onKeyChange={setSelectedKey} onBpmChange={setBpm} onBarsChange={setBars}
+          <ParameterPanel keyRoot={selectedKeyRoot} mode={selectedMode}
+            onKeyChange={(k, m) => { setSelectedKeyRoot(k); setSelectedMode(m); }}
+            bpm={bpm} bars={bars} onBpmChange={setBpm} onBarsChange={setBars}
             recommendedKeys={selectedPreset?.keys} bpmRange={selectedPreset?.bpm.range} />
           <GenerateButton onClick={handleGenerate} loading={gen.state === 'loading'}
             disabled={!selectedSubStyle || !aiStore.selectedModelId} />

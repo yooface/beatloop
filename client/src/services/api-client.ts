@@ -3,10 +3,14 @@ import type { GenerationRequest, GenerationResponse, StyleCategoryGroup } from '
 const BASE = '/api';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const resp = await fetch(`${BASE}${url}`, {
-    headers: { 'Content-Type': 'application/json' },
+  const opts: RequestInit = {
     ...options,
-  });
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options?.headers as Record<string, string> || {}),
+    },
+  };
+  const resp = await fetch(`${BASE}${url}`, opts);
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({ error: resp.statusText }));
     throw new Error(err.error || `Request failed (${resp.status})`);
@@ -18,9 +22,10 @@ export function fetchStyles(): Promise<{ categories: StyleCategoryGroup[] }> {
   return request('/styles');
 }
 
-export function generateBeat(params: GenerationRequest): Promise<GenerationResponse> {
+export function generateBeat(params: GenerationRequest, authHeaders?: Record<string, string>): Promise<GenerationResponse> {
   return request('/generate', {
     method: 'POST',
+    headers: { ...authHeaders },
     body: JSON.stringify(params),
   });
 }
