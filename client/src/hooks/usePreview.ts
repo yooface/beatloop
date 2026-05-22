@@ -8,6 +8,8 @@ export function usePreview() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
   const [loadedPlan, setLoadedPlan] = useState<CompositionPlan | null>(null);
+  const [soloTracks, setSoloTracks] = useState<Set<string>>(new Set());
+  const [muteTracks, setMuteTracks] = useState<Set<string>>(new Set());
   const engineRef = useRef<SamplePreviewEngine | null>(null);
   const kitRef = useRef<KitMap>({});
   const compositionRef = useRef<CompositionPlan | null>(null);
@@ -43,6 +45,8 @@ export function usePreview() {
     bpmRef.current = plan.meta.bpm;
     soloRef.current = new Set();
     muteRef.current = new Set();
+    setSoloTracks(new Set());
+    setMuteTracks(new Set());
     pausedBeatRef.current = 0;
     setIsPlaying(false);
     isPlayingRef.current = false;
@@ -110,19 +114,25 @@ export function usePreview() {
   }, []);
 
   const toggleSolo = useCallback((trackName: string) => {
-    if (soloRef.current.has(trackName)) {
-      soloRef.current.delete(trackName);
+    const next = new Set(soloRef.current);
+    if (next.has(trackName)) {
+      next.delete(trackName);
     } else {
-      soloRef.current.add(trackName);
+      next.add(trackName);
     }
+    soloRef.current = next;
+    setSoloTracks(next);
   }, []);
 
   const toggleMute = useCallback((trackName: string) => {
-    if (muteRef.current.has(trackName)) {
-      muteRef.current.delete(trackName);
+    const next = new Set(muteRef.current);
+    if (next.has(trackName)) {
+      next.delete(trackName);
     } else {
-      muteRef.current.add(trackName);
+      next.add(trackName);
     }
+    muteRef.current = next;
+    setMuteTracks(next);
   }, []);
 
   const setVolume = useCallback((_vol: number) => {
@@ -136,6 +146,6 @@ export function usePreview() {
   return {
     isPlaying, currentBeat, loadedPlan, load, play, pause, stop,
     toggleSolo, toggleMute, setVolume, setLoop,
-    soloTracks: soloRef.current, muteTracks: muteRef.current,
+    soloTracks, muteTracks,
   };
 }
