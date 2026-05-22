@@ -9,6 +9,7 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   nodeEnv: process.env.NODE_ENV || 'development',
   generateTimeoutMs: 120_000, // 2 minutes max for AI generation
+  debugSavePrompts: process.env.DEBUG_SAVE_PROMPTS !== 'false', // 是否保存 debug prompt/MIDI 到磁盘，默认开
 
   db: {
     host: process.env.DB_HOST || 'localhost',

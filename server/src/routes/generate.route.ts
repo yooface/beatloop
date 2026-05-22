@@ -25,30 +25,32 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
     const prompts = await buildPrompts(genRequest);
 
     // 1.5 Debug: save full prompt to disk for optimization iteration
-    try {
-      const promptDir = join(__dirname, '../../../debug/prompts');
-      mkdirSync(promptDir, { recursive: true });
-      const ts = dayjs().format('MM-DD_HH-mm-ss');
-      const fileName = `${genRequest.subStyle}_${genRequest.key.replace(/\s+/g, '-')}_${genRequest.bpm}bpm_${ts}.txt`;
-      const modelInfo = await getModelById(genRequest.modelId);
-      const content = [
-        '='.repeat(60),
-        `Style: ${genRequest.style} > ${genRequest.subStyle}`,
-        `Key: ${genRequest.key}  BPM: ${genRequest.bpm}  Bars: ${genRequest.bars}`,
-        `Model: ${modelInfo?.name || 'unknown'} (${modelInfo?.provider || '?'}/${modelInfo?.model_id || '?'})`,
-        '='.repeat(60),
-        '',
-        '─── SYSTEM PROMPT ───',
-        '',
-        prompts.systemPrompt,
-        '',
-        '─── USER PROMPT ───',
-        '',
-        prompts.userPrompt,
-      ].join('\n');
-      writeFileSync(join(promptDir, fileName), content, 'utf-8');
-      console.log(`[Generate] Prompt saved → debug/prompts/${fileName}`);
-    } catch { /* debug save failure must not block generation */ }
+    if (config.debugSavePrompts) {
+      try {
+        const promptDir = join(__dirname, '../../../debug/prompts');
+        mkdirSync(promptDir, { recursive: true });
+        const ts = dayjs().format('MM-DD_HH-mm-ss');
+        const fileName = `${genRequest.subStyle}_${genRequest.key.replace(/\s+/g, '-')}_${genRequest.bpm}bpm_${ts}.txt`;
+        const modelInfo = await getModelById(genRequest.modelId);
+        const content = [
+          '='.repeat(60),
+          `Style: ${genRequest.style} > ${genRequest.subStyle}`,
+          `Key: ${genRequest.key}  BPM: ${genRequest.bpm}  Bars: ${genRequest.bars}`,
+          `Model: ${modelInfo?.name || 'unknown'} (${modelInfo?.provider || '?'}/${modelInfo?.model_id || '?'})`,
+          '='.repeat(60),
+          '',
+          '─── SYSTEM PROMPT ───',
+          '',
+          prompts.systemPrompt,
+          '',
+          '─── USER PROMPT ───',
+          '',
+          prompts.userPrompt,
+        ].join('\n');
+        writeFileSync(join(promptDir, fileName), content, 'utf-8');
+        console.log(`[Generate] Prompt saved → debug/prompts/${fileName}`);
+      } catch { /* debug save failure must not block generation */ }
+    }
 
     // 2. Create AI provider from DB-stored model config
     const provider = await createProviderFromModel(genRequest.modelId);
@@ -113,14 +115,18 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
     } catch { /* preview will use AI placeholder notes as fallback */ }
 
     // 4.6 Debug: save plan to project root
-    try { writeFileSync(join(__dirname, '../../../last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8'); } catch (_) {}
+    if (config.debugSavePrompts) {
+      try { writeFileSync(join(__dirname, '../../../last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8'); } catch (_) {}
+    }
 
     // 5. Compile to MIDI — drum patterns from DB templates (no randomness)
     const compileResult = await compileCompositionToMidi(compositionPlan);
     const fileName = generateFileName(compositionPlan);
 
     // Debug: save output for troubleshooting
-    try { writeFileSync(join(__dirname, '../../../last_generated.mid'), compileResult.midiBuffer); } catch (_) {}
+    if (config.debugSavePrompts) {
+      try { writeFileSync(join(__dirname, '../../../last_generated.mid'), compileResult.midiBuffer); } catch (_) {}
+    }
 
     // 6. Cache the result
     const id = `gen_${uuidv4().slice(0, 8)}`;
