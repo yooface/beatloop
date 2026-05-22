@@ -38,17 +38,25 @@ export class DrumPatternService {
 
     const steps: DrumStep[] = parseSteps(template.steps);
     const notes: NoteEvent[] = [];
-    // Duration = one 16th note (0.25 beats = 120 ticks @ 480 PPQ)
     const beatDuration = 4 / template.grid_division;
+
+    // Determine pattern length in bars (steps may span multiple bars)
+    const maxPos = steps.reduce((max, s) => Math.max(max, s.pos), 0);
+    const patternBars = Math.max(1, Math.ceil((maxPos + 1) / template.grid_division));
 
     for (let bar = 0; bar < bars; bar++) {
       const barOffset = bar * 4;
+      const patternBar = bar % patternBars;
 
       for (const step of steps) {
-        // Skip silent steps
         if (step.vel <= 0 && !step.ghost) continue;
 
-        const beat = barOffset + (step.pos / 4);
+        // Only include steps belonging to the current pattern bar
+        const stepBar = Math.floor(step.pos / template.grid_division);
+        if (stepBar !== patternBar) continue;
+
+        const posInBar = step.pos % template.grid_division;
+        const beat = barOffset + (posInBar / 4);
 
         let vel = step.vel;
         if (step.ghost) vel = Math.min(vel || 25, 40);
