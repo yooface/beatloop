@@ -59,6 +59,21 @@
     background: rgba(29, 185, 84, 0.03) !important;
   }
 
+  // Fixed right column: remove antd default white background + shadow
+  .ant-table-cell-fix-right,
+  .ant-table-cell-fix-right-first {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .ant-table-thead > tr > th.ant-table-cell-fix-right,
+  .ant-table-thead > tr > th.ant-table-cell-fix-right-first {
+    background: rgba(255, 255, 255, 0.03) !important;
+  }
+  .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right,
+  .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right-first {
+    background: rgba(29, 185, 84, 0.03) !important;
+  }
+
   &__style {
     display: flex;
     align-items: center;
