@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { PartitionOutlined } from '@ant-design/icons';
 import type { CompositionTrack, ChordEntry } from '../../types/composition';
+import PianoRoll from './PianoRoll';
 import './TrackList.scss';
 
 interface Props {
@@ -8,6 +11,8 @@ interface Props {
   onSolo: (name: string) => void;
   onMute: (name: string) => void;
   chordProgression?: ChordEntry[];
+  bars: number;
+  bpm: number;
 }
 
 const TRACK_TYPE_LABELS: Record<string, string> = {
@@ -17,7 +22,9 @@ const TRACK_TYPE_LABELS: Record<string, string> = {
   oneShot: '单发音色',
 };
 
-export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMute, chordProgression }: Props) {
+export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMute, chordProgression, bars, bpm }: Props) {
+  const [pianoRollOpen, setPianoRollOpen] = useState(false);
+
   return (
     <div className="track-list">
       <div className="track-list__title">轨道列表</div>
@@ -52,18 +59,31 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
                   <span className="track-list__note-count">{track.notes.length} 音符</span>
                 </div>
               </div>
-              <button
-                onClick={() => onSolo(track.name)}
-                className={`track-list__action ${isSoloed ? 'track-list__action--solo' : ''}`}
-              >S</button>
-              <button
-                onClick={() => onMute(track.name)}
-                className={`track-list__action ${isMuted ? 'track-list__action--mute' : ''}`}
-              >M</button>
+              <div className="track-list__actions">
+                <button
+                  onClick={() => onSolo(track.name)}
+                  className={`track-list__action ${isSoloed ? 'track-list__action--solo' : ''}`}
+                >S</button>
+                <button
+                  onClick={() => onMute(track.name)}
+                  className={`track-list__action ${isMuted ? 'track-list__action--mute' : ''}`}
+                >M</button>
+                <button
+                  onClick={() => setPianoRollOpen(!pianoRollOpen)}
+                  className={`track-list__action ${pianoRollOpen ? 'track-list__action--active' : ''}`}
+                  title="MIDI 钢琴窗"
+                >
+                  <PartitionOutlined />
+                </button>
+              </div>
             </div>
           );
         })}
       </div>
+
+      {pianoRollOpen && (
+        <PianoRoll tracks={tracks} bars={bars} bpm={bpm} />
+      )}
     </div>
   );
 }

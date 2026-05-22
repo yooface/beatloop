@@ -127,7 +127,8 @@ const Generator = observer(function Generator() {
               bpm={gen.result.compositionPlan.meta.bpm} onPlay={preview.play} onPause={preview.pause} onStop={preview.stop} />
             <TrackList tracks={gen.result.compositionPlan.tracks} soloTracks={preview.soloTracks}
               muteTracks={preview.muteTracks} onSolo={preview.toggleSolo} onMute={preview.toggleMute}
-              chordProgression={gen.result.compositionPlan.chordProgression} />
+              chordProgression={gen.result.compositionPlan.chordProgression}
+              bars={gen.result.compositionPlan.meta.bars} bpm={gen.result.compositionPlan.meta.bpm} />
             <UsageGuide guide={gen.result.compositionPlan.usageGuide} />
             <DownloadButton id={gen.result.id} fileName={gen.result.fileName} meta={gen.result.meta} />
           </div>
@@ -140,7 +141,8 @@ const Generator = observer(function Generator() {
               bpm={preview.loadedPlan.meta.bpm} onPlay={preview.play} onPause={preview.pause} onStop={preview.stop} />
             <TrackList tracks={preview.loadedPlan.tracks} soloTracks={preview.soloTracks}
               muteTracks={preview.muteTracks} onSolo={preview.toggleSolo} onMute={preview.toggleMute}
-              chordProgression={preview.loadedPlan.chordProgression} />
+              chordProgression={preview.loadedPlan.chordProgression}
+              bars={preview.loadedPlan.meta.bars} bpm={preview.loadedPlan.meta.bpm} />
             <UsageGuide guide={preview.loadedPlan.usageGuide} />
           </div>
         )}

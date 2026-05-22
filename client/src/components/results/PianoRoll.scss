@@ -1,0 +1,31 @@
+.piano-roll {
+  border-top: 1px solid #333;
+  background: #1a1a1a;
+  border-radius: 0 0 6px 6px;
+  overflow: hidden;
+
+  &__scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0;
+
+    &::-webkit-scrollbar {
+      height: 8px;
+    }
+    &::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 4px;
+      &:hover { background: #555; }
+    }
+  }
+
+  &__empty {
+    padding: 24px;
+    text-align: center;
+    color: #666;
+    font-size: 13px;
+  }
+}
