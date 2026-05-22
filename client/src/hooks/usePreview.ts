@@ -11,6 +11,7 @@ export function usePreview() {
   const [soloTracks, setSoloTracks] = useState<Set<string>>(new Set());
   const [muteTracks, setMuteTracks] = useState<Set<string>>(new Set());
   const [loop, setLoopState] = useState(false);
+  const [ready, setReady] = useState(false);
   const engineRef = useRef<SamplePreviewEngine | null>(null);
   const kitRef = useRef<KitMap>({});
   const compositionRef = useRef<CompositionPlan | null>(null);
@@ -20,6 +21,11 @@ export function usePreview() {
   const loopRef = useRef(false);
   const pausedBeatRef = useRef(0);
   const isPlayingRef = useRef(false);
+  const kitReadyRef = useRef(false);
+
+  // Visual beat for display (throttled to avoid re-render on every tick)
+  const visualBeatRef = useRef(0);
+  const lastRenderRef = useRef(0);
 
   // Init engine + load default samples once
   useEffect(() => {
@@ -28,19 +34,30 @@ export function usePreview() {
     engine.onStep((beat) => {
       if (beat >= 0) {
         pausedBeatRef.current = beat;
+        visualBeatRef.current = beat;
+        // Throttle React state updates to ~10fps (every 100ms)
+        const now = performance.now();
+        if (now - lastRenderRef.current > 100) {
+          lastRenderRef.current = now;
+          setCurrentBeat(beat);
+        }
       } else {
-        // Playback ended or stopped — reset for next play
         pausedBeatRef.current = 0;
+        visualBeatRef.current = 0;
         setIsPlaying(false);
         isPlayingRef.current = false;
+        setCurrentBeat(0);
       }
-      setCurrentBeat(beat);
     });
-    engine.loadDefaults().then(kit => { kitRef.current = kit; });
+    engine.loadDefaults().then(kit => {
+      kitRef.current = kit;
+      kitReadyRef.current = true;
+      setReady(true);
+    });
     return () => { engine.stop(); };
   }, []);
 
-  const load = useCallback((plan: CompositionPlan) => {
+  const load = useCallback(async (plan: CompositionPlan) => {
     compositionRef.current = plan;
     setLoadedPlan(plan);
     bpmRef.current = plan.meta.bpm;
@@ -54,18 +71,28 @@ export function usePreview() {
     setCurrentBeat(0);
     engineRef.current?.stop();
 
-    // Load style-specific instruments (async, will be ready for preview)
-    fetch(`/api/styles/${plan.meta.subStyle}/instruments`)
-      .then(r => r.json())
-      .then(data => {
-        const instruments = data.instruments || {};
-        const newKit = { ...kitRef.current };
-        for (const [role, info] of Object.entries(instruments) as [string, any][]) {
-          newKit[role] = { filePath: info.filePath, keyRootMidi: info.key_root_midi };
-        }
-        kitRef.current = newKit;
-      })
-      .catch(() => {});
+    // Preload style-specific instruments + decode audio buffers
+    try {
+      const resp = await fetch(`/api/styles/${plan.meta.subStyle}/instruments`);
+      const data = await resp.json();
+      const instruments = data.instruments || {};
+      const newKit = { ...kitRef.current };
+      const filesToLoad = new Set<string>();
+
+      for (const [role, info] of Object.entries(instruments) as [string, any][]) {
+        newKit[role] = { filePath: info.filePath, keyRootMidi: info.key_root_midi };
+        filesToLoad.add(info.filePath as string);
+      }
+      kitRef.current = newKit;
+
+      // Pre-decode audio buffers for newly loaded instruments
+      if (filesToLoad.size > 0 && engineRef.current) {
+        await engineRef.current.loadFiles([...filesToLoad]);
+      }
+    } catch { /* use defaults */ }
+
+    kitReadyRef.current = true;
+    setReady(true);
   }, []);
 
   const play = useCallback(() => {
@@ -73,7 +100,9 @@ export function usePreview() {
     const plan = compositionRef.current;
     if (!engine || !plan) return;
 
-    engine.stop();
+    // Save resume position before stop clears it via onTick
+    const resumeBeat = pausedBeatRef.current;
+    engine.stop(false);
 
     // Filter tracks by solo/mute
     const filteredTracks = plan.tracks.filter(track => {
@@ -90,28 +119,46 @@ export function usePreview() {
     }));
 
     engine.setLoop(loopRef.current);
-    engine.play(tracks, kitRef.current, plan.meta.bpm, pausedBeatRef.current);
+    engine.play(tracks, kitRef.current, plan.meta.bpm, resumeBeat);
 
     setIsPlaying(true);
     isPlayingRef.current = true;
   }, []);
 
   const pause = useCallback(() => {
-    // Save current beat before stopping
-    // currentBeat is updated by onTick, but might be stale — read from ref
-    pausedBeatRef.current = pausedBeatRef.current; // keep from last pause
-    // Actually, let onTick update this
-    engineRef.current?.stop();
+    engineRef.current?.stop(false); // don't let onTick overwrite the saved beat
     setIsPlaying(false);
     isPlayingRef.current = false;
   }, []);
 
   const stop = useCallback(() => {
-    engineRef.current?.stop();
+    engineRef.current?.stop(false);
     pausedBeatRef.current = 0;
     setIsPlaying(false);
     isPlayingRef.current = false;
     setCurrentBeat(0);
+  }, []);
+
+  const seek = useCallback((beat: number) => {
+    pausedBeatRef.current = beat;
+    setCurrentBeat(beat);
+    if (isPlayingRef.current) {
+      const engine = engineRef.current;
+      const plan = compositionRef.current;
+      if (!engine || !plan) return;
+      engine.stop(false);
+      const filteredTracks = plan.tracks.filter(track => {
+        if (soloRef.current.size > 0) return soloRef.current.has(track.name);
+        if (muteRef.current.has(track.name)) return false;
+        return true;
+      });
+      const tracks = filteredTracks.map(t => ({
+        type: t.type, programName: t.programName, midiChannel: t.midiChannel, notes: t.notes,
+      }));
+      engine.setLoop(loopRef.current);
+      engine.play(tracks, kitRef.current, plan.meta.bpm, beat);
+      setIsPlaying(true);
+    }
   }, []);
 
   const toggleSolo = useCallback((trackName: string) => {
@@ -137,7 +184,6 @@ export function usePreview() {
   }, []);
 
   const setVolume = useCallback((_vol: number) => {
-    // Volume control via master gain — could be added to engine
   }, []);
 
   const setLoop = useCallback((v: boolean) => {
@@ -146,8 +192,8 @@ export function usePreview() {
   }, []);
 
   return {
-    isPlaying, currentBeat, loadedPlan, load, play, pause, stop,
-    toggleSolo, toggleMute, setVolume, setLoop, loop,
+    isPlaying, currentBeat, loadedPlan, load, play, pause, stop, seek,
+    toggleSolo, toggleMute, setVolume, setLoop, loop, ready,
     soloTracks, muteTracks,
   };
 }

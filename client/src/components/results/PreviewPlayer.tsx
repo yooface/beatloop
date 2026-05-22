@@ -1,4 +1,5 @@
 import { Icon } from '@iconify/react';
+import { Slider } from 'antd';
 import './PreviewPlayer.scss';
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
   loop: boolean;
   onPlay: () => void;
   onPause: () => void;
-  onStop: () => void;
+  onSeek: (beat: number) => void;
   onLoopToggle: () => void;
 }
 
@@ -21,8 +22,7 @@ function formatTime(beat: number, bpm: number): string {
   return `${min}:${sec.toString().padStart(2, '0')}`;
 }
 
-export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm, loop, onPlay, onPause, onStop, onLoopToggle }: Props) {
-  const progress = Math.min((currentBeat / totalBeats) * 100, 100);
+export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm, loop, onPlay, onPause, onSeek, onLoopToggle }: Props) {
   const currentBar = Math.floor(currentBeat / 4) + 1;
   const beatInBar = Math.floor(currentBeat % 4) + 1;
 
@@ -36,9 +36,6 @@ export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm,
         >
           <Icon icon="mdi:repeat" width={18} height={18} />
         </button>
-        <button className="preview-player__btn" onClick={onStop} title="停止">
-          <Icon icon="mdi:stop" width={18} height={18} />
-        </button>
         {isPlaying ? (
           <button className="preview-player__btn" onClick={onPause} title="暂停">
             <Icon icon="mdi:pause" width={22} height={22} />
@@ -49,9 +46,15 @@ export default function PreviewPlayer({ isPlaying, currentBeat, totalBeats, bpm,
           </button>
         )}
         <div className="preview-player__progress-wrap">
-          <div className="preview-player__progress-bar">
-            <div className="preview-player__progress-fill" style={{ width: `${progress}%` }} />
-          </div>
+          <Slider
+            className="preview-player__seek"
+            min={0}
+            max={totalBeats}
+            step={0.25}
+            value={currentBeat >= 0 ? currentBeat : 0}
+            onChange={onSeek}
+            tooltip={{ formatter: (v) => formatTime(v ?? 0, bpm) }}
+          />
         </div>
         <span className="preview-player__time">
           {formatTime(currentBeat, bpm)} / {formatTime(totalBeats, bpm)}

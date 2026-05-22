@@ -132,8 +132,7 @@ const Generator = observer(function Generator() {
           <div className="main-content__results">
             <PreviewPlayer isPlaying={preview.isPlaying} currentBeat={preview.currentBeat}
               totalBeats={gen.result.compositionPlan.meta.bars * gen.result.compositionPlan.meta.timeSignature.numerator}
-              bpm={gen.result.compositionPlan.meta.bpm} loop={preview.loop}
-              onPlay={preview.play} onPause={preview.pause} onStop={preview.stop} onLoopToggle={() => preview.setLoop(!preview.loop)} />
+              bpm={gen.result.compositionPlan.meta.bpm} loop={preview.loop}              onPlay={preview.play} onPause={preview.pause} onSeek={preview.seek} onLoopToggle={() => preview.setLoop(!preview.loop)} />
             <TrackList tracks={gen.result.compositionPlan.tracks} soloTracks={preview.soloTracks}
               muteTracks={preview.muteTracks} onSolo={preview.toggleSolo} onMute={preview.toggleMute}
               chordProgression={gen.result.compositionPlan.chordProgression}
@@ -148,7 +147,7 @@ const Generator = observer(function Generator() {
             <PreviewPlayer isPlaying={preview.isPlaying} currentBeat={preview.currentBeat}
               totalBeats={preview.loadedPlan.meta.bars * preview.loadedPlan.meta.timeSignature.numerator}
               bpm={preview.loadedPlan.meta.bpm} loop={preview.loop}
-              onPlay={preview.play} onPause={preview.pause} onStop={preview.stop} onLoopToggle={() => preview.setLoop(!preview.loop)} />
+              onPlay={preview.play} onPause={preview.pause} onSeek={preview.seek} onLoopToggle={() => preview.setLoop(!preview.loop)} />
             <TrackList tracks={preview.loadedPlan.tracks} soloTracks={preview.soloTracks}
               muteTracks={preview.muteTracks} onSolo={preview.toggleSolo} onMute={preview.toggleMute}
               chordProgression={preview.loadedPlan.chordProgression}

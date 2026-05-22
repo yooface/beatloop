@@ -19,6 +19,18 @@ export class SamplePreviewEngine {
     return this.ctx;
   }
 
+  async loadFiles(filePaths: string[]): Promise<void> {
+    const ctx = this.getCtx();
+    for (const url of filePaths) {
+      if (this.buffers.has(url)) continue;
+      try {
+        const r = await fetch(url);
+        const buf = await ctx.decodeAudioData(await r.arrayBuffer());
+        this.buffers.set(url, buf);
+      } catch { /* skip */ }
+    }
+  }
+
   async loadDefaults(): Promise<KitMap> {
     try {
       const resp = await fetch('/api/one-shots/defaults');
@@ -141,27 +153,19 @@ export class SamplePreviewEngine {
     const audioStartTime = startTime;
     const totalBeats = this.totalBeats;
     const onTick = this.onTick;
-    const loopPlay = () => { this.play(tracks, kit, bpm, 0); };
-    const totalDuration = (totalBeats - startBeat) * (60 / bpm);
-
-    // Schedule playback stop at precise audio time
-    this.timerId = setTimeout(() => {
-      if (!this.playing) return;
-      if (this.loop) {
-        this.killSources();
-        this.clearTimers();
-        loopPlay();
-      } else {
-        this.stop(true);
-      }
-    }, totalDuration * 1000 + 100); // +100ms safety margin
 
     this.posTimerId = setInterval(() => {
       if (!this.playing) { this.clearTimers(); return; }
       const elapsed = ctx.currentTime - audioStartTime;
       const beat = startBeat + elapsed * (bpm / 60);
       if (beat >= totalBeats) {
-        this.clearTimers();
+        if (this.loop) {
+          this.killSources();
+          this.clearTimers();
+          this.play(tracks, kit, bpm, 0);
+        } else {
+          this.stop(true);
+        }
         return;
       }
       if (onTick) onTick(beat);
