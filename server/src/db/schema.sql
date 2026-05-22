@@ -102,6 +102,8 @@ CREATE TABLE IF NOT EXISTS generation_history (
   `key` VARCHAR(16) NOT NULL,
   bpm INT NOT NULL,
   bars INT NOT NULL,
+  model_name VARCHAR(64) DEFAULT '',
+  model_id INT DEFAULT 0,
   composition_json JSON NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

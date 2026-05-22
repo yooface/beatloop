@@ -88,3 +88,40 @@ export const deleteModel = (id: number) =>
   request<{ ok: boolean }>(`/models/${id}`, { method: 'DELETE' });
 export const setDefaultModel = (id: number) =>
   request<{ ok: boolean }>(`/models/${id}/set-default`, { method: 'PUT' });
+
+// User management
+export interface UserData {
+  id: number; email: string; nickname: string;
+  is_active: number;
+  created_at: string; updated_at: string;
+}
+
+export const fetchAllUsers = () => request<{ users: UserData[] }>('/users');
+export const updateUser = (id: number, data: { is_active: number }) =>
+  request<{ ok: boolean }>(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const deleteUser = (id: number) =>
+  request<{ ok: boolean }>(`/users/${id}`, { method: 'DELETE' });
+
+// History management
+export interface HistoryRecord {
+  id: number; user_id: number; email: string; nickname: string;
+  style: string; sub_style: string; key_name: string;
+  bpm: number; bars: number;
+  model_name: string; model_id: number;
+  trackCount: number; chordCount: number;
+  created_at: string;
+}
+
+export interface HistoryDetail {
+  id: number; userId: number; email: string; nickname: string;
+  style: string; subStyle: string; key: string;
+  bpm: number; bars: number;
+  modelName: string; modelId: number;
+  compositionPlan: any;
+  createdAt: string;
+}
+
+export const fetchAllHistory = (page = 1, pageSize = 20) =>
+  request<{ records: HistoryRecord[]; total: number; page: number; pageSize: number }>(`/history?page=${page}&pageSize=${pageSize}`);
+export const fetchHistoryDetail = (id: number) =>
+  request<{ record: HistoryDetail }>(`/history/${id}`);

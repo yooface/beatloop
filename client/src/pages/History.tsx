@@ -72,6 +72,8 @@ const HistoryPage = observer(function HistoryPage() {
           },
           { title: '调式', dataIndex: 'key', key: 'key', width: 100 },
           { title: 'BPM', dataIndex: 'bpm', key: 'bpm', width: 80, render: (v: number) => <Tag color="green">{v}</Tag> },
+          { title: '模型', dataIndex: 'modelName', key: 'modelName', width: 120, ellipsis: true,
+            render: (v: string) => v ? <span style={{ color: '#999', fontSize: 12 }}>{v}</span> : <span style={{ color: '#555' }}>—</span> },
           {
             title: '和弦走向', key: 'chords', width: 280, ellipsis: true,
             render: (_, r) => (

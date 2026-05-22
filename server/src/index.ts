@@ -95,9 +95,18 @@ async function start() {
     \`key\` VARCHAR(16) NOT NULL,
     bpm INT NOT NULL,
     bars INT NOT NULL,
+    model_name VARCHAR(64) DEFAULT '',
+    model_id INT DEFAULT 0,
     composition_json JSON NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  // Migration: add model tracking columns if they don't exist
+  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN model_name VARCHAR(64) DEFAULT '' AFTER bars`); } catch {}
+  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN model_id INT DEFAULT 0 AFTER model_name`); } catch {}
+
+  // Migration: add user status column
+  try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}
 
   await pool.query(`CREATE TABLE IF NOT EXISTS verification_codes (
     id INT AUTO_INCREMENT PRIMARY KEY,

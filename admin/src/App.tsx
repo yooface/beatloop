@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import { observer } from 'mobx-react-lite';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme, Layout, Menu, App as AntApp, Spin } from 'antd';
-import { PartitionOutlined, ControlOutlined, EditOutlined, CustomerServiceOutlined, ApiOutlined } from '@ant-design/icons';
+import { PartitionOutlined, ControlOutlined, EditOutlined, CustomerServiceOutlined, ApiOutlined, UserOutlined, HistoryOutlined } from '@ant-design/icons';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
 import { authStore } from './stores';
@@ -13,6 +13,8 @@ const DrumEditor = lazy(() => import('./pages/DrumEditor'));
 const PromptEditor = lazy(() => import('./pages/PromptEditor'));
 const OneShotManager = lazy(() => import('./pages/OneShotManager'));
 const ModelManager = lazy(() => import('./pages/ModelManager'));
+const UserManager = lazy(() => import('./pages/UserManager'));
+const HistoryViewer = lazy(() => import('./pages/HistoryViewer'));
 
 const { Header, Content } = Layout;
 
@@ -20,8 +22,10 @@ const menuItems = [
   { key: '/styles', icon:<PartitionOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/styles">风格管理</NavLink> },
   { key: '/drums', icon: <ControlOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/drums">鼓组编排</NavLink> },
   { key: '/oneshots', icon: <CustomerServiceOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/oneshots">Oneshot 音色库</NavLink> },
-  { key: '/prompts', icon: <EditOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/prompts">Prompt 管理</NavLink> },
+  { key: '/history', icon: <HistoryOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/history">生成记录</NavLink> },
+  { key: '/users', icon: <UserOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/users">用户管理</NavLink> },
   { key: '/models', icon: <ApiOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/models">模型管理</NavLink> },
+  { key: '/prompts', icon: <EditOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/prompts">Prompt 管理</NavLink> },
 ];
 
 function AppLayout() {
@@ -54,6 +58,8 @@ function AppLayout() {
             <Route path="/oneshots" element={<OneShotManager />} />
             <Route path="/prompts" element={<PromptEditor />} />
             <Route path="/models" element={<ModelManager />} />
+            <Route path="/users" element={<UserManager />} />
+            <Route path="/history" element={<HistoryViewer />} />
             <Route path="*" element={<Navigate to="/styles" replace />} />
           </Routes>
         </Suspense>

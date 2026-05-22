@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { observer } from 'mobx-react-lite';
 import { Button, Avatar, Card, Table, Modal, Input, Select, Popconfirm, message, Tag } from 'antd';
+const { confirm } = Modal;
 import { UserOutlined, MailOutlined, LogoutOutlined, HistoryOutlined, PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { userStore } from '../stores';
 import { aiStore } from '../stores/ai.store';
@@ -191,7 +192,16 @@ const Settings = observer(function Settings() {
         </Card>
 
         <Card hoverable className="settings-actions__item settings-actions__item--danger"
-          onClick={() => { userStore.logout(); navigate('/'); }}>
+          onClick={() => {
+            confirm({
+              title: '确认退出登录？',
+              content: '退出后需要重新登录才能使用完整功能',
+              okText: '退出',
+              cancelText: '取消',
+              okButtonProps: { danger: true },
+              onOk: () => { userStore.logout(); navigate('/'); },
+            });
+          }}>
           <LogoutOutlined style={{ fontSize: 24, color: '#E74C3C' }} />
           <div>
             <div className="settings-actions__title" style={{ color: '#E74C3C' }}>退出登录</div>

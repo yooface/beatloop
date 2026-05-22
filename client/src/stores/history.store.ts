@@ -13,6 +13,7 @@ export interface HistoryItem {
   key: string;
   bpm: number;
   bars: number;
+  modelName: string;
   createdAt: string;
 }
 
@@ -52,6 +53,7 @@ class HistoryStore {
         key: r.key_name,
         bpm: r.bpm,
         bars: r.bars,
+        modelName: r.model_name || '',
         createdAt: r.created_at,
       }));
     } catch { /* */ }
@@ -59,42 +61,41 @@ class HistoryStore {
 
   async add(plan: CompositionPlan) {
     const item: HistoryItem = {
-      id: Date.now(), // Use timestamp as unique id for guest records
+      id: Date.now(),
       compositionPlan: plan,
       style: plan.meta.style,
       subStyle: plan.meta.subStyle,
       key: plan.meta.key,
       bpm: plan.meta.bpm,
       bars: plan.meta.bars,
+      modelName: '',
       createdAt: new Date().toISOString(),
     };
 
+    // Logged-in users: server auto-saves via generate route, just refresh list
     if (userStore.isLoggedIn) {
       try {
-        const resp = await fetch('/api/history', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...userStore.authHeaders },
-          body: JSON.stringify({
-            style: plan.meta.style,
-            subStyle: plan.meta.subStyle,
-            key: plan.meta.key,
-            bpm: plan.meta.bpm,
-            bars: plan.meta.bars,
-            compositionJson: plan,
-          }),
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          item.id = data.id; // Override with server id
-        }
-      } catch { /* fallback to guest storage */ }
+        const resp = await fetch('/api/history', { headers: userStore.authHeaders });
+        const data = await resp.json();
+        this.items = (data.history || []).map((r: any) => ({
+          id: r.id,
+          compositionPlan: typeof r.composition_json === 'string' ? JSON.parse(r.composition_json) : r.composition_json,
+          style: r.style,
+          subStyle: r.sub_style,
+          key: r.key_name,
+          bpm: r.bpm,
+          bars: r.bars,
+          modelName: r.model_name || '',
+          createdAt: r.created_at,
+        }));
+        return;
+      } catch { /* fallback */ }
     }
 
+    // Guest: localStorage only
     this.items.unshift(item);
-    if (!userStore.isLoggedIn) {
-      if (this.items.length > MAX_GUEST) this.items = this.items.slice(0, MAX_GUEST);
-      this.saveGuest();
-    }
+    if (this.items.length > MAX_GUEST) this.items = this.items.slice(0, MAX_GUEST);
+    this.saveGuest();
   }
 
   async remove(id: number | undefined) {

@@ -22,9 +22,9 @@ const Header = observer(function Header() {
         <HistoryOutlined style={{ marginRight: 4 }} />生成历史
       </NavLink>
 
-      <button className="header__settings" onClick={() => navigate('/settings')} title="设置">
+      {/* <button className="header__settings" onClick={() => navigate('/settings')} title="设置">
         <SettingOutlined />
-      </button>
+      </button> */}
 
       {userStore.isLoggedIn ? (
         <button className="header__user" onClick={() => navigate('/settings')}>

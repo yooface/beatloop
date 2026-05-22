@@ -182,7 +182,7 @@ export default function ModelManager() {
               <Input type="number" value={form.sort_order || 0}
                 onChange={e => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })} />
             </div>
-            <div className="model-form__field">
+            <div className="model-form__field model-form__field--auto">
               <label>状态</label>
               <Switch checked={form.is_active === 1} onChange={v => setForm({ ...form, is_active: v ? 1 : 0 })} />
             </div>

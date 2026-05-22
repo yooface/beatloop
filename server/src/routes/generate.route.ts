@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import type { GenerationRequest, GenerationResponse } from '../types/composition';
 import { validateGenerateRequest } from '../middleware/request-validator';
+import { authOptional } from '../middleware/auth-jwt';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import dayjs from 'dayjs';
@@ -10,11 +11,12 @@ import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, 
 import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
 import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
+import { getPool } from '../db/connection';
 import { config } from '../config';
 
 const router = Router();
 
-router.post('/', validateGenerateRequest, async (req, res, next) => {
+router.post('/', authOptional, validateGenerateRequest, async (req, res, next) => {
   const startTime = Date.now();
   const genRequest = req.body as GenerationRequest;
 
@@ -139,6 +141,23 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       meta: generationMeta,
       createdAt: Date.now(),
     });
+
+    // 6.5 Auto-save history for authenticated users
+    if (req.user) {
+      try {
+        const modelInfo = await getModelById(genRequest.modelId);
+        await getPool().query(
+          `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, composition_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            req.user.userId, genRequest.style, genRequest.subStyle,
+            genRequest.key, genRequest.bpm, genRequest.bars,
+            modelInfo?.name || '', genRequest.modelId,
+            JSON.stringify(compositionPlan),
+          ],
+        );
+      } catch { /* non-critical */ }
+    }
 
     // 7. Respond
     const response: GenerationResponse = {

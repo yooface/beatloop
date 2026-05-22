@@ -6,6 +6,8 @@ import drumsRouter from './drums.route';
 import promptsRouter from './prompts.route';
 import oneShotsRouter from './one-shots.route';
 import modelsRouter from './models.route';
+import usersRouter from './users.route';
+import historyRouter from './history.route';
 
 const router = Router();
 
@@ -18,5 +20,7 @@ router.use('/drums', drumsRouter);
 router.use('/prompts', promptsRouter);
 router.use('/one-shots', oneShotsRouter);
 router.use('/models', modelsRouter);
+router.use('/users', usersRouter);
+router.use('/history', historyRouter);
 
 export default router;

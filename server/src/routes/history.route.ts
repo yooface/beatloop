@@ -10,7 +10,7 @@ router.use(authJWT);
 // GET /api/history — list user's generation history
 router.get('/', async (req, res) => {
   const [rows] = await getPool().query(
-    `SELECT id, style, sub_style, \`key\` as key_name, bpm, bars, composition_json, created_at
+    `SELECT id, style, sub_style, \`key\` as key_name, bpm, bars, model_name, model_id, composition_json, created_at
      FROM generation_history WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`,
     [req.user!.userId],
   );
