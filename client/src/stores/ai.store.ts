@@ -1,52 +1,67 @@
-import { makeAutoObservable } from 'mobx';
-import type { AIProvider } from '../types/composition';
+import { makeAutoObservable, runInAction } from 'mobx';
+import { fetchModels } from '../services/api-client';
 
-const STORAGE_KEY = 'beat-inspiration-ai-config';
+const STORAGE_KEY = 'beat-inspiration-selected-model';
 
-interface PersistedAI {
-  provider: AIProvider;
-  apiKey: string;
-  model: string;
-  endpoint: string;
-}
-
-function load(): PersistedAI {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return { provider: 'claude', apiKey: '', model: '', endpoint: 'https://api.deepseek.com/v1/chat/completions' };
+export interface ModelOption {
+  id: number;
+  name: string;
+  provider: string;
+  model_id: string;
+  source: 'system' | 'user';
+  is_default: boolean;
+  is_active: boolean;
 }
 
 class AIStore {
-  provider: AIProvider = 'claude';
-  apiKey = '';
-  model = '';
-  endpoint = 'https://api.deepseek.com/v1/chat/completions';
+  selectedModelId: number | null = null;
+  models: ModelOption[] = [];
+  modelsLoaded = false;
+  loading = false;
 
   constructor() {
-    const saved = load();
-    this.provider = saved.provider;
-    this.apiKey = saved.apiKey;
-    this.model = saved.model;
-    this.endpoint = saved.endpoint;
-
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) this.selectedModelId = parseInt(saved, 10);
     makeAutoObservable(this);
   }
 
-  private save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      provider: this.provider,
-      apiKey: this.apiKey,
-      model: this.model,
-      endpoint: this.endpoint,
-    }));
+  setSelectedModel = (id: number) => {
+    this.selectedModelId = id;
+    localStorage.setItem(STORAGE_KEY, String(id));
+  };
+
+  async loadModels() {
+    if (this.loading) return;
+    this.loading = true;
+    try {
+      const data = await fetchModels();
+      runInAction(() => {
+        this.models = data.models;
+        this.modelsLoaded = true;
+        if (!this.selectedModelId || !this.models.find(m => m.id === this.selectedModelId)) {
+          const def = this.models.find(m => m.is_default);
+          if (def) this.selectedModelId = def.id;
+          else if (this.models.length > 0) this.selectedModelId = this.models[0].id;
+        }
+      });
+    } catch {
+      // Silently fail — models will be empty
+      runInAction(() => { this.modelsLoaded = true; });
+    } finally {
+      runInAction(() => { this.loading = false; });
+    }
   }
 
-  setProvider = (p: AIProvider) => { this.provider = p; this.save(); };
-  setApiKey = (k: string) => { this.apiKey = k; this.save(); };
-  setModel = (m: string) => { this.model = m; this.save(); };
-  setEndpoint = (e: string) => { this.endpoint = e; this.save(); };
+  get systemModels() { return this.models.filter(m => m.source === 'system'); }
+  get userModels() { return this.models.filter(m => m.source === 'user'); }
+  get selectedModel() { return this.models.find(m => m.id === this.selectedModelId); }
+
+  clear() {
+    this.selectedModelId = null;
+    this.models = [];
+    this.modelsLoaded = false;
+    localStorage.removeItem(STORAGE_KEY);
+  }
 }
 
 export const aiStore = new AIStore();

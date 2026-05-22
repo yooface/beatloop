@@ -1,0 +1,72 @@
+import { getPool } from '../db/connection';
+import { createProvider } from './ai/provider-factory';
+import type { IAIProvider } from './ai/provider.interface';
+import type { AIProvider } from '../types/composition';
+
+export interface ModelRecord {
+  id: number;
+  name: string;
+  provider: AIProvider;
+  model_id: string;
+  api_key: string;
+  endpoint_url: string | null;
+  is_default: number;
+  is_active: number;
+}
+
+export interface PublicModel {
+  id: number;
+  name: string;
+  provider: string;
+  model_id: string;
+  is_default: boolean;
+  is_active: boolean;
+  source: 'system' | 'user';
+}
+
+export async function getModelById(id: number): Promise<ModelRecord | null> {
+  const [sysRows] = await getPool().query(
+    'SELECT * FROM ai_models WHERE id = ? AND is_active = 1', [id],
+  ) as any;
+  if (sysRows[0]) return { ...sysRows[0], endpoint_url: sysRows[0].endpoint_url || null };
+
+  const [usrRows] = await getPool().query(
+    'SELECT * FROM user_models WHERE id = ? AND is_active = 1', [id],
+  ) as any;
+  return usrRows[0] ? { ...usrRows[0], endpoint_url: usrRows[0].endpoint_url || null, is_default: 0 } : null;
+}
+
+export async function getSystemModels(): Promise<PublicModel[]> {
+  const [rows] = await getPool().query(
+    'SELECT id, name, provider, model_id, is_default, is_active FROM ai_models WHERE is_active = 1 ORDER BY sort_order, id',
+  ) as any;
+  return rows.map((r: any) => ({
+    id: r.id, name: r.name, provider: r.provider, model_id: r.model_id,
+    is_default: r.is_default === 1, is_active: r.is_active === 1, source: 'system' as const,
+  }));
+}
+
+export async function getUserModels(userId: number): Promise<PublicModel[]> {
+  const [rows] = await getPool().query(
+    'SELECT id, name, provider, model_id, is_active FROM user_models WHERE user_id = ? AND is_active = 1 ORDER BY id',
+    [userId],
+  ) as any;
+  return rows.map((r: any) => ({
+    id: r.id, name: r.name, provider: r.provider, model_id: r.model_id,
+    is_default: false, is_active: r.is_active === 1, source: 'user' as const,
+  }));
+}
+
+export async function createProviderFromModel(modelId: number): Promise<IAIProvider> {
+  const model = await getModelById(modelId);
+  if (!model) throw new Error(`Model not found or inactive: ${modelId}`);
+  return createProvider(model.provider, {
+    apiKey: model.api_key,
+    model: model.model_id || undefined,
+    customEndpoint: model.endpoint_url || undefined,
+  });
+}
+
+export function getModelProviderInfo(model: ModelRecord) {
+  return { providerName: model.provider, model: model.model_id || model.provider };
+}

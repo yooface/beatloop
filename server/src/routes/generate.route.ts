@@ -6,7 +6,7 @@ import { validateGenerateRequest } from '../middleware/request-validator';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import dayjs from 'dayjs';
-import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, ParseError } from '../services/ai';
+import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, ParseError, createProviderFromModel, getModelById } from '../services/ai';
 import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
 import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
@@ -28,11 +28,12 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       mkdirSync(promptDir, { recursive: true });
       const ts = dayjs().format('MM-DD_HH-mm-ss');
       const fileName = `${genRequest.subStyle}_${genRequest.key.replace(/\s+/g, '-')}_${genRequest.bpm}bpm_${ts}.txt`;
+      const modelInfo = await getModelById(genRequest.modelId);
       const content = [
         '='.repeat(60),
         `Style: ${genRequest.style} > ${genRequest.subStyle}`,
         `Key: ${genRequest.key}  BPM: ${genRequest.bpm}  Bars: ${genRequest.bars}`,
-        `Provider: ${genRequest.provider}  Model: ${genRequest.model || 'default'}`,
+        `Model: ${modelInfo?.name || 'unknown'} (${modelInfo?.provider || '?'}/${modelInfo?.model_id || '?'})`,
         '='.repeat(60),
         '',
         '─── SYSTEM PROMPT ───',
@@ -47,12 +48,8 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       console.log(`[Generate] Prompt saved → debug/prompts/${fileName}`);
     } catch { /* debug save failure must not block generation */ }
 
-    // 2. Create AI provider
-    const provider = createProvider(genRequest.provider, {
-      apiKey: genRequest.apiKey,
-      model: genRequest.model,
-      customEndpoint: genRequest.customEndpoint,
-    });
+    // 2. Create AI provider from DB-stored model config
+    const provider = await createProviderFromModel(genRequest.modelId);
 
     // 3. Call AI with retry logic
     let compositionPlan;

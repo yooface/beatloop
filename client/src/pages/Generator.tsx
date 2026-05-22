@@ -4,8 +4,7 @@ import { Icon } from '@iconify/react';
 import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
-import APIKeyInput from '../components/generator/APIKeyInput';
-import AIProviderSelector from '../components/generator/AIProviderSelector';
+import ModelSelector from '../components/generator/ModelSelector';
 import GenerateButton from '../components/generator/GenerateButton';
 import PreviewPlayer from '../components/results/PreviewPlayer';
 import TrackList from '../components/results/TrackList';
@@ -68,12 +67,10 @@ const Generator = observer(function Generator() {
   };
 
   const handleGenerate = async () => {
-    if (!selectedSubStyle || !aiStore.apiKey) return;
+    if (!selectedSubStyle || !aiStore.selectedModelId) return;
     const params: GenerationRequest = {
       style: activeCategory, subStyle: selectedSubStyle, key: selectedKey, bpm, bars,
-      provider: aiStore.provider, apiKey: aiStore.apiKey,
-      model: aiStore.model || undefined,
-      customEndpoint: aiStore.provider === 'compatible' ? aiStore.endpoint : undefined,
+      modelId: aiStore.selectedModelId,
     };
     gen.setLoading();
     processedResultRef.current = null;
@@ -104,15 +101,12 @@ const Generator = observer(function Generator() {
       }
       rightSidebar={
         <div className="sidebar-content">
-          <APIKeyInput value={aiStore.apiKey} onChange={aiStore.setApiKey} />
-          <AIProviderSelector provider={aiStore.provider} onChange={aiStore.setProvider}
-            model={aiStore.model} onModelChange={aiStore.setModel}
-            endpoint={aiStore.endpoint} onEndpointChange={aiStore.setEndpoint} />
+          <ModelSelector />
           <ParameterPanel selectedKey={selectedKey} bpm={bpm} bars={bars}
             onKeyChange={setSelectedKey} onBpmChange={setBpm} onBarsChange={setBars}
             recommendedKeys={selectedPreset?.keys} bpmRange={selectedPreset?.bpm.range} />
           <GenerateButton onClick={handleGenerate} loading={gen.state === 'loading'}
-            disabled={!selectedSubStyle || !aiStore.apiKey} />
+            disabled={!selectedSubStyle || !aiStore.selectedModelId} />
         </div>
       }
     >

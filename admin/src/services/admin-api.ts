@@ -70,3 +70,21 @@ export const fetchStyleInstruments = (styleId: string) =>
   request<{ instruments: { role: string; one_shot_id: number; name: string; instrument_type: string; file_path: string }[] }>(`/styles/${styleId}/instruments`);
 export const updateStyleInstruments = (styleId: string, instruments: Record<string, number | null>) =>
   request<{ ok: boolean }>(`/styles/${styleId}/instruments`, { method: 'PUT', body: JSON.stringify({ instruments }) });
+
+// Model management
+export interface ModelData {
+  id: number; name: string; provider: string; model_id: string;
+  api_key: string; endpoint_url: string;
+  is_default: number; is_active: number; sort_order: number;
+  created_at: string; updated_at: string;
+}
+
+export const fetchAllModels = () => request<{ models: ModelData[] }>('/models');
+export const createModel = (data: Partial<ModelData>) =>
+  request<{ model: ModelData }>('/models', { method: 'POST', body: JSON.stringify(data) });
+export const updateModel = (id: number, data: Partial<ModelData>) =>
+  request<{ ok: boolean }>(`/models/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const deleteModel = (id: number) =>
+  request<{ ok: boolean }>(`/models/${id}`, { method: 'DELETE' });
+export const setDefaultModel = (id: number) =>
+  request<{ ok: boolean }>(`/models/${id}/set-default`, { method: 'PUT' });

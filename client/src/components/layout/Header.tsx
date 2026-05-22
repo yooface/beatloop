@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Button } from 'antd';
-import { UserOutlined, HistoryOutlined } from '@ant-design/icons';
+import { UserOutlined, HistoryOutlined, SettingOutlined } from '@ant-design/icons';
 import { observer } from 'mobx-react-lite';
 import { userStore } from '../../stores';
 import './Header.scss';
@@ -21,6 +21,10 @@ const Header = observer(function Header() {
       <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
         <HistoryOutlined style={{ marginRight: 4 }} />生成历史
       </NavLink>
+
+      <button className="header__settings" onClick={() => navigate('/settings')} title="设置">
+        <SettingOutlined />
+      </button>
 
       {userStore.isLoggedIn ? (
         <button className="header__user" onClick={() => navigate('/settings')}>

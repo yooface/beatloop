@@ -96,10 +96,7 @@ export interface GenerationRequest {
   key: string;
   bpm: number;
   bars: number;
-  provider: AIProvider;
-  apiKey: string;
-  model?: string;
-  customEndpoint?: string;
+  modelId: number;
 }
 
 export interface GenerationMeta {

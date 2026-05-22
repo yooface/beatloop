@@ -21,11 +21,8 @@ export function validateGenerateRequest(req: Request, res: Response, next: NextF
   if (!body.bars || typeof body.bars !== 'number' || body.bars < 1 || body.bars > 32) {
     errors.push('bars must be a number between 1 and 32');
   }
-  if (!body.provider || !['claude', 'openai', 'compatible'].includes(body.provider)) {
-    errors.push('provider must be "claude", "openai", or "compatible"');
-  }
-  if (!body.apiKey || typeof body.apiKey !== 'string') {
-    errors.push('apiKey is required');
+  if (!body.modelId || typeof body.modelId !== 'number') {
+    errors.push('modelId must be a number (select a valid AI model)');
   }
 
   if (errors.length > 0) {

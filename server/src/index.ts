@@ -11,6 +11,7 @@ import stylesRouter from './routes/styles.route';
 import generateRouter from './routes/generate.route';
 import authRouter from './routes/auth.route';
 import historyRouter from './routes/history.route';
+import modelsRouter from './routes/models.route';
 import adminRouter from './routes/admin';
 
 const app = express();
@@ -65,6 +66,7 @@ app.use('/api/styles', stylesRouter);
 app.use('/api/generate', generateRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/history', historyRouter);
+app.use('/api/models', modelsRouter);
 app.use('/api/admin', adminRouter);
 
 // Global error handler (must be last)
@@ -104,6 +106,34 @@ async function start() {
     expires_at DATETIME NOT NULL,
     INDEX idx_email (email),
     INDEX idx_expires (expires_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS ai_models (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(64) NOT NULL,
+    provider ENUM('claude','openai','compatible') NOT NULL DEFAULT 'compatible',
+    model_id VARCHAR(128) NOT NULL,
+    api_key VARCHAR(512) NOT NULL,
+    endpoint_url VARCHAR(512),
+    is_default TINYINT(1) DEFAULT 0,
+    is_active TINYINT(1) DEFAULT 1,
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS user_models (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    name VARCHAR(64) NOT NULL,
+    provider ENUM('claude','openai','compatible') NOT NULL DEFAULT 'compatible',
+    model_id VARCHAR(128) NOT NULL,
+    api_key VARCHAR(512) NOT NULL,
+    endpoint_url VARCHAR(512),
+    is_active TINYINT(1) DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 
   app.listen(config.port, () => {
