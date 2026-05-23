@@ -328,6 +328,9 @@ Admin API 统一挂载在 `/api/admin`，使用 `x-admin-key` 鉴权。
 10. 和弦走向可视化尚未实现  
     目前 `TrackList` 展示和弦信息，但没有完整和弦图表。
 
+11. 固定声部模板削弱风格差异  
+    当前 Prompt 倾向要求所有风格都生成 chords / melody / bass / pad / fx / drums，容易让不同 Hip-Hop 子风格听起来像同一个通用编曲模板。新的重构方向是 Instrument-First Track Model：先选择乐器，再定义每个乐器的音乐功能。详见 `docs/track-intent-refactor-plan.md`。
+
 ## 编码约定
 
 - TypeScript 严格模式，新代码应通过对应 workspace 的 `npm run typecheck`。
