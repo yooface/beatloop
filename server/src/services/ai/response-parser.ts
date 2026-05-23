@@ -136,6 +136,37 @@ function repairTruncated(text: string): string | null {
   return repaired;
 }
 
+const DRUM_TYPES = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+
+function inferTrackKind(type: unknown): string {
+  if (typeof type !== 'string') return 'melodic';
+  if (DRUM_TYPES.has(type)) return 'drum';
+  if (type === 'fx' || type === 'riser') return 'fx';
+  if (type === 'oneShot') return 'oneShot';
+  return 'melodic';
+}
+
+function inferTrackRole(type: unknown): string {
+  if (typeof type !== 'string') return 'lead';
+  if (type === 'melody') return 'lead';
+  if (type === 'counterMelody') return 'counter';
+  if (type === 'pad' || type === 'fx' || type === 'riser') return 'texture';
+  if (type === 'kick' || type === 'snare' || type === 'clap' || type === 'hihat' || type === 'percussion' || type === 'drumKit') return 'rhythm';
+  if (type === 'oneShot') return 'accent';
+  return type;
+}
+
+function inferInstrumentName(track: Record<string, unknown>): string {
+  if (track.instrument && typeof track.instrument === 'object') {
+    const name = (track.instrument as Record<string, unknown>).name;
+    if (typeof name === 'string' && name.trim()) return name;
+  }
+  if (typeof track.programName === 'string' && track.programName.trim()) return track.programName;
+  if (typeof track.name === 'string' && track.name.trim()) return track.name.split(' - ')[0] || track.name;
+  if (typeof track.type === 'string') return track.type;
+  return 'Instrument';
+}
+
 /** Auto-repair common AI formatting mistakes in the plan */
 function normalizePlan(plan: unknown): void {
   if (!plan || typeof plan !== 'object') return;
@@ -198,6 +229,44 @@ function normalizePlan(plan: unknown): void {
       // Ensure notes array exists
       if (!Array.isArray(t.notes)) {
         t.notes = [];
+      }
+      if (!t.kind) {
+        t.kind = inferTrackKind(t.type);
+      }
+      if (!t.role) {
+        t.role = inferTrackRole(t.type);
+      }
+      if (!t.importance) {
+        t.importance = DRUM_TYPES.has(String(t.type)) ? 'support' : 'support';
+      }
+      if (!t.density) {
+        t.density = t.type === 'pad' || t.type === 'fx' ? 'sparse' : 'medium';
+      }
+      if (!t.behavior && typeof t.role === 'string') {
+        t.behavior = `${t.role} track`;
+      }
+      if (t.instrument && typeof t.instrument === 'object') {
+        const instrument = t.instrument as Record<string, unknown>;
+        if (typeof t.program !== 'number' && typeof instrument.program === 'number') {
+          t.program = instrument.program;
+        }
+        if (typeof t.programName !== 'string' && typeof instrument.programName === 'string') {
+          t.programName = instrument.programName;
+        }
+        if (typeof instrument.name !== 'string' || !instrument.name.trim()) {
+          instrument.name = inferInstrumentName(t);
+        }
+        if (typeof instrument.family !== 'string' || !instrument.family.trim()) {
+          instrument.family = typeof t.kind === 'string' ? t.kind : inferTrackKind(t.type);
+        }
+      } else {
+        const instrumentName = inferInstrumentName(t);
+        t.instrument = {
+          name: instrumentName,
+          family: typeof t.kind === 'string' ? t.kind : inferTrackKind(t.type),
+          program: typeof t.program === 'number' ? t.program : undefined,
+          programName: typeof t.programName === 'string' ? t.programName : undefined,
+        };
       }
     }
   }
@@ -382,5 +451,5 @@ export function parseCompositionPlan(raw: string): CompositionPlan {
 
 /** Build a retry error message for the AI */
 export function buildRetryMessage(originalPrompt: string, error: string): string {
-  return `${originalPrompt}\n\n[ERROR FROM PREVIOUS ATTEMPT]\nYour previous output was invalid. Error: ${error}\nPlease fix ALL validation errors and return ONLY the corrected JSON. Ensure every track has name, type, midiChannel, and notes. Every note has beat, duration, midiNote, and velocity.`;
+  return `${originalPrompt}\n\n[ERROR FROM PREVIOUS ATTEMPT]\nYour previous output was invalid. Error: ${error}\nPlease fix ALL validation errors and return ONLY the corrected JSON. Ensure every track has name, type, midiChannel, and notes. Non-drum tracks should also include instrument, role, importance, density, and behavior. Every note has beat, duration, midiNote, and velocity.`;
 }

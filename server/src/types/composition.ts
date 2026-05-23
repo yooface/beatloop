@@ -14,6 +14,22 @@ export type TrackType =
   | 'kick' | 'snare' | 'clap' | 'hihat' | 'percussion' | 'drumKit'
   | 'riser' | 'oneShot';
 
+export type TrackKind = 'melodic' | 'drum' | 'fx' | 'oneShot';
+
+export type TrackRole =
+  | 'lead'
+  | 'chords'
+  | 'counter'
+  | 'bass'
+  | 'texture'
+  | 'rhythm'
+  | 'accent'
+  | 'transition';
+
+export type TrackImportance = 'primary' | 'support' | 'texture' | 'optional';
+
+export type TrackDensity = 'verySparse' | 'sparse' | 'medium' | 'dense';
+
 export type AIProvider = 'claude' | 'openai' | 'compatible';
 
 export interface TimeSignature {
@@ -57,9 +73,23 @@ export interface PitchBendEvent {
   value: number;
 }
 
+export interface TrackInstrument {
+  id?: string;
+  name: string;
+  family?: string;
+  program?: number;
+  programName?: string;
+}
+
 export interface CompositionTrack {
   name: string;
   type: TrackType;
+  kind?: TrackKind;
+  instrument?: TrackInstrument;
+  role?: TrackRole | string;
+  importance?: TrackImportance;
+  density?: TrackDensity;
+  behavior?: string;
   midiChannel: number;
   program?: number;
   programName?: string;

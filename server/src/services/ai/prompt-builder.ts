@@ -113,6 +113,44 @@ CC91: Reverb Send — match the style: ambient/cloudy styles 80-100, tight/aggre
 11. usageGuide.overallNotes: string with overall production advice in Chinese
 12. Close ALL brackets. The JSON must be COMPLETE.`;
 
+const INSTRUMENT_FIRST_APPENDIX = `
+
+## Instrument-First Override
+Think like a hip-hop producer, not a pianist.
+
+Choose instruments first, then assign each instrument a musical role.
+A beat is NOT a fixed checklist of chords, melody, bass, pad, and FX.
+If any earlier instruction asks for a fixed checklist, use this section as the higher-priority creative rule.
+
+For the requested style, select only the instruments that serve the vibe.
+Do not add chords, pads, bass, or FX just to fill a template.
+Some styles may have no explicit chord track.
+Some styles may use 808/sub as the bass role instead of a traditional bass instrument.
+Some styles may need only one strong melodic instrument plus drums and low end.
+
+Every non-drum track should include:
+- "kind": "melodic", "fx", or "oneShot"
+- "instrument": { "name": "...", "family": "...", "program": N, "programName": "..." }
+- "role": lead, chords, counter, bass, texture, rhythm, accent, or transition
+- "importance": primary, support, texture, or optional
+- "density": verySparse, sparse, medium, or dense
+- "behavior": short text describing phrasing, repetition, rests, or movement
+
+The old "type" field is still required for compatibility, but it is NOT the main creative idea.
+Use instrument-first track names such as "Flute - Floating Motif",
+"Warm Pad - Cloud Bed", "808 Sub - Low End", "Rhodes - Sparse Stabs".
+
+AI still writes note events. Do not output only abstract labels.
+The notes must reflect the selected instrument, role, density, and behavior.
+
+Use loop-native beatmaking, not cinematic arrangement.
+Prioritize repetition, rests, density changes, register shifts, muting, and subtle mutations.
+Use motif-based writing: roughly 70% repetition and 30% variation.
+Avoid rewriting completely new melodic phrases every bar.
+Leave silence. Do not over-compose.
+
+chordProgression may be empty for styles with no explicit chords, or may describe a harmonic center.`;
+
 // ─── Style Knowledge Injection ──────────────────────────────────────
 
 function buildStyleKnowledge(preset: SubStylePreset): string {
@@ -166,6 +204,19 @@ Use CC74 (filter) and CC91 (reverb) to add movement and texture.
 Output JSON only. No markdown.`;
 }
 
+function buildInstrumentFirstUserPrompt(req: GenerationRequest): string {
+  return `Create a ${req.bars}-bar ${req.subStyle} (${req.style}) beat.
+Key: ${req.key}  BPM: ${req.bpm}  Time: 4/4
+
+First choose a small set of instruments that fit this style.
+For each instrument track, define its role and write notes that match that role.
+Use loop-native variation: repetition, rests, density changes, register shifts, and subtle mutations.
+Do not force a chord track, pad, bass, or FX unless this beat needs it.
+Use CC74 (filter) and CC91 (reverb) to add movement and texture.
+
+Output JSON only. No markdown.`;
+}
+
 // ─── Exported Builder ───────────────────────────────────────────────
 
 export interface BuiltPrompts {
@@ -193,6 +244,10 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
     }
   } catch { /* DB not available, use hardcoded */ }
 
+  // Keep the instrument-first migration active even when Admin DB prompts
+  // override the fallback system prompt.
+  systemPrompt += INSTRUMENT_FIRST_APPENDIX;
+
   // 2. Append style knowledge
   if (preset) {
     systemPrompt += buildStyleKnowledge(preset);
@@ -208,7 +263,7 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
   } catch { /* DB not available */ }
 
   // 4. Load user prompt template from DB (fallback to hardcoded)
-  let userPrompt = buildUserPrompt(req);
+  let userPrompt = buildInstrumentFirstUserPrompt(req);
   try {
     const dbUserTemplate = await getPromptTemplate('user');
     if (dbUserTemplate?.content) {
@@ -222,6 +277,8 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
         .replace(/\{\{bpm\}\}/g, String(req.bpm));
     }
   } catch { /* DB not available, use hardcoded */ }
+
+  userPrompt += `\n\nInstrument-first reminder: choose instruments first, then assign each instrument a role. Do not force chords, pad, bass, or FX unless this beat needs them.`;
 
   return {
     systemPrompt,
