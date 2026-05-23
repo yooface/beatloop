@@ -6,8 +6,8 @@ export function validateGenerateRequest(req: Request, res: Response, next: NextF
   const body = req.body as Partial<GenerationRequest>;
   const errors: string[] = [];
 
-  if (!body.style || !['boom-bap', 'trap'].includes(body.style)) {
-    errors.push('style must be "boom-bap" or "trap"');
+  if (!body.style || typeof body.style !== 'string') {
+    errors.push('style is required');
   }
   if (!body.subStyle || typeof body.subStyle !== 'string') {
     errors.push('subStyle is required');

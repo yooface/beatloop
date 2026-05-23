@@ -17,6 +17,20 @@ export interface HistoryItem {
   createdAt: string;
 }
 
+function mapServerHistory(record: any): HistoryItem {
+  return {
+    id: record.id,
+    compositionPlan: typeof record.composition_json === 'string' ? JSON.parse(record.composition_json) : record.composition_json,
+    style: record.style,
+    subStyle: record.sub_style,
+    key: record.key_name,
+    bpm: record.bpm,
+    bars: record.bars,
+    modelName: record.model_name || '',
+    createdAt: record.created_at,
+  };
+}
+
 class HistoryStore {
   items: HistoryItem[] = [];
   previewPlan: CompositionPlan | null = null;
@@ -30,7 +44,9 @@ class HistoryStore {
     try {
       const raw = localStorage.getItem(GUEST_KEY);
       return raw ? JSON.parse(raw) : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 
   private saveGuest() {
@@ -42,21 +58,14 @@ class HistoryStore {
       this.items = this.loadGuest();
       return;
     }
+
     try {
       const resp = await fetch('/api/history', { headers: userStore.authHeaders });
       const data = await resp.json();
-      this.items = (data.history || []).map((r: any) => ({
-        id: r.id,
-        compositionPlan: typeof r.composition_json === 'string' ? JSON.parse(r.composition_json) : r.composition_json,
-        style: r.style,
-        subStyle: r.sub_style,
-        key: r.key_name,
-        bpm: r.bpm,
-        bars: r.bars,
-        modelName: r.model_name || '',
-        createdAt: r.created_at,
-      }));
-    } catch { /* */ }
+      this.items = (data.history || []).map(mapServerHistory);
+    } catch {
+      // 历史记录不是生成主流程，失败时保持当前列表。
+    }
   }
 
   async add(plan: CompositionPlan) {
@@ -72,27 +81,17 @@ class HistoryStore {
       createdAt: new Date().toISOString(),
     };
 
-    // Logged-in users: server auto-saves via generate route, just refresh list
     if (userStore.isLoggedIn) {
       try {
         const resp = await fetch('/api/history', { headers: userStore.authHeaders });
         const data = await resp.json();
-        this.items = (data.history || []).map((r: any) => ({
-          id: r.id,
-          compositionPlan: typeof r.composition_json === 'string' ? JSON.parse(r.composition_json) : r.composition_json,
-          style: r.style,
-          subStyle: r.sub_style,
-          key: r.key_name,
-          bpm: r.bpm,
-          bars: r.bars,
-          modelName: r.model_name || '',
-          createdAt: r.created_at,
-        }));
+        this.items = (data.history || []).map(mapServerHistory);
         return;
-      } catch { /* fallback */ }
+      } catch {
+        // 登录态刷新失败时回退到本地追加，避免用户看不到刚生成的内容。
+      }
     }
 
-    // Guest: localStorage only
     this.items.unshift(item);
     if (this.items.length > MAX_GUEST) this.items = this.items.slice(0, MAX_GUEST);
     this.saveGuest();
@@ -103,9 +102,11 @@ class HistoryStore {
     if (userStore.isLoggedIn) {
       try {
         await fetch(`/api/history/${id}`, { method: 'DELETE', headers: userStore.authHeaders });
-      } catch { /* */ }
+      } catch {
+        // 删除失败时仍然从当前视图移除，下一次刷新会以服务端为准。
+      }
     }
-    this.items = this.items.filter(i => i.id !== id);
+    this.items = this.items.filter(item => item.id !== id);
     if (!userStore.isLoggedIn) this.saveGuest();
   }
 

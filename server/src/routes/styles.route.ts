@@ -6,6 +6,24 @@ import { getPool } from '../db/connection';
 
 const router = Router();
 
+const CATEGORY_LABELS: Record<string, string> = {
+  'boom-bap': 'Boom Bap',
+  trap: 'Trap',
+  melodic: 'Melodic',
+  underground: 'Underground',
+  alternative: 'Alternative',
+  'type-beat': 'Type Beat',
+  global: 'Global',
+  electronic: 'Electronic',
+};
+
+function formatCategoryName(id: string): string {
+  return CATEGORY_LABELS[id] || id
+    .split(/[-_]/)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 router.get('/', async (_req, res) => {
   try {
     const rows = await getAllStyles();
@@ -14,8 +32,8 @@ router.get('/', async (_req, res) => {
     for (const row of rows) {
       if (!groups.has(row.parent_style)) {
         groups.set(row.parent_style, {
-          id: row.parent_style as any,
-          name: row.parent_style === 'boom-bap' ? 'Boom Bap' : 'Trap',
+          id: row.parent_style,
+          name: formatCategoryName(row.parent_style),
           description: '',
           subStyles: [],
         });

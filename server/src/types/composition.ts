@@ -1,13 +1,8 @@
 // Composition Plan types — the canonical contract between AI, server, and client
 
-export type StyleCategory = 'boom-bap' | 'trap';
+export type StyleCategory = string;
 
-export type SubStyle =
-  // Boom Bap family
-  | 'jazz-hiphop' | 'lofi-hiphop' | 'east-coast' | 'new-boom-bap' | 'hardcore'
-  // Trap family
-  | 'dark-trap' | 'drill' | 'emo-rap' | 'cloud-rap' | 'memphis' | 'rage'
-  | 'plugg' | 'melodic-rap' | 'pop-trap';
+export type SubStyle = string;
 
 export type TrackType =
   | 'chords' | 'melody' | 'counterMelody' | 'bass' | 'pad' | 'fx'

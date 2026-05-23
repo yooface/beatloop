@@ -1,7 +1,35 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Table, Button, Modal, Tag, Descriptions, message } from 'antd';
 import { EyeOutlined } from '@ant-design/icons';
 import { fetchAllHistory, fetchHistoryDetail, type HistoryRecord, type HistoryDetail } from '../services/admin-api';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  'boom-bap': 'Boom Bap',
+  trap: 'Trap',
+  melodic: 'Melodic',
+  underground: 'Underground',
+  alternative: 'Alternative',
+  'type-beat': 'Type Beat',
+  global: 'Global',
+  electronic: 'Electronic',
+};
+
+function categoryLabel(style: string) {
+  return CATEGORY_LABELS[style] || style.replace(/-/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
+}
+
+function categoryColor(style: string) {
+  if (style === 'boom-bap') return '#1DB954';
+  if (style === 'trap') return '#1677ff';
+  if (style === 'type-beat') return '#722ed1';
+  if (style === 'global') return '#fa8c16';
+  return '#13c2c2';
+}
+
+function formatTime(value: string) {
+  const date = new Date(value);
+  return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
 
 export default function HistoryViewer() {
   const [records, setRecords] = useState<HistoryRecord[]>([]);
@@ -11,25 +39,32 @@ export default function HistoryViewer() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [detail, setDetail] = useState<HistoryDetail | null>(null);
 
-  const load = async (p = 1) => {
+  const load = async (nextPage = 1) => {
     setLoading(true);
     try {
-      const data = await fetchAllHistory(p, 15);
+      const data = await fetchAllHistory(nextPage, 15);
       setRecords(data.records);
       setTotal(data.total);
-      setPage(p);
-    } catch { /* */ }
-    setLoading(false);
+      setPage(nextPage);
+    } catch {
+      message.error('加载生成记录失败');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const viewDetail = async (id: number) => {
     try {
       const data = await fetchHistoryDetail(id);
       setDetail(data.record);
       setDetailOpen(true);
-    } catch { message.error('加载详情失败'); }
+    } catch {
+      message.error('加载详情失败');
+    }
   };
 
   return (
@@ -46,44 +81,52 @@ export default function HistoryViewer() {
         rowKey="id"
         loading={loading}
         size="middle"
-        pagination={{ current: page, total, pageSize: 15, showSizeChanger: false, onChange: p => load(p) }}
+        pagination={{ current: page, total, pageSize: 15, showSizeChanger: false, onChange: next => load(next) }}
         columns={[
           { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
           {
-            title: '用户', key: 'user', width: 180,
-            render: (_: any, r: HistoryRecord) => (
+            title: '用户',
+            key: 'user',
+            width: 180,
+            render: (_: unknown, record) => (
               <span>
-                <span style={{ color: '#fff' }}>{r.nickname || '—'}</span>
+                <span style={{ color: '#fff' }}>{record.nickname || '-'}</span>
                 <br />
-                <span style={{ color: '#666', fontSize: 12 }}>{r.email || '—'}</span>
+                <span style={{ color: '#666', fontSize: 12 }}>{record.email || '-'}</span>
               </span>
             ),
           },
           {
-            title: '风格', key: 'style', width: 140,
-            render: (_: any, r: HistoryRecord) => (
+            title: '风格',
+            key: 'style',
+            width: 180,
+            render: (_: unknown, record) => (
               <span>
-                <Tag color={r.style === 'boom-bap' ? '#1DB954' : '#1677ff'}>{r.sub_style}</Tag>
-                <span style={{ color: '#999', fontSize: 12 }}>{r.style === 'boom-bap' ? 'Boom Bap' : 'Trap'}</span>
+                <Tag color={categoryColor(record.style)}>{record.sub_style}</Tag>
+                <span style={{ color: '#999', fontSize: 12 }}>{categoryLabel(record.style)}</span>
               </span>
             ),
           },
-          { title: '调式', dataIndex: 'key_name', key: 'key', width: 90 },
-          { title: 'BPM', dataIndex: 'bpm', key: 'bpm', width: 60, render: (v: number) => <Tag color="green">{v}</Tag> },
-          { title: '小节', dataIndex: 'bars', key: 'bars', width: 60 },
-          { title: '模型', dataIndex: 'model_name', key: 'model', width: 110, ellipsis: true,
-            render: (v: string) => v ? <span style={{ color: '#999', fontSize: 12 }}>{v}</span> : <span style={{ color: '#555' }}>—</span> },
-          { title: '轨道', dataIndex: 'trackCount', key: 'tracks', width: 60 },
-          { title: '和弦', dataIndex: 'chordCount', key: 'chords', width: 60 },
-          { title: '时间', dataIndex: 'created_at', key: 'time', width: 150,
-            render: (v: string) => {
-              const d = new Date(v);
-              return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-            },
+          { title: '调式', dataIndex: 'key_name', key: 'key', width: 100 },
+          { title: 'BPM', dataIndex: 'bpm', key: 'bpm', width: 70, render: (value: number) => <Tag color="green">{value}</Tag> },
+          { title: '小节', dataIndex: 'bars', key: 'bars', width: 70 },
+          {
+            title: '模型',
+            dataIndex: 'model_name',
+            key: 'model',
+            width: 130,
+            ellipsis: true,
+            render: (value: string) => value ? <span style={{ color: '#999', fontSize: 12 }}>{value}</span> : <span style={{ color: '#555' }}>-</span>,
           },
-          { title: '详情', key: 'detail', width: 60,
-            render: (_: any, r: HistoryRecord) => (
-              <Button size="small" type="text" icon={<EyeOutlined />} onClick={() => viewDetail(r.id)} />
+          { title: '轨道', dataIndex: 'trackCount', key: 'tracks', width: 70 },
+          { title: '和弦', dataIndex: 'chordCount', key: 'chords', width: 70 },
+          { title: '时间', dataIndex: 'created_at', key: 'time', width: 160, render: formatTime },
+          {
+            title: '详情',
+            key: 'detail',
+            width: 70,
+            render: (_: unknown, record) => (
+              <Button size="small" type="text" icon={<EyeOutlined />} onClick={() => viewDetail(record.id)} />
             ),
           },
         ]}
@@ -95,35 +138,37 @@ export default function HistoryViewer() {
         onCancel={() => setDetailOpen(false)}
         footer={null}
         width="70%"
-        destroyOnClose
+        destroyOnHidden
       >
         {detail && (
           <div>
-            <Descriptions column={2} size="small" bordered
+            <Descriptions
+              column={2}
+              size="small"
+              bordered
               contentStyle={{ background: '#1E1E1E', color: '#ccc' }}
               labelStyle={{ background: '#2a2a2a', color: '#999' }}
             >
               <Descriptions.Item label="用户">{detail.nickname} ({detail.email})</Descriptions.Item>
               <Descriptions.Item label="风格">
-                <Tag color={detail.style === 'boom-bap' ? '#1DB954' : '#1677ff'}>{detail.subStyle}</Tag>
+                <Tag color={categoryColor(detail.style)}>{detail.subStyle}</Tag>
+                <span style={{ color: '#999', marginLeft: 6 }}>{categoryLabel(detail.style)}</span>
               </Descriptions.Item>
               <Descriptions.Item label="调式">{detail.key}</Descriptions.Item>
               <Descriptions.Item label="BPM">{detail.bpm}</Descriptions.Item>
               <Descriptions.Item label="小节数">{detail.bars}</Descriptions.Item>
-              <Descriptions.Item label="模型">{detail.modelName || '—'}</Descriptions.Item>
+              <Descriptions.Item label="模型">{detail.modelName || '-'}</Descriptions.Item>
               <Descriptions.Item label="轨道数">{detail.compositionPlan?.tracks?.length || 0}</Descriptions.Item>
               <Descriptions.Item label="总音符数">
-                {detail.compositionPlan?.tracks?.reduce((sum: number, t: any) => sum + (t.notes?.length || 0), 0) || 0}
+                {detail.compositionPlan?.tracks?.reduce((sum: number, track: any) => sum + (track.notes?.length || 0), 0) || 0}
               </Descriptions.Item>
-              <Descriptions.Item label="生成时间">
-                {(() => { const d = new Date(detail.createdAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`; })()}
-              </Descriptions.Item>
+              <Descriptions.Item label="生成时间">{formatTime(detail.createdAt)}</Descriptions.Item>
             </Descriptions>
 
-            <h4 style={{ color: '#fff', marginTop: 16, marginBottom: 8 }}>和弦走向</h4>
+            <h4 style={{ color: '#fff', marginTop: 16, marginBottom: 8 }}>和弦/中心</h4>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {(detail.compositionPlan?.chordProgression || []).map((c: any, i: number) => (
-                <Tag key={i} color="#1DB954">{c.chord}</Tag>
+              {(detail.compositionPlan?.chordProgression || []).map((chord: any, index: number) => (
+                <Tag key={index} color="#1DB954">{chord.chord}</Tag>
               ))}
             </div>
 
@@ -135,17 +180,27 @@ export default function HistoryViewer() {
               pagination={false}
               columns={[
                 { title: '轨道名', dataIndex: 'name', key: 'name' },
-                { title: '类型', dataIndex: 'type', key: 'type', width: 100,
-                  render: (v: string) => <Tag color={v?.includes('drum') || ['kick','snare','clap','hihat','percussion'].includes(v) ? 'orange' : 'blue'}>{v}</Tag> },
-                { title: 'MIDI 通道', dataIndex: 'midiChannel', key: 'ch', width: 90, render: (v: number) => v === 9 ? <Tag color="orange">10 (鼓)</Tag> : <Tag>{v != null ? v + 1 : '—'}</Tag> },
-                { title: '音色', key: 'prog', width: 160, ellipsis: true,
-                  render: (_: any, t: any) => (
-                    <span style={{ color: '#999', fontSize: 12 }}>
-                      {t.programName || (t.program != null ? `GM ${t.program}` : '—')}
-                    </span>
-                  ),
+                {
+                  title: '乐器',
+                  key: 'instrument',
+                  width: 170,
+                  ellipsis: true,
+                  render: (_: unknown, track: any) => track.instrument?.name || track.programName || '-',
                 },
-                { title: '音符数', key: 'notes', width: 70, render: (_: any, t: any) => t.notes?.length || 0 },
+                {
+                  title: '角色',
+                  key: 'role',
+                  width: 100,
+                  render: (_: unknown, track: any) => <Tag>{track.role || track.type}</Tag>,
+                },
+                {
+                  title: 'MIDI 通道',
+                  dataIndex: 'midiChannel',
+                  key: 'channel',
+                  width: 100,
+                  render: (value: number) => value === 9 ? <Tag color="orange">10 鼓组</Tag> : <Tag>{value != null ? value + 1 : '-'}</Tag>,
+                },
+                { title: '音符数', key: 'notes', width: 80, render: (_: unknown, track: any) => track.notes?.length || 0 },
               ]}
             />
 
@@ -164,8 +219,8 @@ export default function HistoryViewer() {
                 {detail.compositionPlan.usageGuide.overallNotes}
               </div>
             )}
-            {(detail.compositionPlan?.usageGuide?.perTrack || []).map((g: any, i: number) => (
-              <div key={i} style={{
+            {(detail.compositionPlan?.usageGuide?.perTrack || []).map((guide: any, index: number) => (
+              <div key={index} style={{
                 background: '#1E1E1E',
                 border: '1px solid #333',
                 borderRadius: 8,
@@ -173,10 +228,10 @@ export default function HistoryViewer() {
                 marginBottom: 8,
               }}>
                 <div style={{ color: '#fff', fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
-                  {g.trackName || `轨道 ${i+1}`}
-                  {g.suggestedVST && <span style={{ fontWeight: 400, color: '#1DB954', marginLeft: 12 }}>VST: {g.suggestedVST}</span>}
+                  {guide.trackName || `轨道 ${index + 1}`}
+                  {guide.suggestedVST && <span style={{ fontWeight: 400, color: '#1DB954', marginLeft: 12 }}>VST: {guide.suggestedVST}</span>}
                 </div>
-                {g.mixNotes && <div style={{ color: '#999', fontSize: 12, lineHeight: 1.6 }}>{g.mixNotes}</div>}
+                {guide.mixNotes && <div style={{ color: '#999', fontSize: 12, lineHeight: 1.6 }}>{guide.mixNotes}</div>}
               </div>
             ))}
           </div>

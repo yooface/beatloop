@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Icon } from '@iconify/react';
 import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
@@ -29,16 +28,19 @@ const Generator = observer(function Generator() {
   const [bars, setBars] = useState(8);
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
-
   const gen = generationStore;
   const preview = usePreview();
   const processedResultRef = useRef<unknown>(null);
 
   useEffect(() => {
-    fetchStyles().then(d => setCategories(d.categories)).catch(() => {});
+    fetchStyles().then(data => {
+      setCategories(data.categories);
+      if (data.categories.length > 0) {
+        setActiveCategory(data.categories[0].id);
+      }
+    }).catch(() => {});
   }, []);
 
-  // Load result into preview + save history ONCE per result
   useEffect(() => {
     if (gen.result?.compositionPlan && gen.result !== processedResultRef.current) {
       processedResultRef.current = gen.result;
@@ -47,7 +49,6 @@ const Generator = observer(function Generator() {
     }
   }, [gen.result]);
 
-  // Load preview from history if navigated from history page
   useEffect(() => {
     const plan = takePreviewPlan();
     if (plan) {
@@ -59,9 +60,10 @@ const Generator = observer(function Generator() {
 
   const handleSubStyleSelect = (subStyleId: SubStyle) => {
     setSelectedSubStyle(subStyleId);
-    for (const cat of categories) {
-      const preset = cat.subStyles.find(s => s.id === subStyleId);
+    for (const category of categories) {
+      const preset = category.subStyles.find(style => style.id === subStyleId);
       if (preset) {
+        setActiveCategory(category.id);
         setBpm(preset.bpm.default);
         const rawKey = preset.keys[0] || 'D minor';
         const parts = rawKey.split(/\s+/);
@@ -76,7 +78,11 @@ const Generator = observer(function Generator() {
   const handleGenerate = async () => {
     if (!selectedSubStyle || !aiStore.selectedModelId) return;
     const params: GenerationRequest = {
-      style: activeCategory, subStyle: selectedSubStyle, key: selectedKey, bpm, bars,
+      style: activeCategory,
+      subStyle: selectedSubStyle,
+      key: selectedKey,
+      bpm,
+      bars,
       modelId: aiStore.selectedModelId,
     };
     gen.setLoading();
@@ -90,31 +96,47 @@ const Generator = observer(function Generator() {
   };
 
   const selectedPreset = (() => {
-    for (const cat of categories) {
-      const p = cat.subStyles.find(s => s.id === selectedSubStyle);
-      if (p) return p;
+    for (const category of categories) {
+      const preset = category.subStyles.find(style => style.id === selectedSubStyle);
+      if (preset) return preset;
     }
     return null;
   })();
+
+  const activePlan = gen.result?.compositionPlan || preview.loadedPlan;
 
   return (
     <AppLayout
       leftSidebar={
         <div className="sidebar-content">
-          <StyleSelector categories={categories} activeCategory={activeCategory}
-            onCategoryChange={setActiveCategory} selectedSubStyle={selectedSubStyle}
-            onSubStyleSelect={handleSubStyleSelect} />
+          <StyleSelector
+            categories={categories}
+            activeCategory={activeCategory}
+            onCategoryChange={setActiveCategory}
+            selectedSubStyle={selectedSubStyle}
+            onSubStyleSelect={handleSubStyleSelect}
+          />
         </div>
       }
       rightSidebar={
         <div className="sidebar-content">
           <ModelSelector />
-          <ParameterPanel keyRoot={selectedKeyRoot} mode={selectedMode}
-            onKeyChange={(k, m) => { setSelectedKeyRoot(k); setSelectedMode(m); }}
-            bpm={bpm} bars={bars} onBpmChange={setBpm} onBarsChange={setBars}
-            recommendedKeys={selectedPreset?.keys} bpmRange={selectedPreset?.bpm.range} />
-          <GenerateButton onClick={handleGenerate} loading={gen.state === 'loading'}
-            disabled={!selectedSubStyle || !aiStore.selectedModelId} />
+          <ParameterPanel
+            keyRoot={selectedKeyRoot}
+            mode={selectedMode}
+            onKeyChange={(keyRoot, mode) => { setSelectedKeyRoot(keyRoot); setSelectedMode(mode); }}
+            bpm={bpm}
+            bars={bars}
+            onBpmChange={setBpm}
+            onBarsChange={setBars}
+            recommendedKeys={selectedPreset?.keys}
+            bpmRange={selectedPreset?.bpm.range}
+          />
+          <GenerateButton
+            onClick={handleGenerate}
+            loading={gen.state === 'loading'}
+            disabled={!selectedSubStyle || !aiStore.selectedModelId}
+          />
         </div>
       }
     >
@@ -123,35 +145,72 @@ const Generator = observer(function Generator() {
           <div className="main-content__idle">
             <img src={logoUrl} alt="Beat Loop" className="main-content__logo" />
             <div className="main-content__idle-title">选择一种风格开始创作</div>
-            <div className="main-content__idle-sub">在左侧选择 Boom Bap 或 Trap，然后挑选一个子风格</div>
+            <div className="main-content__idle-sub">在左侧搜索艺人、氛围或声音特征，AI 会先选择乐器，再生成对应的 MIDI 轨道</div>
           </div>
         )}
-        {gen.state === 'loading' && <LoadingSpinner message="AI 正在作曲中..." subMessage="根据你的风格选择，AI 正在编排和弦、旋律和鼓组" />}
-        {gen.state === 'error' && <ErrorAlert message={gen.error || '生成失败'} onRetry={handleGenerate} />}
-        {(gen.state === 'success' && gen.result) && (
+
+        {gen.state === 'loading' && (
+          <LoadingSpinner
+            message="AI 正在制作 Beat..."
+            subMessage="正在根据风格选择乐器、设计轨道功能并生成 MIDI 草稿"
+          />
+        )}
+
+        {gen.state === 'error' && (
+          <ErrorAlert message={gen.error || '生成失败'} onRetry={handleGenerate} />
+        )}
+
+        {gen.state === 'success' && gen.result && activePlan && (
           <div className="main-content__results">
-            <PreviewPlayer isPlaying={preview.isPlaying} currentBeat={preview.currentBeat}
-              totalBeats={gen.result.compositionPlan.meta.bars * gen.result.compositionPlan.meta.timeSignature.numerator}
-              bpm={gen.result.compositionPlan.meta.bpm} loop={preview.loop}              onPlay={preview.play} onPause={preview.pause} onSeek={preview.seek} onLoopToggle={() => preview.setLoop(!preview.loop)} />
-            <TrackList tracks={gen.result.compositionPlan.tracks} soloTracks={preview.soloTracks}
-              muteTracks={preview.muteTracks} onSolo={preview.toggleSolo} onMute={preview.toggleMute}
-              chordProgression={gen.result.compositionPlan.chordProgression}
-              bars={gen.result.compositionPlan.meta.bars} bpm={gen.result.compositionPlan.meta.bpm} />
-            <UsageGuide guide={gen.result.compositionPlan.usageGuide} />
+            <PreviewPlayer
+              isPlaying={preview.isPlaying}
+              currentBeat={preview.currentBeat}
+              totalBeats={activePlan.meta.bars * activePlan.meta.timeSignature.numerator}
+              bpm={activePlan.meta.bpm}
+              loop={preview.loop}
+              onPlay={preview.play}
+              onPause={preview.pause}
+              onSeek={preview.seek}
+              onLoopToggle={() => preview.setLoop(!preview.loop)}
+            />
+            <TrackList
+              tracks={activePlan.tracks}
+              soloTracks={preview.soloTracks}
+              muteTracks={preview.muteTracks}
+              onSolo={preview.toggleSolo}
+              onMute={preview.toggleMute}
+              chordProgression={activePlan.chordProgression}
+              bars={activePlan.meta.bars}
+              bpm={activePlan.meta.bpm}
+            />
+            <UsageGuide guide={activePlan.usageGuide} />
             <DownloadButton id={gen.result.id} fileName={gen.result.fileName} meta={gen.result.meta} />
           </div>
         )}
-        {/* Show preview from history — loadedPlan set but no gen.result */}
+
         {preview.loadedPlan && !gen.result && (
           <div className="main-content__results">
-            <PreviewPlayer isPlaying={preview.isPlaying} currentBeat={preview.currentBeat}
+            <PreviewPlayer
+              isPlaying={preview.isPlaying}
+              currentBeat={preview.currentBeat}
               totalBeats={preview.loadedPlan.meta.bars * preview.loadedPlan.meta.timeSignature.numerator}
-              bpm={preview.loadedPlan.meta.bpm} loop={preview.loop}
-              onPlay={preview.play} onPause={preview.pause} onSeek={preview.seek} onLoopToggle={() => preview.setLoop(!preview.loop)} />
-            <TrackList tracks={preview.loadedPlan.tracks} soloTracks={preview.soloTracks}
-              muteTracks={preview.muteTracks} onSolo={preview.toggleSolo} onMute={preview.toggleMute}
+              bpm={preview.loadedPlan.meta.bpm}
+              loop={preview.loop}
+              onPlay={preview.play}
+              onPause={preview.pause}
+              onSeek={preview.seek}
+              onLoopToggle={() => preview.setLoop(!preview.loop)}
+            />
+            <TrackList
+              tracks={preview.loadedPlan.tracks}
+              soloTracks={preview.soloTracks}
+              muteTracks={preview.muteTracks}
+              onSolo={preview.toggleSolo}
+              onMute={preview.toggleMute}
               chordProgression={preview.loadedPlan.chordProgression}
-              bars={preview.loadedPlan.meta.bars} bpm={preview.loadedPlan.meta.bpm} />
+              bars={preview.loadedPlan.meta.bars}
+              bpm={preview.loadedPlan.meta.bpm}
+            />
             <UsageGuide guide={preview.loadedPlan.usageGuide} />
           </div>
         )}
