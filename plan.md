@@ -1,253 +1,365 @@
-# Beat Loop — 开发技术方案
+# Beat Loop 开发技术方案
 
-## 项目概述
+> 更新日期：2026-05-23  
+> 说明：本文档按当前代码库现状整理，用于后续重构和迭代沟通。旧文档中提到的 `shared` workspace、Admin 端口 3002、Codex provider 等内容已与实际代码不一致，本文以当前仓库为准。
 
-一个专注 Hip-Hop Beat 领域的 AI 灵感 MIDI 生成工具。用户选择风格/子风格、调式、BPM，AI 输出结构化作曲计划（JSON），后端编译为精准 MIDI 文件，浏览器端可用正弦波预览。管理系统支持配置不同风格鼓组节奏型。
+## 项目定位
 
-**核心差异化：** 专注 Hip-Hop，AI 出创作决策，后端 TrackBuilder 编译 MIDI 保证格式 100% 正确。
+Beat Loop 是一个专注 Hip-Hop Beat 的 AI MIDI 灵感生成工具。用户选择风格、子风格、调式、BPM、长度和 AI 模型后，后端调用 AI 生成结构化 `CompositionPlan` JSON，再由服务端 MIDI 编译器生成标准多轨 MIDI 文件。浏览器端提供基于 one-shot sample 的预览、轨道列表、使用指南、下载和历史记录能力。
 
----
+核心设计原则：
+
+- AI 负责创作决策：和声、旋律、Bass、编曲层次、使用指南。
+- 后端负责确定性编译：`CompositionPlan` 到 MIDI 的转换由 `TrackBuilder` / `MidiWriter` 完成。
+- 鼓组节奏以数据库模板为准：AI 只输出鼓轨占位，实际预览和 MIDI 编译时使用 DB 中的 step grid 模板。
+- 风格、鼓组、Prompt、模型、one-shot sample 都可以通过 Admin 后台管理。
 
 ## 技术栈
 
-| 层 | 选型 | 理由 |
-|---|------|------|
-| 前端 | React 18 + Vite + TypeScript | 暗色主题定制方便 |
-| 后端 | Node.js + Express + TypeScript (tsx + nodemon) | 前后端同语言 |
-| AI | Claude / OpenAI / 兼容接口 | 抽象层支持多 provider，用户自填 API key |
-| 预览 | Web Audio API | 纯前端，正弦波合成 |
-| 共享层 | npm workspace `/shared` | JSON Schema 前后端共享 |
-| 数据库 | MySQL 8.0 + mysql2 | 风格/鼓组/Prompt 持久化管理 |
-| Admin UI | 独立 Vite + React + Ant Design 5 暗黑主题 :3002 | 清晰隔离，组件丰富 |
-| 样式 | SCSS | 语义化类名，变量/嵌套，可维护 |
-| 图标 | @iconify/react | mdi / phosphor 丰富图标库 |
-| Git | Husky + commitlint | pre-commit tsc 检查 + Conventional Commits |
+| 层 | 当前选型 | 说明 |
+|---|---|---|
+| Monorepo | npm workspaces | 当前 workspace 为 `server`、`client`、`admin` |
+| 后端 | Node.js + Express + TypeScript | 开发时使用 `tsx` + `nodemon`，默认端口 `3001` |
+| 数据库 | MySQL + mysql2 | 保存风格、鼓模板、Prompt、模型、用户、历史、one-shot |
+| AI | Claude / OpenAI / Compatible provider | 模型配置来自 DB，Compatible 可接 DeepSeek 等兼容接口 |
+| MIDI | 自研 TrackBuilder / MidiWriter | 生成 Type 1 多轨 MIDI，PPQ 固定 480 |
+| 用户前端 | React 18 + Vite + TypeScript + MobX + Ant Design | Vite 默认端口 `5273`，代理 `/api` 和 `/samples` 到后端 |
+| Admin 前端 | React 18 + Vite + TypeScript + Ant Design | Vite 默认端口 `5274` |
+| 预览 | Web Audio API + one-shot samples | `SamplePreviewEngine` 负责加载 sample、调音高和播放 |
+| 样式 | SCSS + Ant Design theme token | 暗色主题，主色 `#1DB954` |
+| 图标 | `@iconify/react`、`@ant-design/icons` | 用户前端偏 Iconify，Admin 使用 Ant Design icons |
+| Git 质量门禁 | Husky + commitlint | pre-commit 当前检查 server/client TypeScript |
 
----
+## 当前项目结构
 
-## 项目结构
-
-```
+```text
 beat-inspiration/
-├── package.json              # monorepo 根 (workspaces: shared, server, client, admin)
-├── plan.md                   # 本文件
-├── .husky/
-│   ├── pre-commit            # tsc --noEmit 检查
-│   └── commit-msg            # commitlint 校验
-│
-├── shared/src/types/         # 前后端共享类型
-│   ├── composition.ts        # CompositionPlan, Track, NoteEvent 等
-│   └── styles.ts             # SubStyle, SubStylePreset
-│
-├── server/src/               # Express 后端 :3001
-│   ├── index.ts              # 入口（initDb + seedDatabase → listen）
-│   ├── config/index.ts       # DB/Admin/端口 环境配置
-│   ├── core/                 # MIDI 核心
-│   │   ├── track-builder.ts  # 单轨 MIDI 事件构建
-│   │   ├── midi-writer.ts    # Type 1 MIDI 组装
-│   │   └── midi-helpers.ts   # VLQ、beat→tick
-│   ├── db/                   # MySQL 数据库
-│   │   ├── connection.ts     # mysql2 连接池
-│   │   ├── schema.sql        # 建表 DDL
-│   │   ├── seed.ts           # 14 风格 + 56 鼓组模板 + 3 采样套鼓
-│   │   └── repositories/     # style / drum / prompt CRUD
-│   ├── services/
-│   │   ├── ai/               # AI 抽象层
-│   │   │   ├── prompt-builder.ts    # DB 读 prompt + 鼓组模板注入
-│   │   │   ├── response-parser.ts   # JSON 提取 + 修复 + 重试
-│   │   │   └── claude/openai/compatible.provider.ts
-│   │   ├── midi-compiler.service.ts # JSON→MIDI（鼓组用模板）
-│   │   ├── drum-pattern.service.ts  # DB→step grid→MIDI NoteEvent
-│   │   └── cache.service.ts         # 内存缓存 10min TTL
-│   ├── routes/
-│   │   ├── generate.route.ts  # POST /api/generate
-│   │   ├── styles.route.ts    # GET /api/styles
-│   │   └── admin/             # Admin API (x-admin-key 鉴权)
-│   │       ├── styles.route.ts    # CRUD 风格
-│   │       ├── drums.route.ts     # CRUD 鼓组
-│   │       ├── prompts.route.ts   # R/U Prompt
-│   │       └── kits.route.ts      # R 采样套鼓
-│   ├── middleware/            # admin-auth, error-handler, request-validator
-│   └── data/                  # 静态数据（style-presets, gm-instruments）
-│
-├── client/src/               # React 前端 :3000
-│   ├── App.tsx               # 主组件
-│   ├── components/           # generator/, results/, layout/, common/
-│   ├── hooks/                # useGeneration, usePreview, useLocalStorage
-│   └── services/             # api-client, preview-engine
-│
-└── admin/src/                # Admin 后台 :3002
-    ├── App.tsx               # Ant Design ConfigProvider
-    ├── services/
-    │   ├── admin-api.ts      # Admin API 客户端
-    │   └── drum-machine.ts   # Web Audio 鼓机引擎
-    └── pages/
-        ├── LoginPage.tsx/scss     # Admin Key 登录
-        ├── StyleManager.tsx/scss  # Collapse 分组 + Table + CRUD
-        ├── DrumEditor.tsx/scss    # CSS Grid 64-step + FL 机架式
-        ├── PromptEditor.tsx/scss  # Prompt 模板编辑
-        └── public/samples/   # 鼓采样 .wav 文件
+├── package.json                 # 根 workspace: server, client, admin
+├── plan.md                      # 本文档
+├── AGENTS.md                    # Codex 项目说明
+├── sql/
+│   └── beat_inspiration.sql      # 数据库初始化 SQL
+├── server/
+│   ├── package.json
+│   ├── public/samples/one-shots/ # one-shot wav 文件
+│   └── src/
+│       ├── index.ts              # Express 入口、路由挂载、启动时表补齐
+│       ├── preload.ts            # 环境变量预加载
+│       ├── config/               # 端口、DB、JWT、邮件、Admin Key 配置
+│       ├── core/                 # MIDI 底层：TrackBuilder、MidiWriter、helper
+│       ├── data/                 # 静态 fallback：style presets、GM instruments
+│       ├── db/
+│       │   ├── connection.ts      # MySQL pool
+│       │   ├── schema.sql         # 当前建表 DDL
+│       │   └── repositories/      # style / drum / prompt 仓储
+│       ├── middleware/           # auth、admin-auth、validator、error handler
+│       ├── routes/
+│       │   ├── generate.route.ts  # AI 生成、MIDI 编译、下载
+│       │   ├── styles.route.ts    # 风格列表、风格 sample 分配
+│       │   ├── auth.route.ts      # 登录、注册、验证码、重置密码
+│       │   ├── history.route.ts   # 用户生成历史
+│       │   ├── models.route.ts    # 用户可用模型和自定义模型
+│       │   └── admin/             # Admin API
+│       ├── services/
+│       │   ├── ai/                # Prompt、provider、response parser
+│       │   ├── midi-compiler.service.ts
+│       │   ├── drum-pattern.service.ts
+│       │   ├── model.service.ts
+│       │   ├── cache.service.ts
+│       │   └── email.service.ts
+│       └── types/
+│           └── composition.ts     # 服务端 CompositionPlan 合约
+├── client/
+│   └── src/
+│       ├── App.tsx                # 用户端路由
+│       ├── pages/                 # Generator、History、Settings、Auth pages
+│       ├── components/            # generator / results / layout / auth / common
+│       ├── hooks/                 # usePreview、useGeneration、useLocalStorage
+│       ├── services/              # api-client、sample-preview-engine、preview-bridge
+│       ├── stores/                # MobX: user、ai、generation、history
+│       ├── theme/
+│       └── types/composition.ts   # 客户端 CompositionPlan 合约拷贝
+└── admin/
+    └── src/
+        ├── App.tsx                # Admin 路由和 Ant Design 布局
+        ├── pages/                 # 风格、鼓组、Prompt、模型、用户、历史、one-shot
+        ├── services/admin-api.ts  # Admin API client
+        ├── services/drum-machine.ts
+        └── stores/                # Admin auth store
 ```
 
----
+## 启动方式
 
-## 核心架构流程
+```bash
+npm install
 
-```
-用户选择风格+参数
-       ↓
-Prompt Builder（DB 读取 prompt + 风格知识 + 鼓组模板 JSON）
-       ↓
-AI Provider（Claude / OpenAI / 兼容）
-       ↓
-Response Parser（JSON 提取 → 修复 → 重试）
-       ↓
-CompositionPlan（和声/旋律/贝斯由 AI 出，鼓组来自 DB 模板）
-       ↓
-MIDI Compiler（鼓组轨 = DrumPatternService 编译的模板 notes）
-       ↓                    （旋律轨 = AI 生成的 notes）
-  MIDI Buffer
-       ↓
-返回前端 → 下载 MIDI + 正弦波预览 + 使用指南
+# 同时启动后端、用户前端、Admin
+npm run dev
+
+# 分别启动
+npm run dev:server   # 后端 http://localhost:3001
+npm run dev:client   # 用户前端 http://localhost:5273
+npm run dev:admin    # Admin http://localhost:5274
 ```
 
-**鼓组不再由 AI 自由发挥。** DB 中的 16-step grid 模板定义了每种风格的灵魂节奏型，
-AI 只负责和声走向、旋律、贝斯线条。
+Vite 代理：
 
----
+- `client`：`/api`、`/samples` 默认代理到 `http://localhost:3001`
+- `admin`：`/api`、`/samples` 默认代理到 `http://localhost:3001`
+- 可通过 `VITE_API_TARGET` 覆盖代理目标
 
-## 数据库 Schema（MySQL 8.0，6 张表）
+## 核心生成链路
 
-- **style_presets** — 14 种风格预设（替代硬编码 style-presets.ts）
-- **drum_templates** — 56+ 条鼓组模板，每风格 4+ 乐器，16-step JSON grid
-- **prompt_templates** — System / User prompt 模板（DB 热更新）
-
-鼓组 Step 格式：
-```json
-{"pos": 0, "vel": 100, "prob": 1.0, "ghost": false, "flam": false}
+```text
+Generator 页面选择参数
+  -> POST /api/generate
+  -> validateGenerateRequest
+  -> buildPrompts
+       - 优先读取 DB prompt_templates
+       - 注入 DB 或静态风格知识
+       - 注入 drum_templates 描述
+  -> createProviderFromModel
+       - 根据 modelId 从 ai_models / user_models 读取配置
+       - 创建 Claude / OpenAI / Compatible provider
+  -> provider.generate
+  -> parseCompositionPlan
+       - 提取 JSON
+       - 修复常见格式错误
+       - 尝试截断修复
+       - 校验必需字段
+  -> 覆盖 meta 为用户真实参数
+  -> DrumPatternService 编译鼓模板 notes，覆盖鼓轨占位 notes
+  -> compileCompositionToMidi
+       - 旋律类轨道使用 AI notes
+       - 鼓轨使用 DB 模板 notes
+       - 生成 Type 1 MIDI Buffer
+  -> cacheService 缓存结果
+  -> 登录用户自动写入 generation_history
+  -> 返回 CompositionPlan、MIDI base64、文件名、生成 meta
 ```
 
----
+## CompositionPlan 合约
 
-## API 设计
+当前 `CompositionPlan` 同时存在于：
 
-### 用户 API
-| 方法 | 路径 | 用途 |
-|------|------|------|
-| `GET` | `/api/styles` | 获取所有风格/子风格预设 |
-| `POST` | `/api/generate` | 生成 MIDI |
+- `server/src/types/composition.ts`
+- `client/src/types/composition.ts`
+
+核心结构：
+
+- `meta`：风格、子风格、BPM、Key、bars、timeSignature、PPQ、swing
+- `chordProgression`：小节级和弦进行
+- `tracks`：多轨音符、MIDI channel、GM program、CC、pitch bend
+- `usageGuide`：中文制作建议和每轨使用建议
+
+注意：当前并没有真实的 `shared` workspace，前后端类型是手动复制。后续重构时建议优先恢复共享 contract 包，减少合约漂移风险。
+
+## 后端 API
+
+### Public / User API
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `GET` | `/api/health` | 健康检查 |
+| `GET` | `/api/styles` | 获取风格和子风格 |
+| `GET` | `/api/styles/:id/instruments` | 获取指定风格的 one-shot 分配 |
+| `GET` | `/api/instrument-types` | 获取乐器类型 |
+| `GET` | `/api/one-shots/defaults` | 获取默认 one-shot |
+| `POST` | `/api/generate` | 生成 CompositionPlan 和 MIDI |
 | `GET` | `/api/generate/:id` | 获取缓存结果 |
-| `GET` | `/api/generate/:id/download` | 下载 MIDI |
+| `GET` | `/api/generate/:id/download` | 下载缓存 MIDI |
+| `POST` | `/api/generate/download-from-json` | 从历史 JSON 重新生成 MIDI 下载 |
+| `POST` | `/api/auth/send-code` | 发送验证码 |
+| `POST` | `/api/auth/login` | 登录 |
+| `POST` | `/api/auth/register` | 注册 |
+| `POST` | `/api/auth/reset-password` | 重置密码 |
+| `GET` | `/api/models` | 获取系统模型和当前用户模型 |
+| `POST` | `/api/models` | 新建用户自定义模型 |
+| `PUT` | `/api/models/:id` | 更新用户自定义模型 |
+| `DELETE` | `/api/models/:id` | 删除用户自定义模型 |
+| `GET` | `/api/history` | 获取当前用户历史 |
+| `GET` | `/api/history/:id` | 获取历史详情 |
+| `POST` | `/api/history` | 保存历史 |
+| `DELETE` | `/api/history/:id` | 删除历史 |
 
-### Admin API（x-admin-key 鉴权）
-| 方法 | 路径 | 用途 |
-|------|------|------|
-| `GET` / `POST` | `/api/admin/styles` | 列表/新增风格 |
-| `PUT` / `DELETE` | `/api/admin/styles/:id` | 编辑/删除风格 |
-| `GET` / `POST` | `/api/admin/drums/:styleId` | 获取/新增鼓组模板 |
-| `PUT` / `DELETE` | `/api/admin/drums/:styleId/:drumId` | 编辑/删除鼓组模板 |
-| `GET` / `PUT` | `/api/admin/prompts` | 获取/编辑 Prompt 模板 |
-| `GET` | `/api/admin/kits` | 获取采样套鼓列表 |
+### Admin API
 
----
+Admin API 统一挂载在 `/api/admin`，使用 `x-admin-key` 鉴权。
 
-## Admin 后台（:3002）
+| 模块 | 主要路径 | 说明 |
+|---|---|---|
+| Styles | `/api/admin/styles` | 风格 CRUD |
+| Style instruments | `/api/admin/styles/:id/instruments` | 风格与 one-shot 分配 |
+| Drums | `/api/admin/drums/:styleId` | 鼓模板 CRUD |
+| Prompts | `/api/admin/prompts` | Prompt 更新、版本历史、版本激活 |
+| One-shots | `/api/admin/one-shots` | one-shot 上传、编辑、删除、设默认 |
+| Models | `/api/admin/models` | 系统模型 CRUD、设默认 |
+| Users | `/api/admin/users` | 用户列表、启停、删除 |
+| History | `/api/admin/history` | 全站生成历史列表和详情 |
 
-| 页面 | 功能 |
-|------|------|
-| **LoginPage** | Admin Key 登录 |
-| **StyleManager** | Collapse 分组（BoomBap/Trap），Table + 新增/编辑/删除 |
-| **DrumEditor** | CSS Grid 64-step（4 bar × 16），交替深浅色区分 bar，Off→Accent→Ghost 循环，右键力度，采样预览 |
-| **PromptEditor** | System/User prompt 模板编辑，monospace textarea |
+## 数据库表
 
----
+主要表：
 
-## 配色方案（Splice/Spotify 暗色风格）
+- `style_presets`：风格和子风格知识库，可由 Admin 编辑。
+- `drum_templates`：每个风格下的鼓组 step grid 模板。
+- `prompt_templates`：System/User Prompt 模板。
+- `prompt_versions`：Prompt 版本历史。
+- `instrument_types`：乐器/鼓组类型。
+- `one_shots`：sample 文件元数据。
+- `style_instruments`：风格到 one-shot 的分配。
+- `users`：用户账号。
+- `verification_codes`：验证码，当前在 `index.ts` 启动时补齐。
+- `generation_history`：登录用户生成历史。
+- `ai_models`：系统模型配置。
+- `user_models`：用户自定义模型配置。
 
-| Token | 值 | 用途 |
-|-------|---|------|
-| `--bg-primary` | `#121212` | 主背景 |
-| `--bg-secondary` | `#1E1E1E` | 卡片/面板 |
-| `--bg-tertiary` | `#282828` | Hover/激活态 |
-| `--text-primary` | `#FFFFFF` | 主文字 |
-| `--text-secondary` | `#B3B3B3` | 次要文字 |
-| `--accent-primary` | `#1DB954` | 主强调色（Spotify 绿） |
-| `--border` | `#333333` | 边框/分割线 |
-| `--error` | `#E74C3C` | 错误 |
+当前数据库初始化有两处来源：
 
----
+- `server/src/db/schema.sql`
+- `server/src/index.ts` 中启动时的 `CREATE TABLE IF NOT EXISTS` 和若干 `ALTER TABLE`
 
-## 风格体系（14 种子风格）
+后续重构建议把启动逻辑和迁移逻辑拆开，避免 schema 漂移。
 
-### BoomBap (5)
-| 子风格 | BPM | 特征 |
-|--------|-----|------|
-| Jazz HipHop | 80-100 (90) | 爵士采样、复杂和声 |
-| Lo-Fi HipHop | 70-90 (80) | 温暖尘土感、Swing |
-| East Coast | 85-100 (92) | 硬朗、经典 NYC |
-| New Boom Bap | 80-95 (88) | 现代 Boom Bap |
-| Hardcore | 88-105 (94) | 激进、失真鼓 |
+## 前端架构
 
-### Trap (9)
-| 子风格 | BPM | 特征 |
-|--------|-----|------|
-| Dark Trap | 120-160 (140) | 阴暗、808 主奏 |
-| Drill | 130-150 (140) | UK 风、滑音 808 |
-| Emo Rap | 120-155 (140) | 情绪化、吉他采样 |
-| Cloud Rap | 110-145 (130) | 梦幻氛围 |
-| Memphis | 130-155 (145) | 牛铃、反复 loop |
-| Rage | 135-160 (145) | 高能、锯齿波 |
-| Plugg | 125-145 (135) | 弹性 808 |
-| Melodic Rap | 120-155 (140) | 旋律驱动 |
-| Pop Trap | 120-150 (135) | 商业流行 Trap |
+### 用户端
 
----
+主要页面：
 
-## 关键架构决策
+- `Generator`：生成器主界面，负责风格选择、参数选择、模型选择、生成、预览、下载。
+- `History`：历史记录，支持从历史 JSON 重新下载 MIDI，也可把 plan 传回生成页预览。
+- `Settings`：用户模型管理。
+- `Register` / `ForgotPassword` / `LoginModal`：认证相关。
 
-1. **鼓组模板化** — DB 存储结构化的 16-step grid，MIDI 编译时直接使用，AI 不自由发挥鼓组
-2. **Prompt 模板 DB 化** — System/User prompt 从 DB 读取，Admin 后台编辑实时生效
-3. **FL Studio 兼容** — Meta 轨放最后，每乐器轨自带 tempo/time sig
-4. **Admin 独立项目** — 独立 Vite + Ant Design workspace，清晰隔离
-5. **SCSS 语义化** — 复杂 grid 布局用 CSS Grid + SCSS 变量，不用 inline style
-6. **采样预览引擎** — Web Audio API 鼓机，管理多套鼓组
+状态管理：
 
----
+- `userStore`：JWT、用户信息、登录弹窗。
+- `aiStore`：模型列表、当前模型。
+- `generationStore`：生成状态、生成结果、错误。
+- `historyStore`：本地游客历史和登录用户历史。
+- `usePreview`：预览播放状态、solo/mute、loop、seek、sample 预加载。
 
-## 已完成 vs 待定
+需要注意的现状：
 
-### v0.1.0 ✅
-- [x] 14 种子风格预设 + Prompt 系统
-- [x] Claude / OpenAI / Compatible provider
-- [x] MIDI 编译 + 正弦波预览 + 下载
-- [x] 暗色主题 UI + API Key 管理
+- `useGeneration` 仍保留一套旧生成 state machine，但主页面实际使用 `generationStore`。
+- 历史到生成页的预览传递使用模块级 `preview-bridge`，不是路由 state。
+- Solo/Mute 切换在当前播放中不会立即重建播放计划，需要下次播放或 seek 后才完全生效。
 
-### v0.2.0 ✅
-- [x] MySQL 数据库 + 完整 Schema + 种子数据
-- [x] 56 条鼓组模板（14 风格 × 4 乐器）
-- [x] DrumPatternService + MIDI Compiler 集成
-- [x] Prompt Builder DB 化 + 变量替换
-- [x] FL Studio MIDI 兼容修复
-- [x] Admin 独立项目（Ant Design 暗黑 + SCSS + CSS Grid）
-- [x] 风格管理 + 鼓组编辑器（4 bar 64-step + 采样预览）
-- [x] Prompt 模板热更新
-- [x] Husky + commitlint
-- [x] @iconify/react 图标库
-- [x] 用户提供鼓采样 .wav 文件
+### Admin 端
 
-### 待定
+主要页面：
 
-- [ ] OpenAI Provider 测试
-- [ ] 和弦走向可视化图表
-- [ ] Solo/Mute 实时生效
-- [ ] 更多风格 / 鼓组变奏
+- `StyleManager`：风格 CRUD、风格知识库编辑、风格 sample 分配。
+- `DrumEditor`：鼓模板 step grid 编辑和 sample 预览。
+- `PromptEditor`：Prompt 编辑、版本历史、版本激活。
+- `OneShotManager`：sample 上传、编辑、删除、设默认。
+- `ModelManager`：系统模型配置。
+- `UserManager`：用户启停和删除。
+- `HistoryViewer`：全站生成历史查看。
 
----
+## MIDI 与预览
+
+### MIDI 编译
+
+`compileCompositionToMidi(plan)` 的行为：
+
+- PPQ 固定 `480`。
+- 每个 `CompositionTrack` 生成一个 MIDI track。
+- 非鼓轨如果有 `program`，写入 program change。
+- 写入 CC 和 pitch bend。
+- 鼓轨类型包括 `kick`、`snare`、`clap`、`hihat`、`percussion`、`drumKit`，编译时使用 DB 鼓模板 notes。
+- 所有 note 会被裁剪在歌曲总长度内，保证 EndOfTrack 是最后事件。
+- Meta track 放在最后，用于 FL Studio 兼容。
+
+### 浏览器预览
+
+当前预览不是直接播放 MIDI，而是：
+
+- 后端返回 `CompositionPlan`。
+- 前端 `usePreview` 加载 plan。
+- `SamplePreviewEngine` 根据 track type / programName 找 one-shot。
+- 按 note 的 `beat`、`duration`、`midiNote`、`velocity` 调度 Web Audio 播放。
+- 风格 one-shot 优先来自 `/api/styles/:id/instruments`，兜底来自 `/api/one-shots/defaults`。
+
+## 当前已实现能力
+
+- 14 个 Hip-Hop 子风格知识库。
+- DB 可编辑风格、鼓组、Prompt、模型、one-shot。
+- Claude / OpenAI / Compatible provider 抽象层。
+- DeepSeek 等兼容接口可通过 `compatible` provider 配置。
+- AI 输出 JSON 自动提取、修复、截断修复和一次 retry。
+- 登录、注册、验证码、重置密码。
+- 用户自定义模型。
+- 登录用户历史自动保存，游客本地保存最多 5 条。
+- Admin 管理风格、鼓组、Prompt、one-shot、模型、用户、历史。
+- MIDI 生成和下载。
+- 从历史 JSON 重新生成 MIDI 下载。
+
+## 已知问题与重构观察点
+
+1. `generate.route.ts` 责任过重  
+   当前同时承担 HTTP、AI 编排、debug 落盘、重试、plan 修正、鼓轨覆盖、MIDI 编译、缓存、历史保存。建议抽出 `GenerationService` 或 use-case 层。
+
+2. 前后端类型未共享  
+   `CompositionPlan` 在 server/client 两边复制，后续应建立真实 `shared` workspace 或单独 contract 包。
+
+3. DB schema 初始化不集中  
+   `schema.sql` 和 `index.ts` 启动补表并存，建议引入显式 migration/seed 流程。
+
+4. 前端状态边界需要收束  
+   `generationStore`、`useGeneration`、`usePreview`、`preview-bridge` 分散。后续可以按“生成状态、预览状态、历史状态、模型状态”重新划分。
+
+5. 文案和文件编码需要检查  
+   当前多个文件在 PowerShell 输出中出现 mojibake，可能是终端编码问题，也可能是文件内容已损坏。后续修改中文文案前应先确认实际文件编码。
+
+6. 错误处理大量静默 catch  
+   很多 API 和服务层失败被吞掉，方便 MVP 容错，但不利于排查生产问题。
+
+7. TypeScript 类型仍有较多 `any`  
+   DB row、Admin API、历史 JSON、解析器里有不少 `any`，重构 shared contract 后可以逐步收紧。
+
+8. pre-commit 未覆盖 Admin  
+   当前 `.husky/pre-commit` 检查 server/client，没有检查 admin。
+
+9. OpenAI provider 状态需重新验证  
+   provider 代码存在，但当前项目说明里仍标注“未测试”，建议用真实配置验证一次。
+
+10. 和弦走向可视化尚未实现  
+    目前 `TrackList` 展示和弦信息，但没有完整和弦图表。
+
+## 编码约定
+
+- TypeScript 严格模式，新代码应通过对应 workspace 的 `npm run typecheck`。
+- 文件命名使用 kebab-case，例如 `midi-compiler.service.ts`。
+- React 组件使用 PascalCase。
+- 后端服务类使用 PascalCase，服务文件使用 `.service.ts` 后缀。
+- 修改 `CompositionPlan` 合约时，必须同步检查：
+  - AI Prompt 输出规则
+  - `response-parser`
+  - MIDI compiler
+  - client preview / TrackList / UsageGuide
+  - history JSON 兼容
+- 用户可见文案默认中文。
+- 图标优先使用项目已引入的图标库，不使用 emoji 作为功能图标。
 
 ## 验证方式
 
-1. `npm run dev:server` — 后端 :3001（连接 MySQL + 种子数据）
-2. `npm run dev:client` — 前端 :3000（选择风格 → AI 生成 → 预览 → 下载 MIDI）
-3. `npm run dev:admin` — Admin :3002（管理风格/鼓组/Prompt）
-4. 生成 MIDI → 导入 FL Studio 验证多轨
-5. Admin 修改鼓组模板 → 重新生成验证生效
+文档变更不需要构建。代码变更建议至少执行：
+
+```bash
+npm run typecheck -w server
+npm run typecheck -w client
+npm run typecheck -w admin
+```
+
+端到端手动验证建议：
+
+1. 启动后端并确认 `/api/health` 正常。
+2. 启动用户端，选择风格、模型、参数并生成。
+3. 确认预览、solo/mute、loop、seek、下载 MIDI。
+4. 登录后生成，确认历史自动保存。
+5. 从历史记录重新预览和下载 MIDI。
+6. 启动 Admin，修改风格、鼓模板、Prompt、one-shot 分配。
+7. 重新生成，确认 Admin 修改对生成和预览生效。
+8. 将下载的 MIDI 导入 FL Studio 或其他 DAW，确认多轨、音色、鼓轨和长度正常。
