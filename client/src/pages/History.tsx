@@ -161,8 +161,8 @@ const HistoryPage = observer(function HistoryPage() {
             width: 130,
             ellipsis: true,
             render: (value: string) => value
-              ? <span style={{ color: '#999', fontSize: 12 }}>{value}</span>
-              : <span style={{ color: '#555' }}>-</span>,
+              ? <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{value}</span>
+              : <span style={{ color: 'var(--text-tertiary)' }}>-</span>,
           },
           {
             title: '和弦/中心',

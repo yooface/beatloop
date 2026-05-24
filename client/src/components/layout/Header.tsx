@@ -1,13 +1,15 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Button } from 'antd';
-import { UserOutlined, HistoryOutlined, SettingOutlined } from '@ant-design/icons';
+import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
-import { userStore } from '../../stores';
+import { themeStore, userStore } from '../../stores';
 import './Header.scss';
-import logoUrl from '../../assets/images/logo_white.png';
+import logoDarkUrl from '../../assets/images/logo_white.png';
+import logoLightUrl from '../../assets/images/logo.png';
 
 const Header = observer(function Header() {
   const navigate = useNavigate();
+  const logoUrl = themeStore.isLight ? logoLightUrl : logoDarkUrl;
 
   return (
     <header className="header">
@@ -19,21 +21,30 @@ const Header = observer(function Header() {
       <div style={{ flex: 1 }} />
 
       <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
-        <HistoryOutlined style={{ marginRight: 4 }} />生成历史
+        <Icon icon="mdi:archive-music-outline" className="header__icon" />生成历史
       </NavLink>
 
-      {/* <button className="header__settings" onClick={() => navigate('/settings')} title="设置">
-        <SettingOutlined />
-      </button> */}
+      <button
+        className="header__icon-btn"
+        onClick={() => themeStore.toggle()}
+        title={themeStore.isLight ? '切换到暗色' : '切换到明亮'}
+        aria-label={themeStore.isLight ? '切换到暗色' : '切换到明亮'}
+      >
+        <Icon icon={themeStore.isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
+      </button>
 
       {userStore.isLoggedIn ? (
         <button className="header__user" onClick={() => navigate('/settings')}>
-          <UserOutlined style={{ marginRight: 6 }} />
+          <Icon icon="mdi:account-circle-outline" className="header__icon" />
           {userStore.user?.nickname}
         </button>
       ) : (
-        <Button icon={<UserOutlined />} size="small" onClick={() => userStore.setLoginOpen(true)}
-          style={{ background: 'var(--accent-primary)', border: 'none', color: '#000', fontWeight: 600 }}>
+        <Button
+          icon={<Icon icon="mdi:account-circle-outline" />}
+          size="small"
+          onClick={() => userStore.setLoginOpen(true)}
+          style={{ background: 'var(--accent-primary)', border: 'none', color: 'var(--text-inverse)', fontWeight: 600 }}
+        >
           登录
         </Button>
       )}

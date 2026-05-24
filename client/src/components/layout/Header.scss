@@ -1,5 +1,5 @@
 .header {
-  padding: 0px 24px;
+  padding: 0 24px;
   height: 60px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-secondary);
@@ -24,7 +24,7 @@
   &__title {
     font-size: 17px;
     font-weight: 700;
-    color: var(--text-primary);
+    color: var(--text-logo-primary);
   }
 
   &__link {
@@ -36,15 +36,25 @@
     transition: all 0.15s;
     display: flex;
     align-items: center;
+    gap: 6px;
 
-    &:hover { color: #fff; }
+    &:hover {
+      color: var(--text-primary);
+      background: var(--surface-hover);
+    }
 
     &--active {
-      color: #1DB954;
+      color: var(--accent-primary);
     }
   }
 
-  &__settings {
+  &__icon {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+
+  &__icon-btn {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -54,25 +64,32 @@
     border-radius: 6px;
     background: transparent;
     color: var(--text-secondary);
-    font-size: 16px;
+    font-size: 17px;
     cursor: pointer;
     transition: all 0.15s;
 
-    &:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    &:hover {
+      color: var(--text-primary);
+      background: var(--surface-hover);
+    }
   }
 
   &__user {
     display: flex;
     align-items: center;
+    gap: 7px;
     padding: 4px 12px;
-    border: 1px solid #444;
+    border: 1px solid var(--border);
     border-radius: 6px;
     background: transparent;
-    color: #fff;
+    color: var(--text-primary);
     font-size: 13px;
     cursor: pointer;
-    transition: border-color 0.15s;
+    transition: all 0.15s;
 
-    &:hover { border-color: #888; }
+    &:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
   }
 }

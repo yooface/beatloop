@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Button, Input, message } from 'antd';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { userStore } from '../stores';
-import logoUrl from '../assets/images/logo_white.png';
+import { observer } from 'mobx-react-lite';
+import { themeStore, userStore } from '../stores';
+import logoDarkUrl from '../assets/images/logo_white.png';
+import logoLightUrl from '../assets/images/logo.png';
 import './Register.scss';
 
 const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isValidPassword = (v: string) => /^(?=.*[a-zA-Z])(?=.*\d)[^\s]{10,}$/.test(v);
 
-export default function Register() {
+const Register = observer(function Register() {
   const navigate = useNavigate();
   const location = useLocation();
+  const logoUrl = themeStore.isLight ? logoLightUrl : logoDarkUrl;
   const [email, setEmail] = useState((location.state as any)?.email || '');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
@@ -120,4 +123,6 @@ export default function Register() {
       </div>
     </div>
   );
-}
+});
+
+export default Register;

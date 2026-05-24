@@ -2,3 +2,4 @@ export { aiStore } from './ai.store';
 export { userStore } from './user.store';
 export { historyStore } from './history.store';
 export { generationStore } from './generation.store';
+export { themeStore } from './theme.store';

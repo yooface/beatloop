@@ -33,7 +33,7 @@
 
     &--active {
       background: var(--accent-primary);
-      color: #000;
+      color: var(--text-inverse);
       border-color: var(--accent-primary);
     }
   }
@@ -82,7 +82,7 @@
     transition: border-color 0.15s, background 0.15s;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.04);
+      background: var(--surface-muted);
     }
 
     &--muted {
@@ -94,7 +94,7 @@
     }
 
     &--selected {
-      border-color: rgba(29, 185, 84, 0.55);
+      border-color: var(--accent-border);
       background: var(--accent-muted);
     }
   }
@@ -171,17 +171,17 @@
 
     &--solo {
       background: var(--accent-primary);
-      color: #000;
+      color: var(--text-inverse);
     }
 
     &--mute {
       background: var(--error);
-      color: #fff;
+      color: var(--text-inverse);
     }
 
     &--active {
       background: var(--accent-primary);
-      color: #000;
+      color: var(--text-inverse);
     }
   }
 
@@ -207,7 +207,7 @@
       padding: 3px 8px;
       border: 1px solid var(--border);
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.04);
+      background: var(--surface-muted);
     }
   }
 
@@ -232,7 +232,7 @@
     div {
       min-width: 0;
       padding: 10px;
-      background: rgba(255, 255, 255, 0.03);
+      background: var(--surface-muted);
       border-radius: var(--radius-sm);
     }
 
@@ -256,7 +256,7 @@
   &__inspector-note {
     margin-top: 10px;
     padding: 10px 12px;
-    background: rgba(29, 185, 84, 0.07);
+    background: var(--accent-soft);
     border-left: 3px solid var(--accent-primary);
     border-radius: var(--radius-sm);
 

@@ -7,10 +7,10 @@
     top: 20px;
     right: 20px;
     cursor: pointer;
-    color: #555;
+    color: var(--text-tertiary);
     font-size: 16px;
     line-height: 1;
-    &:hover { color: #aaa; }
+    &:hover { color: var(--text-secondary); }
   }
 
   &__brand {
@@ -30,7 +30,7 @@
   &__brand-name {
     font-size: 18px;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-primary);
   }
 
   &__header {
@@ -43,18 +43,18 @@
   &__title {
     font-size: 20px;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-primary);
   }
 
   &__register-hint {
     font-size: 13px;
-    color: #999;
+    color: var(--text-secondary);
 
     .ant-btn-link {
       font-size: 13px;
-      color: #1DB954 !important;
+      color: var(--accent-primary) !important;
       padding: 0;
-      &:hover { color: #1ed760 !important; }
+      &:hover { color: var(--accent-hover) !important; }
     }
   }
 
@@ -65,18 +65,18 @@
 
     .ant-input-lg,
     .ant-input-affix-wrapper-lg {
-      background: #2a2a2a;
-      border-color: #3a3a3a;
-      color: #fff;
-      &:focus, &:hover { border-color: #1DB954; }
+      background: var(--bg-tertiary);
+      border-color: var(--border);
+      color: var(--text-primary);
+      &:focus, &:hover { border-color: var(--accent-primary); }
       .ant-input {
         background: transparent;
-        color: #fff;
-        &::placeholder { color: #666; }
+        color: var(--text-primary);
+        &::placeholder { color: var(--text-tertiary); }
       }
       .ant-input-password-icon {
-        color: #666;
-        &:hover { color: #999; }
+        color: var(--text-tertiary);
+        &:hover { color: var(--text-secondary); }
       }
     }
   }
@@ -88,14 +88,14 @@
     > .ant-input-affix-wrapper-lg,
     > .ant-input-lg {
       flex: 1;
-      background: #2a2a2a;
-      border-color: #3a3a3a;
-      color: #fff;
-      &:focus, &:hover { border-color: #1DB954; }
+      background: var(--bg-tertiary);
+      border-color: var(--border);
+      color: var(--text-primary);
+      &:focus, &:hover { border-color: var(--accent-primary); }
       input {
         background: transparent;
-        color: #fff;
-        &::placeholder { color: #666; }
+        color: var(--text-primary);
+        &::placeholder { color: var(--text-tertiary); }
       }
     }
   }
@@ -107,29 +107,29 @@
   }
 
   &__options-text {
-    color: #999;
+    color: var(--text-secondary);
     font-size: 13px;
   }
 
   &__mode-switch {
     font-size: 13px;
-    color: #999 !important;
+    color: var(--text-secondary) !important;
     padding: 0;
-    &:hover { color: #1DB954 !important; }
+    &:hover { color: var(--accent-primary) !important; }
   }
 
   &__footer {
     margin-top: 16px;
     .ant-btn-link {
       font-size: 13px;
-      color: #999 !important;
-      &:hover { color: #1DB954 !important; }
+      color: var(--text-secondary) !important;
+      &:hover { color: var(--accent-primary) !important; }
     }
   }
 
   &__hint {
     margin-top: 12px;
-    color: #faad14;
+    color: var(--warning);
     font-size: 12px;
   }
 }

@@ -1,8 +1,10 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider, theme as antTheme, Spin } from 'antd';
+import { observer } from 'mobx-react-lite';
 import Header from './components/layout/Header';
 import LoginModal from './components/auth/LoginModal';
+import { themeStore } from './stores';
 import './App.scss';
 
 const Generator = lazy(() => import('./pages/Generator'));
@@ -17,16 +19,21 @@ const PageLoader = () => (
   </div>
 );
 
-export default function App() {
+const App = observer(function App() {
+  const isLight = themeStore.isLight;
+
   return (
     <ConfigProvider
       theme={{
-        algorithm: antTheme.darkAlgorithm,
+        algorithm: isLight ? antTheme.defaultAlgorithm : antTheme.darkAlgorithm,
         token: {
-          colorPrimary: '#1DB954',
+          colorPrimary: isLight ? '#168E43' : '#1DB954',
           borderRadius: 6,
-          colorBgContainer: '#1E1E1E',
-          colorBgLayout: '#121212',
+          colorBgContainer: isLight ? '#FFFFFF' : '#1E1E1E',
+          colorBgLayout: isLight ? '#F4F5F1' : '#121212',
+          colorText: isLight ? '#161915' : '#FFFFFF',
+          colorTextSecondary: isLight ? '#51584F' : '#B3B3B3',
+          colorBorder: isLight ? '#DADDD4' : '#333333',
         },
       }}
     >
@@ -46,4 +53,6 @@ export default function App() {
       </BrowserRouter>
     </ConfigProvider>
   );
-}
+});
+
+export default App;

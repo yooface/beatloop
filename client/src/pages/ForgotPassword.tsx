@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Button, Input, message } from 'antd';
 import { useNavigate, Link } from 'react-router-dom';
-import { userStore } from '../stores';
-import logoUrl from '../assets/images/logo_white.png';
+import { observer } from 'mobx-react-lite';
+import { themeStore, userStore } from '../stores';
+import logoDarkUrl from '../assets/images/logo_white.png';
+import logoLightUrl from '../assets/images/logo.png';
 import './ForgotPassword.scss';
 
 const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isValidPassword = (v: string) => /^(?=.*[a-zA-Z])(?=.*\d)[^\s]{10,}$/.test(v);
 
-export default function ForgotPassword() {
+const ForgotPassword = observer(function ForgotPassword() {
   const navigate = useNavigate();
+  const logoUrl = themeStore.isLight ? logoLightUrl : logoDarkUrl;
   const [step, setStep] = useState<'email' | 'reset'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -132,4 +135,6 @@ export default function ForgotPassword() {
       </div>
     </div>
   );
-}
+});
+
+export default ForgotPassword;

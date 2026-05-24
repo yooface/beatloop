@@ -12,25 +12,25 @@
   &__heading {
     font-size: 28px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-primary);
     margin: 0 0 6px;
     letter-spacing: -0.3px;
   }
 
   &__sub {
     font-size: 14px;
-    color: #888;
+    color: var(--text-tertiary);
     margin: 0;
   }
 
   &__guest-badge {
     padding: 6px 16px;
-    background: rgba(250, 173, 20, 0.1);
-    border: 1px solid rgba(250, 173, 20, 0.25);
+    background: var(--warning-muted);
+    border: 1px solid var(--warning-border);
     border-radius: 20px;
     font-size: 13px;
-    color: #faad14;
-    a { color: #1DB954; cursor: pointer; text-decoration: underline; }
+    color: var(--warning);
+    a { color: var(--accent-primary); cursor: pointer; text-decoration: underline; }
   }
 
   &__actions {
@@ -45,9 +45,9 @@
     display: flex;
     align-items: center;
     padding: 3px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--border-muted);
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.035);
+    background: var(--surface-muted);
   }
 
   &__view-switch-btn {
@@ -59,7 +59,7 @@
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #aaa;
+    color: var(--text-secondary);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -71,21 +71,21 @@
     }
 
     span {
-      color: #777;
+      color: var(--text-tertiary);
       font-size: 11px;
       font-variant-numeric: tabular-nums;
     }
 
     &:hover {
-      color: #eee;
+      color: var(--text-primary);
     }
 
     &--active {
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
+      background: var(--border-muted);
+      color: var(--text-primary);
 
       svg {
-        color: #ffffff;
+        color: var(--text-primary);
       }
     }
   }
@@ -97,24 +97,24 @@
   }
 
   .ant-table-thead > tr > th {
-    background: rgba(255, 255, 255, 0.03) !important;
-    color: #888 !important;
+    background: var(--surface-muted) !important;
+    color: var(--text-tertiary) !important;
     font-weight: 500;
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-bottom: 1px solid var(--surface-soft) !important;
     padding: 14px 16px !important;
   }
 
   .ant-table-tbody > tr > td {
     padding: 16px !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+    border-bottom: 1px solid var(--surface-muted) !important;
     font-size: 14px;
   }
 
   .ant-table-tbody > tr:hover > td {
-    background: rgba(29, 185, 84, 0.03) !important;
+    background: var(--accent-soft) !important;
   }
 
   // Fixed right column: remove antd default white background + shadow
@@ -125,11 +125,11 @@
   }
   .ant-table-thead > tr > th.ant-table-cell-fix-right,
   .ant-table-thead > tr > th.ant-table-cell-fix-right-first {
-    background: rgba(255, 255, 255, 0.03) !important;
+    background: var(--surface-muted) !important;
   }
   .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right,
   .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right-first {
-    background: rgba(29, 185, 84, 0.03) !important;
+    background: var(--accent-soft) !important;
   }
 
   &__star-btn {
@@ -141,7 +141,7 @@
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #666;
+    color: var(--text-tertiary);
     cursor: pointer;
     transition: all 0.18s ease;
 
@@ -151,12 +151,12 @@
     }
 
     &:hover {
-      color: #f5d46b;
-      background: rgba(255, 210, 77, 0.1);
+      color: var(--star-hover);
+      background: var(--star-muted);
     }
 
     &--active {
-      color: #ffd24d;
+      color: var(--star);
     }
   }
 
@@ -168,7 +168,7 @@
 
   &__style-cat {
     font-size: 12px;
-    color: #666;
+    color: var(--text-tertiary);
   }
 
   &__chords {
@@ -179,12 +179,12 @@
 
   &__chord {
     padding: 3px 10px;
-    background: rgba(29, 185, 84, 0.1);
-    border: 1px solid rgba(29, 185, 84, 0.2);
+    background: var(--accent-muted);
+    border: 1px solid var(--accent-border);
     border-radius: 4px;
     font-size: 13px;
     font-weight: 500;
-    color: #1DB954;
+    color: var(--accent-primary);
     font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
   }
 
@@ -206,10 +206,10 @@
     justify-content: center;
     width: 30px;
     height: 30px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--surface-hover);
     border-radius: 7px;
-    background: rgba(255, 255, 255, 0.035);
-    color: #9a9a9a;
+    background: var(--surface-muted);
+    color: var(--text-tertiary);
     cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 
@@ -219,9 +219,9 @@
     }
 
     &:hover {
-      border-color: rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.08);
-      color: #f2f2f2;
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+      color: var(--text-primary);
       // transform: translateY(-1px);
     }
 
@@ -230,9 +230,9 @@
     }
 
     &--danger:hover {
-      border-color: rgba(255, 77, 79, 0.28);
-      background: rgba(255, 77, 79, 0.1);
-      color: #ff7875;
+      border-color: var(--error-border);
+      background: var(--error-muted);
+      color: var(--error);
     }
   }
 }

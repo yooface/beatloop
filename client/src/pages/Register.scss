@@ -28,13 +28,13 @@
   &__brand-name {
     font-size: 18px;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-primary);
   }
 
   &__title {
     font-size: 22px;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-primary);
     margin: 0 0 24px;
   }
 
@@ -45,18 +45,18 @@
 
     .ant-input-lg,
     .ant-input-affix-wrapper-lg {
-      background: #2a2a2a;
-      border-color: #3a3a3a;
-      color: #fff;
-      &:focus, &:hover { border-color: #1DB954; }
+      background: var(--bg-tertiary);
+      border-color: var(--border);
+      color: var(--text-primary);
+      &:focus, &:hover { border-color: var(--accent-primary); }
       .ant-input {
         background: transparent;
-        color: #fff;
-        &::placeholder { color: #666; }
+        color: var(--text-primary);
+        &::placeholder { color: var(--text-tertiary); }
       }
       .ant-input-password-icon {
-        color: #666;
-        &:hover { color: #999; }
+        color: var(--text-tertiary);
+        &:hover { color: var(--text-secondary); }
       }
     }
   }
@@ -68,27 +68,27 @@
     > .ant-input-affix-wrapper-lg,
     > .ant-input-lg {
       flex: 1;
-      background: #2a2a2a;
-      border-color: #3a3a3a;
-      color: #fff;
-      &:focus, &:hover { border-color: #1DB954; }
+      background: var(--bg-tertiary);
+      border-color: var(--border);
+      color: var(--text-primary);
+      &:focus, &:hover { border-color: var(--accent-primary); }
       input {
         background: transparent;
-        color: #fff;
-        &::placeholder { color: #666; }
+        color: var(--text-primary);
+        &::placeholder { color: var(--text-tertiary); }
       }
     }
   }
 
   &__footer {
     margin-top: 24px;
-    color: #999;
+    color: var(--text-secondary);
     font-size: 14px;
 
     a {
-      color: #1DB954;
+      color: var(--accent-primary);
       margin-left: 6px;
-      &:hover { color: #1ed760; }
+      &:hover { color: var(--accent-hover); }
     }
   }
 }

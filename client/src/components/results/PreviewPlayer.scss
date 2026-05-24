@@ -28,7 +28,7 @@
 
     &--active {
       background: var(--accent-primary);
-      color: #000;
+      color: var(--text-inverse);
       border-color: var(--accent-primary);
     }
   }
