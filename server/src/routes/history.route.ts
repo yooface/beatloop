@@ -4,33 +4,45 @@ import { authJWT } from '../middleware/auth-jwt';
 
 const router = Router();
 
-// All history routes require login
 router.use(authJWT);
 
-// GET /api/history — list user's generation history
+// GET /api/history - list user's generation history
 router.get('/', async (req, res) => {
+  const onlyStarred = req.query.starred === 'true';
+  const whereClause = onlyStarred ? 'WHERE user_id = ? AND is_starred = 1' : 'WHERE user_id = ?';
+
   const [rows] = await getPool().query(
-    `SELECT id, style, sub_style, \`key\` as key_name, bpm, bars, model_name, model_id, composition_json, created_at
-     FROM generation_history WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`,
+    `SELECT id, style, sub_style, \`key\` as key_name, bpm, bars, model_name, model_id, composition_json, is_starred, created_at
+     FROM generation_history ${whereClause} ORDER BY created_at DESC LIMIT 50`,
     [req.user!.userId],
   );
+
   res.json({ history: rows });
 });
 
-// GET /api/history/:id — get single record with full JSON
+// GET /api/history/:id - get single record with full JSON
 router.get('/:id', async (req, res) => {
   const [rows] = await getPool().query(
     'SELECT * FROM generation_history WHERE id = ? AND user_id = ?',
     [req.params.id, req.user!.userId],
   ) as any;
-  if (!rows[0]) { res.status(404).json({ error: 'Not found' }); return; }
+
+  if (!rows[0]) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+
   res.json({ record: rows[0] });
 });
 
-// POST /api/history — save new generation record
+// POST /api/history - save new generation record
 router.post('/', async (req, res) => {
   const { style, subStyle, key: keyName, bpm, bars, compositionJson } = req.body;
-  if (!compositionJson) { res.status(400).json({ error: 'compositionJson required' }); return; }
+
+  if (!compositionJson) {
+    res.status(400).json({ error: 'compositionJson required' });
+    return;
+  }
 
   const [result] = await getPool().query(
     `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, composition_json)
@@ -41,9 +53,29 @@ router.post('/', async (req, res) => {
   res.status(201).json({ id: result.insertId });
 });
 
+// PATCH /api/history/:id/star - toggle favorite state
+router.patch('/:id/star', async (req, res) => {
+  const isStarred = req.body?.starred ? 1 : 0;
+  const [result] = await getPool().query(
+    'UPDATE generation_history SET is_starred = ? WHERE id = ? AND user_id = ?',
+    [isStarred, req.params.id, req.user!.userId],
+  ) as any;
+
+  if (!result.affectedRows) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+
+  res.json({ ok: true, isStarred: Boolean(isStarred) });
+});
+
 // DELETE /api/history/:id
 router.delete('/:id', async (req, res) => {
-  await getPool().query('DELETE FROM generation_history WHERE id = ? AND user_id = ?', [req.params.id, req.user!.userId]);
+  await getPool().query(
+    'DELETE FROM generation_history WHERE id = ? AND user_id = ?',
+    [req.params.id, req.user!.userId],
+  );
+
   res.json({ ok: true });
 });
 

@@ -15,12 +15,24 @@ export interface HistoryItem {
   bars: number;
   modelName: string;
   createdAt: string;
+  isStarred: boolean;
+}
+
+function parseCompositionJson(value: unknown): CompositionPlan {
+  return typeof value === 'string' ? JSON.parse(value) : value as CompositionPlan;
+}
+
+function normalizeHistoryItem(item: HistoryItem): HistoryItem {
+  return {
+    ...item,
+    isStarred: Boolean(item.isStarred),
+  };
 }
 
 function mapServerHistory(record: any): HistoryItem {
   return {
     id: record.id,
-    compositionPlan: typeof record.composition_json === 'string' ? JSON.parse(record.composition_json) : record.composition_json,
+    compositionPlan: parseCompositionJson(record.composition_json),
     style: record.style,
     subStyle: record.sub_style,
     key: record.key_name,
@@ -28,12 +40,14 @@ function mapServerHistory(record: any): HistoryItem {
     bars: record.bars,
     modelName: record.model_name || '',
     createdAt: record.created_at,
+    isStarred: record.is_starred === 1 || record.is_starred === true,
   };
 }
 
 class HistoryStore {
   items: HistoryItem[] = [];
   previewPlan: CompositionPlan | null = null;
+  showStarredOnly = false;
 
   constructor() {
     this.items = this.loadGuest();
@@ -43,7 +57,8 @@ class HistoryStore {
   private loadGuest(): HistoryItem[] {
     try {
       const raw = localStorage.getItem(GUEST_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const items = raw ? JSON.parse(raw) as HistoryItem[] : [];
+      return items.map(normalizeHistoryItem);
     } catch {
       return [];
     }
@@ -51,6 +66,13 @@ class HistoryStore {
 
   private saveGuest() {
     localStorage.setItem(GUEST_KEY, JSON.stringify(this.items.slice(0, MAX_GUEST)));
+  }
+
+  private replaceItem(id: number | undefined, createdAt: string, patch: Partial<HistoryItem>) {
+    this.items = this.items.map(item => {
+      const sameItem = id ? item.id === id : item.createdAt === createdAt;
+      return sameItem ? { ...item, ...patch } : item;
+    });
   }
 
   async fetch() {
@@ -64,7 +86,7 @@ class HistoryStore {
       const data = await resp.json();
       this.items = (data.history || []).map(mapServerHistory);
     } catch {
-      // 历史记录不是生成主流程，失败时保持当前列表。
+      // 历史记录不是生成主流程，失败时保留当前列表。
     }
   }
 
@@ -79,6 +101,7 @@ class HistoryStore {
       bars: plan.meta.bars,
       modelName: '',
       createdAt: new Date().toISOString(),
+      isStarred: false,
     };
 
     if (userStore.isLoggedIn) {
@@ -97,17 +120,55 @@ class HistoryStore {
     this.saveGuest();
   }
 
+  async toggleStar(item: HistoryItem) {
+    const nextValue = !item.isStarred;
+    this.replaceItem(item.id, item.createdAt, { isStarred: nextValue });
+
+    if (!userStore.isLoggedIn) {
+      this.saveGuest();
+      return;
+    }
+
+    if (!item.id) return;
+
+    try {
+      const resp = await fetch(`/api/history/${item.id}/star`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...userStore.authHeaders },
+        body: JSON.stringify({ starred: nextValue }),
+      });
+
+      if (!resp.ok) throw new Error('Star update failed');
+    } catch (error) {
+      this.replaceItem(item.id, item.createdAt, { isStarred: item.isStarred });
+      throw error;
+    }
+  }
+
   async remove(id: number | undefined) {
     if (!id) return;
     if (userStore.isLoggedIn) {
       try {
         await fetch(`/api/history/${id}`, { method: 'DELETE', headers: userStore.authHeaders });
       } catch {
-        // 删除失败时仍然从当前视图移除，下一次刷新会以服务端为准。
+        // 删除失败时仍从当前视图移除，下次刷新会以服务端为准。
       }
     }
+
     this.items = this.items.filter(item => item.id !== id);
     if (!userStore.isLoggedIn) this.saveGuest();
+  }
+
+  setShowStarredOnly(value: boolean) {
+    this.showStarredOnly = value;
+  }
+
+  get starredCount() {
+    return this.items.filter(item => item.isStarred).length;
+  }
+
+  get visibleItems() {
+    return this.showStarredOnly ? this.items.filter(item => item.isStarred) : this.items;
   }
 
   get limitReached() {

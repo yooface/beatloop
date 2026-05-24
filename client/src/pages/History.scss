@@ -3,8 +3,9 @@
 
   &__top {
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: space-between;
+    gap: 24px;
     margin-bottom: 32px;
   }
 
@@ -30,6 +31,63 @@
     font-size: 13px;
     color: #faad14;
     a { color: #1DB954; cursor: pointer; text-decoration: underline; }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__view-switch {
+    display: flex;
+    align-items: center;
+    padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.035);
+  }
+
+  &__view-switch-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #aaa;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    span {
+      color: #777;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &:hover {
+      color: #eee;
+    }
+
+    &--active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+
+      svg {
+        color: #ffffff;
+      }
+    }
   }
 }
 
@@ -74,6 +132,34 @@
     background: rgba(29, 185, 84, 0.03) !important;
   }
 
+  &__star-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.18s ease;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      color: #f5d46b;
+      background: rgba(255, 210, 77, 0.1);
+    }
+
+    &--active {
+      color: #ffd24d;
+    }
+  }
+
   &__style {
     display: flex;
     align-items: center;
@@ -106,5 +192,47 @@
     display: flex;
     flex-wrap: wrap;
     gap: 2px;
+  }
+
+  &__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.035);
+    color: #9a9a9a;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+
+    svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    &:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f2f2f2;
+      // transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+
+    &--danger:hover {
+      border-color: rgba(255, 77, 79, 0.28);
+      background: rgba(255, 77, 79, 0.1);
+      color: #ff7875;
+    }
   }
 }

@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS generation_history (
   model_name VARCHAR(64) DEFAULT '',
   model_id INT DEFAULT 0,
   composition_json JSON NOT NULL,
+  is_starred TINYINT(1) DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

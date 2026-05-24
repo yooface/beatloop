@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Table, Button, Tag, Popconfirm, message } from 'antd';
-import { PlayCircleOutlined, DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Table, Tag, Popconfirm, message } from 'antd';
+import { Icon } from '@iconify/react';
 import { useNavigate } from 'react-router-dom';
 import { generationStore, historyStore, userStore } from '../stores';
 import type { HistoryItem } from '../stores/history.store';
@@ -33,6 +33,7 @@ function categoryColor(style: string) {
 
 const HistoryPage = observer(function HistoryPage() {
   const navigate = useNavigate();
+  const visibleItems = historyStore.visibleItems;
 
   useEffect(() => {
     historyStore.fetch();
@@ -52,6 +53,7 @@ const HistoryPage = observer(function HistoryPage() {
         body: JSON.stringify({ compositionPlan: item.compositionPlan }),
       });
       if (!resp.ok) throw new Error('Download failed');
+
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -68,6 +70,14 @@ const HistoryPage = observer(function HistoryPage() {
     await historyStore.remove(item.id);
   };
 
+  const handleToggleStar = async (item: HistoryItem) => {
+    try {
+      await historyStore.toggleStar(item);
+    } catch {
+      message.error('星标更新失败');
+    }
+  };
+
   return (
     <div className="history-page">
       <div className="history-page__top">
@@ -75,20 +85,62 @@ const HistoryPage = observer(function HistoryPage() {
           <h1 className="history-page__heading">生成历史</h1>
           <p className="history-page__sub">浏览、预览和下载你的 Beat 创作记录</p>
         </div>
-        {!userStore.isLoggedIn && (
-          <span className="history-page__guest-badge">
-            访客模式 · 最多 5 条 · <a onClick={() => userStore.setLoginOpen(true)}>登录解锁</a>
-          </span>
-        )}
+        <div className="history-page__actions">
+          {!userStore.isLoggedIn && (
+            <span className="history-page__guest-badge">
+              访客模式 · 最多 5 条 · <a onClick={() => userStore.setLoginOpen(true)}>登录解锁</a>
+            </span>
+          )}
+          <div className="history-page__view-switch" role="group" aria-label="历史记录筛选">
+            <button
+              type="button"
+              className={!historyStore.showStarredOnly ? 'history-page__view-switch-btn history-page__view-switch-btn--active' : 'history-page__view-switch-btn'}
+              onClick={() => historyStore.setShowStarredOnly(false)}
+            >
+              <Icon icon="mdi:view-list-outline" />
+              全部
+              <span>{historyStore.items.length}</span>
+            </button>
+            <button
+              type="button"
+              className={historyStore.showStarredOnly ? 'history-page__view-switch-btn history-page__view-switch-btn--active' : 'history-page__view-switch-btn'}
+              onClick={() => historyStore.setShowStarredOnly(true)}
+            >
+              <Icon icon="mdi:star" />
+              星标
+              <span>{historyStore.starredCount}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <Table<HistoryItem>
         className="history-table"
-        dataSource={historyStore.items}
+        dataSource={visibleItems}
         rowKey={record => String(record.id || record.createdAt)}
-        pagination={historyStore.items.length > 15 ? { pageSize: 15, showSizeChanger: false } : false}
-        locale={{ emptyText: '还没有生成记录，去首页创作一条吧' }}
+        pagination={visibleItems.length > 15 ? { pageSize: 15, showSizeChanger: false } : false}
+        locale={{
+          emptyText: historyStore.showStarredOnly
+            ? '还没有星标记录，点亮喜欢的生成结果后就会出现在这里'
+            : '还没有生成记录，去首页创作一条吧',
+        }}
         columns={[
+          {
+            title: '',
+            key: 'star',
+            width: 56,
+            render: (_, record) => (
+              <button
+                type="button"
+                className={`history-table__star-btn${record.isStarred ? ' history-table__star-btn--active' : ''}`}
+                title={record.isStarred ? '取消星标' : '标为星标'}
+                aria-label={record.isStarred ? '取消星标' : '标为星标'}
+                onClick={() => handleToggleStar(record)}
+              >
+                <Icon icon={record.isStarred ? 'mdi:star' : 'mdi:star-outline'} />
+              </button>
+            ),
+          },
           {
             title: '风格',
             key: 'style',
@@ -108,7 +160,9 @@ const HistoryPage = observer(function HistoryPage() {
             key: 'modelName',
             width: 130,
             ellipsis: true,
-            render: (value: string) => value ? <span style={{ color: '#999', fontSize: 12 }}>{value}</span> : <span style={{ color: '#555' }}>-</span>,
+            render: (value: string) => value
+              ? <span style={{ color: '#999', fontSize: 12 }}>{value}</span>
+              : <span style={{ color: '#555' }}>-</span>,
           },
           {
             title: '和弦/中心',
@@ -153,13 +207,36 @@ const HistoryPage = observer(function HistoryPage() {
             width: 120,
             fixed: 'right',
             render: (_, record) => (
-              <Button.Group>
-                <Button size="small" icon={<PlayCircleOutlined />} onClick={() => handlePreview(record)} />
-                <Button size="small" icon={<DownloadOutlined />} onClick={() => handleDownload(record)} />
+              <div className="history-table__actions">
+                <button
+                  type="button"
+                  className="history-table__action-btn"
+                  title="预览"
+                  aria-label="预览"
+                  onClick={() => handlePreview(record)}
+                >
+                  <Icon icon="mdi:play" />
+                </button>
+                <button
+                  type="button"
+                  className="history-table__action-btn"
+                  title="下载 MIDI"
+                  aria-label="下载 MIDI"
+                  onClick={() => handleDownload(record)}
+                >
+                  <Icon icon="mdi:download" />
+                </button>
                 <Popconfirm title="删除这条记录？" onConfirm={() => handleDelete(record)} okText="删除" cancelText="取消">
-                  <Button size="small" danger icon={<DeleteOutlined />} />
+                  <button
+                    type="button"
+                    className="history-table__action-btn history-table__action-btn--danger"
+                    title="删除"
+                    aria-label="删除"
+                  >
+                    <Icon icon="mdi:trash-can-outline" />
+                  </button>
                 </Popconfirm>
-              </Button.Group>
+              </div>
             ),
           },
         ]}
