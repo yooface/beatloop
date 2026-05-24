@@ -13,6 +13,7 @@ export class OpenAIProvider implements IAIProvider {
   }
 
   async generate(payload: PromptPayload): Promise<AIProviderResponse> {
+    console.log(`[OpenAIProvider] Calling model=${this.model}, maxTokens=${payload.maxTokens}, temperature=${payload.temperature}`);
     const resp = await this.client.chat.completions.create({
       model: this.model,
       max_tokens: payload.maxTokens,
@@ -24,8 +25,15 @@ export class OpenAIProvider implements IAIProvider {
       ],
     });
 
+    const text = resp.choices[0]?.message?.content || '';
+    console.log(
+      `[OpenAIProvider] Success. model=${resp.model}, finish=${resp.choices[0]?.finish_reason || 'stop'}, ` +
+      `tokens=${resp.usage?.total_tokens ?? 'n/a'}, textLength=${text.length}`,
+    );
+    console.log(`[OpenAIProvider] Text preview: ${text.slice(0, 500)}`);
+
     return {
-      text: resp.choices[0]?.message?.content || '',
+      text,
       tokensUsed: resp.usage?.total_tokens,
       model: resp.model,
       finishReason: resp.choices[0]?.finish_reason || 'stop',

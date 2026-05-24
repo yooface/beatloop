@@ -25,8 +25,7 @@ export class CompatibleProvider implements IAIProvider {
     };
 
     console.log(`[CompatibleProvider] Calling ${this.endpoint}`);
-    console.log(`[CompatibleProvider] Model: ${this.model}, maxTokens: ${payload.maxTokens}`);
-    console.log(`[CompatibleProvider] API Key prefix: ${this.apiKey.slice(0, 8)}... (length: ${this.apiKey.length})`);
+    console.log(`[CompatibleProvider] Model: ${this.model}, maxTokens: ${payload.maxTokens}, temperature: ${payload.temperature}`);
 
     let resp: Response;
     try {
@@ -53,7 +52,6 @@ export class CompatibleProvider implements IAIProvider {
     }
 
     console.log(`[CompatibleProvider] Response body length: ${rawBody.length}`);
-    console.log(`[CompatibleProvider] Response first 500 chars: ${rawBody.slice(0, 500)}`);
 
     let data: {
       choices?: { message?: { content?: string }; finish_reason?: string }[];
@@ -103,7 +101,11 @@ export class CompatibleProvider implements IAIProvider {
       );
     }
 
-    console.log(`[CompatibleProvider] Success! Response text length: ${text.length}`);
+    console.log(
+      `[CompatibleProvider] Success. model=${data.model || this.model}, finish=${data.choices?.[0]?.finish_reason || 'stop'}, ` +
+      `tokens=${data.usage?.total_tokens ?? 'n/a'}, textLength=${text.length}`,
+    );
+    console.log(`[CompatibleProvider] Text preview: ${text.slice(0, 500)}`);
 
     return {
       text,

@@ -1,13 +1,19 @@
-// POST /api/generate — orchestrates AI generation + MIDI compilation
 import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import type { GenerationRequest, GenerationResponse } from '../types/composition';
-import { validateGenerateRequest } from '../middleware/request-validator';
-import { authOptional } from '../middleware/auth-jwt';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import dayjs from 'dayjs';
-import { createProvider, buildPrompts, parseCompositionPlan, buildRetryMessage, ParseError, createProviderFromModel, getModelById } from '../services/ai';
+import type { GenerationRequest, GenerationResponse } from '../types/composition';
+import { validateGenerateRequest } from '../middleware/request-validator';
+import { authOptional } from '../middleware/auth-jwt';
+import {
+  buildPrompts,
+  parseCompositionPlan,
+  buildRetryMessage,
+  ParseError,
+  createProviderFromModel,
+  getModelById,
+} from '../services/ai';
 import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
 import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
@@ -16,15 +22,42 @@ import { config } from '../config';
 
 const router = Router();
 
+function logGenerate(id: string, message: string, data?: Record<string, unknown>) {
+  const suffix = data ? ` ${JSON.stringify(data)}` : '';
+  console.log(`[Generate:${id}] ${message}${suffix}`);
+}
+
+function logGenerateError(id: string, message: string, err: unknown, data?: Record<string, unknown>) {
+  const error = err instanceof Error
+    ? { name: err.name, message: err.message, stack: err.stack?.split('\n').slice(0, 6).join('\n') }
+    : { message: String(err) };
+  console.error(`[Generate:${id}] ${message}`, { ...data, error });
+}
+
 router.post('/', authOptional, validateGenerateRequest, async (req, res, next) => {
   const startTime = Date.now();
+  const requestId = uuidv4().slice(0, 8);
   const genRequest = req.body as GenerationRequest;
 
   try {
-    // 1. Build prompts (async — fetches drum templates from DB)
-    const prompts = await buildPrompts(genRequest);
+    logGenerate(requestId, 'Request received', {
+      style: genRequest.style,
+      subStyle: genRequest.subStyle,
+      key: genRequest.key,
+      bpm: genRequest.bpm,
+      bars: genRequest.bars,
+      modelId: genRequest.modelId,
+      userId: req.user?.userId ?? null,
+    });
 
-    // 1.5 Debug: save full prompt to disk for optimization iteration
+    const prompts = await buildPrompts(genRequest);
+    logGenerate(requestId, 'Prompts built', {
+      systemChars: prompts.systemPrompt.length,
+      userChars: prompts.userPrompt.length,
+      maxTokens: prompts.maxTokens,
+      temperature: prompts.temperature,
+    });
+
     if (config.debugSavePrompts) {
       try {
         const promptDir = join(__dirname, '../../../debug/prompts');
@@ -39,60 +72,106 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
           `Model: ${modelInfo?.name || 'unknown'} (${modelInfo?.provider || '?'}/${modelInfo?.model_id || '?'})`,
           '='.repeat(60),
           '',
-          '─── SYSTEM PROMPT ───',
+          '--- SYSTEM PROMPT ---',
           '',
           prompts.systemPrompt,
           '',
-          '─── USER PROMPT ───',
+          '--- USER PROMPT ---',
           '',
           prompts.userPrompt,
         ].join('\n');
         writeFileSync(join(promptDir, fileName), content, 'utf-8');
-        console.log(`[Generate] Prompt saved → debug/prompts/${fileName}`);
-      } catch { /* debug save failure must not block generation */ }
+        logGenerate(requestId, 'Prompt saved', { file: `debug/prompts/${fileName}` });
+      } catch (err) {
+        logGenerateError(requestId, 'Prompt save failed', err);
+      }
     }
 
-    // 2. Create AI provider from DB-stored model config
-    const provider = await createProviderFromModel(genRequest.modelId);
+    const modelInfo = await getModelById(genRequest.modelId);
+    logGenerate(requestId, 'Model resolved', {
+      modelName: modelInfo?.name || null,
+      provider: modelInfo?.provider || null,
+      model: modelInfo?.model_id || null,
+      endpoint: modelInfo?.endpoint_url || null,
+    });
 
-    // 3. Call AI with retry logic
+    const provider = await createProviderFromModel(genRequest.modelId);
+    logGenerate(requestId, 'Provider created', {
+      provider: provider.providerName,
+      model: provider.model,
+    });
+
     let compositionPlan;
     let tokensUsed: number | undefined;
 
     try {
+      logGenerate(requestId, 'AI call start');
       const response = await provider.generate(prompts);
       tokensUsed = response.tokensUsed;
+      logGenerate(requestId, 'AI call completed', {
+        provider: provider.providerName,
+        model: response.model,
+        finishReason: response.finishReason,
+        tokensUsed: response.tokensUsed ?? null,
+        textChars: response.text.length,
+      });
+
+      logGenerate(requestId, 'Parse start');
       compositionPlan = parseCompositionPlan(response.text);
+      logGenerate(requestId, 'Parse completed', {
+        tracks: compositionPlan.tracks?.length ?? 0,
+        chords: compositionPlan.chordProgression?.length ?? 0,
+      });
     } catch (err) {
-      // Handle reasoning model token exhaustion — retry with higher budget
       const errMsg = err instanceof Error ? err.message : '';
-      if (errMsg.includes('推理模型') && errMsg.includes('耗尽了所有 tokens')) {
-        console.log('[Generate] Detected reasoning model exhaustion, retrying with 32768 max_tokens...');
+      const isReasoningExhaustion = errMsg.includes('推理模型') || errMsg.includes('Reasoning model exhausted tokens');
+
+      if (isReasoningExhaustion) {
+        logGenerateError(requestId, 'Reasoning model exhausted tokens, retrying with 32768 max_tokens', err);
         try {
-          const response = await provider.generate({
-            ...prompts,
-            maxTokens: 32768,
-          });
+          const response = await provider.generate({ ...prompts, maxTokens: 32768 });
           tokensUsed = (tokensUsed || 0) + (response.tokensUsed || 0);
+          logGenerate(requestId, 'Reasoning retry AI call completed', {
+            provider: provider.providerName,
+            model: response.model,
+            finishReason: response.finishReason,
+            tokensUsed: response.tokensUsed ?? null,
+            textChars: response.text.length,
+          });
+          logGenerate(requestId, 'Reasoning retry parse start');
           compositionPlan = parseCompositionPlan(response.text);
+          logGenerate(requestId, 'Reasoning retry parse completed', {
+            tracks: compositionPlan.tracks?.length ?? 0,
+            chords: compositionPlan.chordProgression?.length ?? 0,
+          });
         } catch (retryErr) {
+          logGenerateError(requestId, 'Reasoning retry failed', retryErr);
           throw retryErr;
         }
       } else if (err instanceof ParseError && err.recoverable) {
-        // Retry once with error feedback for validation failures
+        logGenerateError(requestId, 'Parse failed with recoverable error, retrying AI with validation feedback', err);
         const retryPrompt = buildRetryMessage(prompts.userPrompt, err.message);
-        const retryResponse = await provider.generate({
-          ...prompts,
-          userPrompt: retryPrompt,
-        });
+        const retryResponse = await provider.generate({ ...prompts, userPrompt: retryPrompt });
         tokensUsed = (tokensUsed || 0) + (retryResponse.tokensUsed || 0);
+        logGenerate(requestId, 'Validation retry AI call completed', {
+          provider: provider.providerName,
+          model: retryResponse.model,
+          finishReason: retryResponse.finishReason,
+          tokensUsed: retryResponse.tokensUsed ?? null,
+          textChars: retryResponse.text.length,
+        });
+        logGenerate(requestId, 'Validation retry parse start');
         compositionPlan = parseCompositionPlan(retryResponse.text);
+        logGenerate(requestId, 'Validation retry parse completed', {
+          tracks: compositionPlan.tracks?.length ?? 0,
+          chords: compositionPlan.chordProgression?.length ?? 0,
+        });
       } else {
+        logGenerateError(requestId, 'AI or parse failed without retry', err);
         throw err;
       }
     }
 
-    // 4. Override meta with user's actual parameters (AI might hallucinate these)
     compositionPlan.meta = {
       ...compositionPlan.meta,
       style: genRequest.style,
@@ -103,32 +182,49 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
       ppq: 480,
     };
 
-    // 4.5 Merge drum template notes into plan so preview has real drum patterns
     try {
       const drumNotes = await drumPatternService.compileAllDrums(compositionPlan.meta.subStyle, compositionPlan.meta.bars);
-      const DRUM_TYPES = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+      const drumTypes = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+      const drumCounts: Record<string, number> = {};
       for (const track of compositionPlan.tracks as any[]) {
-        if (DRUM_TYPES.has(track.type) && drumNotes.has(track.type)) {
+        if (drumTypes.has(track.type) && drumNotes.has(track.type)) {
           track.notes = drumNotes.get(track.type);
+          drumCounts[track.type] = track.notes?.length || 0;
         }
       }
-    } catch { /* preview will use AI placeholder notes as fallback */ }
-
-    // 4.6 Debug: save plan to project root
-    if (config.debugSavePrompts) {
-      try { writeFileSync(join(__dirname, '../../../last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8'); } catch (_) {}
+      logGenerate(requestId, 'Drum templates merged', drumCounts);
+    } catch (err) {
+      logGenerateError(requestId, 'Drum template merge failed; preview will use AI notes fallback', err);
     }
 
-    // 5. Compile to MIDI — drum patterns from DB templates (no randomness)
+    if (config.debugSavePrompts) {
+      try {
+        writeFileSync(join(__dirname, '../../../last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8');
+        logGenerate(requestId, 'Plan saved', { file: 'last_plan.json' });
+      } catch (err) {
+        logGenerateError(requestId, 'Plan save failed', err);
+      }
+    }
+
+    logGenerate(requestId, 'MIDI compile start');
     const compileResult = await compileCompositionToMidi(compositionPlan);
+    logGenerate(requestId, 'MIDI compile completed', {
+      trackCount: compileResult.trackCount,
+      totalNotes: compileResult.totalNotes,
+      bytes: compileResult.midiBuffer.length,
+    });
+
     const fileName = generateFileName(compositionPlan);
 
-    // Debug: save output for troubleshooting
     if (config.debugSavePrompts) {
-      try { writeFileSync(join(__dirname, '../../../last_generated.mid'), compileResult.midiBuffer); } catch (_) {}
+      try {
+        writeFileSync(join(__dirname, '../../../last_generated.mid'), compileResult.midiBuffer);
+        logGenerate(requestId, 'MIDI saved', { file: 'last_generated.mid' });
+      } catch (err) {
+        logGenerateError(requestId, 'MIDI save failed', err);
+      }
     }
 
-    // 6. Cache the result
     const id = `gen_${uuidv4().slice(0, 8)}`;
     const generationMeta = {
       provider: provider.providerName,
@@ -148,24 +244,29 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
       createdAt: Date.now(),
     });
 
-    // 6.5 Auto-save history for authenticated users
     if (req.user) {
       try {
-        const modelInfo = await getModelById(genRequest.modelId);
         await getPool().query(
           `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, composition_json)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            req.user.userId, genRequest.style, genRequest.subStyle,
-            genRequest.key, genRequest.bpm, genRequest.bars,
-            modelInfo?.name || '', genRequest.modelId,
+            req.user.userId,
+            genRequest.style,
+            genRequest.subStyle,
+            genRequest.key,
+            genRequest.bpm,
+            genRequest.bars,
+            modelInfo?.name || '',
+            genRequest.modelId,
             JSON.stringify(compositionPlan),
           ],
         );
-      } catch { /* non-critical */ }
+        logGenerate(requestId, 'History saved');
+      } catch (err) {
+        logGenerateError(requestId, 'History save failed', err);
+      }
     }
 
-    // 7. Respond
     const response: GenerationResponse = {
       id,
       compositionPlan,
@@ -174,13 +275,21 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
       meta: generationMeta,
     };
 
+    logGenerate(requestId, 'Request completed', {
+      id,
+      fileName,
+      elapsedMs: Date.now() - startTime,
+      tokensUsed: tokensUsed ?? null,
+    });
     res.json(response);
   } catch (err) {
+    logGenerateError(requestId, 'Request failed', err, {
+      elapsedMs: Date.now() - startTime,
+    });
     next(err);
   }
 });
 
-// GET /api/generate/:id — retrieve cached result
 router.get('/:id', (req, res) => {
   const cached = cacheService.get(req.params.id);
   if (!cached) {
@@ -196,11 +305,13 @@ router.get('/:id', (req, res) => {
   });
 });
 
-// POST /api/generate/download-from-json — regenerate MIDI from stored composition JSON
 router.post('/download-from-json', async (req, res) => {
   try {
     const plan = req.body.compositionPlan;
-    if (!plan?.tracks) { res.status(400).json({ error: 'Invalid composition plan' }); return; }
+    if (!plan?.tracks) {
+      res.status(400).json({ error: 'Invalid composition plan' });
+      return;
+    }
 
     const compileResult = await compileCompositionToMidi(plan);
     const fileName = generateFileName(plan);
@@ -214,7 +325,6 @@ router.post('/download-from-json', async (req, res) => {
   }
 });
 
-// GET /api/generate/:id/download — download MIDI file
 router.get('/:id/download', (req, res) => {
   const cached = cacheService.get(req.params.id);
   if (!cached) {
