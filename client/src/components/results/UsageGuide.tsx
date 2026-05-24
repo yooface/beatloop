@@ -5,32 +5,26 @@ interface Props {
   guide: UsageGuideType;
 }
 
+function splitOverallNotes(text: string): string[] {
+  return text
+    .split(/\n+|(?:。|；|;)\s*/)
+    .map(item => item.replace(/^[-•]\s*/, '').trim())
+    .filter(Boolean)
+    .slice(0, 10);
+}
+
 export default function UsageGuide({ guide }: Props) {
+  const notes = splitOverallNotes(guide?.overallNotes || '');
+  if (notes.length === 0) return null;
+
   return (
     <div className="usage-guide">
-      <div className="usage-guide__title">使用指南</div>
-
-      <div className="usage-guide__tracks">
-        {guide?.perTrack?.map((t, idx) => (
-          <div key={idx} className="usage-guide__track">
-            <div className="usage-guide__track-name">{t.trackName}</div>
-            <div className="usage-guide__track-chan">
-              {t.midiChannel != null ? `通道 ${t.midiChannel + 1} · ` : ''}加载 <strong>{t.instrument}</strong>
-            </div>
-            <div className="usage-guide__track-vst">{t.suggestedVST}</div>
-            {t.mixNotes && (
-              <div className="usage-guide__track-mix">混音: {t.mixNotes}</div>
-            )}
-          </div>
+      <div className="usage-guide__title">整体制作建议</div>
+      <ul className="usage-guide__overall-list">
+        {notes.map((note, index) => (
+          <li key={index}>{note}</li>
         ))}
-      </div>
-
-      {guide.overallNotes && (
-        <div className="usage-guide__overall">
-          <div className="usage-guide__overall-title">整体制作建议</div>
-          <div className="usage-guide__overall-text">{guide.overallNotes}</div>
-        </div>
-      )}
+      </ul>
     </div>
   );
 }

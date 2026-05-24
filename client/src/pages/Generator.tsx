@@ -181,6 +181,7 @@ const Generator = observer(function Generator() {
               onSolo={preview.toggleSolo}
               onMute={preview.toggleMute}
               chordProgression={activePlan.chordProgression}
+              perTrackGuide={activePlan.usageGuide?.perTrack}
               bars={activePlan.meta.bars}
               bpm={activePlan.meta.bpm}
             />

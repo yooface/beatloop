@@ -2,6 +2,30 @@
 
 import type { CompositionPlan } from '../../types/composition';
 
+const TRADITIONAL_TO_SIMPLIFIED: Record<string, string> = {
+  軌: '轨', 道: '道', 建: '建', 議: '议', 體: '体', 製: '制', 作: '作',
+  聲: '声', 音: '音', 樂: '乐', 器: '器', 混: '混', 響: '响',
+  頻: '频', 預: '预', 設: '设', 濾: '滤', 讓: '让', 與: '与',
+  將: '将', 這: '这', 個: '个', 為: '为', 時: '时', 間: '间',
+  後: '后', 對: '对', 應: '应', 選: '选', 擇: '择', 輕: '轻',
+  重: '重', 複: '复', 變: '变', 化: '化', 保: '保', 持: '持',
+  緊: '紧', 寬: '宽', 過: '过', 於: '于', 會: '会', 處: '处',
+  理: '理', 層: '层', 疊: '叠', 節: '节', 奏: '奏', 鼓: '鼓',
+  組: '组', 點: '点', 擊: '击', 開: '开', 閉: '闭', 鋪: '铺',
+  底: '底', 旋: '旋', 律: '律', 簡: '简', 單: '单', 稱: '称',
+  類: '类', 型: '型', 壓: '压', 縮: '缩', 實: '实', 虛: '虚',
+  邊: '边', 還: '还', 避: '避', 免: '免', 乾: '干', 淨: '净',
+  內: '内', 容: '容', 風: '风', 格: '格', 氣: '气', 氛: '氛',
+  長: '长', 短: '短', 彈: '弹', 撥: '拨', 鍵: '键', 盤: '盘',
+  鋼: '钢', 琴: '琴', 貝: '贝', 斯: '斯', 給: '给', 調: '调',
+  整: '整', 強: '强', 弱: '弱', 滿: '满', 無: '无',
+  釋: '释', 放: '放', 閃: '闪', 亮: '亮', 聽: '听', 感: '感',
+};
+
+function toSimplifiedChinese(value: string): string {
+  return value.replace(/[軌議體製聲樂響頻預設濾讓與將這個為時間後對應選擇輕複變緊寬過於會處層疊節點擊開閉鋪單稱類壓縮實虛邊還乾淨內風氣長彈撥鍵盤鋼貝給調強滿無釋閃聽]/g, ch => TRADITIONAL_TO_SIMPLIFIED[ch] || ch);
+}
+
 export class ParseError extends Error {
   constructor(message: string, public readonly recoverable: boolean) {
     super(message);
@@ -321,6 +345,15 @@ function normalizePlan(plan: unknown): void {
         item.midiChannel = tracks[i].midiChannel;
         console.log(`[Parser] Auto-filled perTrack midiChannel from track ${i}`);
       }
+      if (typeof item.mixNotes === 'string') item.mixNotes = toSimplifiedChinese(item.mixNotes);
+      if (typeof item.instrument === 'string') item.instrument = toSimplifiedChinese(item.instrument);
+    }
+  }
+
+  ug.overallNotes = toSimplifiedChinese(ug.overallNotes);
+  if (Array.isArray(p.tracks)) {
+    for (const track of p.tracks as Array<Record<string, unknown>>) {
+      if (typeof track.behavior === 'string') track.behavior = toSimplifiedChinese(track.behavior);
     }
   }
 }

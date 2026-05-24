@@ -110,8 +110,9 @@ CC91: Reverb Send — match the style: ambient/cloudy styles 80-100, tight/aggre
    "style":"...", "subStyle":"...", "bars":N, "ppq":480 }
 10. usageGuide.perTrack: [{ "trackName":"...", "midiChannel":N, "instrument":"...",
     "suggestedVST":"...", "mixNotes":"..." }] — Chinese content, English plugin/DAW names
-11. usageGuide.overallNotes: string with overall production advice in Chinese
-12. Close ALL brackets. The JSON must be COMPLETE.`;
+11. usageGuide.overallNotes: string with overall production advice in Simplified Chinese (简体中文), preferably 4-8 concise bullet-like sentences.
+12. usageGuide.perTrack mixNotes and all other user-visible Chinese text MUST use Simplified Chinese (简体中文), not Traditional Chinese.
+13. Close ALL brackets. The JSON must be COMPLETE.`;
 
 const INSTRUMENT_FIRST_APPENDIX = `
 
@@ -213,6 +214,7 @@ For each instrument track, define its role and write notes that match that role.
 Use loop-native variation: repetition, rests, density changes, register shifts, and subtle mutations.
 Do not force a chord track, pad, bass, or FX unless this beat needs it.
 Use CC74 (filter) and CC91 (reverb) to add movement and texture.
+Write usageGuide.mixNotes and usageGuide.overallNotes in Simplified Chinese (简体中文), not Traditional Chinese.
 
 Output JSON only. No markdown.`;
 }

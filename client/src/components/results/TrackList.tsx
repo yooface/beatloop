@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
-import type { CompositionTrack, ChordEntry } from '../../types/composition';
+import type { CompositionTrack, ChordEntry, PerTrackGuide } from '../../types/composition';
 import PianoRoll, { getTrackColor } from './PianoRoll';
 import './TrackList.scss';
 
@@ -11,6 +11,7 @@ interface Props {
   onSolo: (name: string) => void;
   onMute: (name: string) => void;
   chordProgression?: ChordEntry[];
+  perTrackGuide?: PerTrackGuide[];
   bars: number;
   bpm: number;
 }
@@ -71,9 +72,31 @@ function getTrackSubtitle(track: CompositionTrack): string {
   return parts.join(' / ');
 }
 
-export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMute, chordProgression, bars, bpm }: Props) {
+function findGuide(track: CompositionTrack, guides: PerTrackGuide[] = []) {
+  const instrumentName = getInstrumentName(track).toLowerCase();
+  return guides.find(guide => guide.trackName === track.name)
+    || guides.find(guide => guide.midiChannel === track.midiChannel)
+    || guides.find(guide => guide.instrument?.toLowerCase() === instrumentName)
+    || guides.find(guide => guide.trackName?.toLowerCase().includes(instrumentName));
+}
+
+export default function TrackList({
+  tracks,
+  soloTracks,
+  muteTracks,
+  onSolo,
+  onMute,
+  chordProgression,
+  perTrackGuide = [],
+  bars,
+  bpm,
+}: Props) {
   const [openRollTrack, setOpenRollTrack] = useState<string | null>(null);
   const [showOverview, setShowOverview] = useState(false);
+  const [selectedTrackName, setSelectedTrackName] = useState<string | null>(() => tracks[0]?.name || null);
+
+  const selectedTrack = tracks.find(track => track.name === selectedTrackName) || tracks[0] || null;
+  const selectedGuide = selectedTrack ? findGuide(selectedTrack, perTrackGuide) : null;
 
   const toggleTrackRoll = (trackName: string) => {
     setOpenRollTrack(prev => prev === trackName ? null : trackName);
@@ -95,8 +118,8 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
       {chordProgression && chordProgression.length > 0 && (
         <div className="track-list__chords">
           <span className="track-list__chords-label">和声:</span>
-          {chordProgression.map((c, i) => (
-            <span key={i} className="track-list__chord-pill">{c.chord}</span>
+          {chordProgression.map((chord, index) => (
+            <span key={index} className="track-list__chord-pill">{chord.chord}</span>
           ))}
         </div>
       )}
@@ -115,13 +138,15 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
           const isAudible = hasSolo ? isSoloed : !isMuted;
           const color = getTrackColor(track.type);
           const isRollOpen = openRollTrack === track.name;
+          const isSelected = selectedTrack?.name === track.name;
           const instrumentName = getInstrumentName(track);
           const subtitle = getTrackSubtitle(track);
 
           return (
             <div key={track.name}>
               <div
-                className={`track-list__track ${!isAudible ? 'track-list__track--muted' : ''} ${isSoloed ? 'track-list__track--soloed' : ''}`}
+                className={`track-list__track ${!isAudible ? 'track-list__track--muted' : ''} ${isSoloed ? 'track-list__track--soloed' : ''} ${isSelected ? 'track-list__track--selected' : ''}`}
+                onClick={() => setSelectedTrackName(track.name)}
               >
                 <div className="track-list__track-info">
                   <div className="track-list__track-name">
@@ -143,17 +168,17 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
                 </div>
                 <div className="track-list__actions">
                   <button
-                    onClick={() => onSolo(track.name)}
+                    onClick={(event) => { event.stopPropagation(); onSolo(track.name); }}
                     className={`track-list__action ${isSoloed ? 'track-list__action--solo' : ''}`}
                     title="Solo"
                   >S</button>
                   <button
-                    onClick={() => onMute(track.name)}
+                    onClick={(event) => { event.stopPropagation(); onMute(track.name); }}
                     className={`track-list__action ${isMuted ? 'track-list__action--mute' : ''}`}
                     title="Mute"
                   >M</button>
                   <button
-                    onClick={() => toggleTrackRoll(track.name)}
+                    onClick={(event) => { event.stopPropagation(); toggleTrackRoll(track.name); }}
                     className={`track-list__action ${isRollOpen ? 'track-list__action--active' : ''}`}
                     title="MIDI 钢琴窗"
                   >
@@ -168,6 +193,51 @@ export default function TrackList({ tracks, soloTracks, muteTracks, onSolo, onMu
           );
         })}
       </div>
+
+      {selectedTrack && (
+        <div className="track-list__inspector">
+          <div className="track-list__inspector-head">
+            <div>
+              <div className="track-list__inspector-label">选中轨道建议</div>
+              <div className="track-list__inspector-title">{getInstrumentName(selectedTrack)}</div>
+            </div>
+            <span>{selectedTrack.midiChannel === 9 ? 'Ch.10' : `Ch.${selectedTrack.midiChannel + 1}`}</span>
+          </div>
+
+          <div className="track-list__inspector-grid">
+            <div>
+              <span>轨道</span>
+              <strong>{selectedTrack.name}</strong>
+            </div>
+            <div>
+              <span>功能</span>
+              <strong>{getTrackSubtitle(selectedTrack) || TRACK_TYPE_LABELS[selectedTrack.type] || selectedTrack.type}</strong>
+            </div>
+            <div>
+              <span>音色 / 乐器</span>
+              <strong>{selectedGuide?.instrument || selectedTrack.instrument?.name || selectedTrack.programName || '-'}</strong>
+            </div>
+            <div>
+              <span>推荐 VST</span>
+              <strong>{selectedGuide?.suggestedVST || '-'}</strong>
+            </div>
+          </div>
+
+          {selectedTrack.behavior && (
+            <div className="track-list__inspector-note">
+              <span>写法</span>
+              <p>{selectedTrack.behavior}</p>
+            </div>
+          )}
+
+          {selectedGuide?.mixNotes && (
+            <div className="track-list__inspector-note">
+              <span>混音</span>
+              <p>{selectedGuide.mixNotes}</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

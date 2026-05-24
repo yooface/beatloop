@@ -78,6 +78,12 @@
     background: var(--bg-primary);
     border-radius: var(--radius-md);
     border: 1px solid transparent;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
 
     &--muted {
       opacity: 0.4;
@@ -85,6 +91,11 @@
 
     &--soloed {
       border-color: var(--accent-primary);
+    }
+
+    &--selected {
+      border-color: rgba(29, 185, 84, 0.55);
+      background: var(--accent-muted);
     }
   }
 
@@ -171,6 +182,97 @@
     &--active {
       background: var(--accent-primary);
       color: #000;
+    }
+  }
+
+  &__inspector {
+    margin-top: 16px;
+    padding: 14px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  &__inspector-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+
+    > span {
+      flex: 0 0 auto;
+      color: var(--text-tertiary);
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+  }
+
+  &__inspector-label {
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  &__inspector-title {
+    color: var(--text-primary);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  &__inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+
+    div {
+      min-width: 0;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-sm);
+    }
+
+    span {
+      display: block;
+      color: var(--text-tertiary);
+      font-size: 10px;
+      margin-bottom: 4px;
+    }
+
+    strong {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__inspector-note {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: rgba(29, 185, 84, 0.07);
+    border-left: 3px solid var(--accent-primary);
+    border-radius: var(--radius-sm);
+
+    span {
+      display: block;
+      color: var(--accent-primary);
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.6;
     }
   }
 }
