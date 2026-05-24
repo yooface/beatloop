@@ -186,9 +186,12 @@ const Generator = observer(function Generator() {
               bpm={activePlan.meta.bpm}
             />
             <UsageGuide guide={activePlan.usageGuide} />
-            {gen.result && gen.state === 'success' && activePlan === gen.result.compositionPlan && (
-              <DownloadButton id={gen.result.id} fileName={gen.result.fileName} meta={gen.result.meta} />
-            )}
+            <DownloadButton
+              id={gen.result && activePlan === gen.result.compositionPlan ? gen.result.id : undefined}
+              fileName={gen.result && activePlan === gen.result.compositionPlan ? gen.result.fileName : undefined}
+              meta={gen.result && activePlan === gen.result.compositionPlan ? gen.result.meta : undefined}
+              compositionPlan={activePlan}
+            />
           </div>
         )}
       </main>
