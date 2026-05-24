@@ -342,7 +342,10 @@ export default function StyleSelector({
               )}
             </div>
 
-            <div className="style-browser__body">
+            <div
+              className={`style-browser__body ${normalizedQuery ? 'style-browser__body--searching' : ''}`}
+              style={normalizedQuery ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}
+            >
               {!normalizedQuery && (
                 <nav className="style-browser__nav" aria-label="风格浏览方式">
                   {VIEW_TABS.map(tab => (
@@ -358,7 +361,10 @@ export default function StyleSelector({
                 </nav>
               )}
 
-              <div className="style-browser__content">
+              <div
+                className={`style-browser__content ${normalizedQuery ? 'style-browser__content--searching' : ''}`}
+                style={normalizedQuery ? { gridColumn: '1 / -1', width: '100%' } : undefined}
+              >
                 {normalizedQuery && renderResults('搜索结果', `关键词：${query}`, searchResults)}
 
                 {!normalizedQuery && view === 'recommended' && (
