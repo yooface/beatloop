@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Table, Button, Tag, Popconfirm, message } from 'antd';
 import { PlayCircleOutlined, DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { historyStore, userStore } from '../stores';
+import { generationStore, historyStore, userStore } from '../stores';
 import type { HistoryItem } from '../stores/history.store';
 import { setPreviewPlan } from '../services/preview-bridge';
 import './History.scss';
@@ -39,6 +39,7 @@ const HistoryPage = observer(function HistoryPage() {
   }, []);
 
   const handlePreview = (item: HistoryItem) => {
+    generationStore.reset();
     setPreviewPlan(item.compositionPlan);
     navigate('/');
   };

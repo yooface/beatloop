@@ -53,6 +53,7 @@ const Generator = observer(function Generator() {
     const plan = takePreviewPlan();
     if (plan) {
       processedResultRef.current = null;
+      generationStore.reset();
       preview.load(plan);
       document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -103,7 +104,7 @@ const Generator = observer(function Generator() {
     return null;
   })();
 
-  const activePlan = gen.result?.compositionPlan || preview.loadedPlan;
+  const activePlan = preview.loadedPlan || gen.result?.compositionPlan;
 
   return (
     <AppLayout
@@ -160,7 +161,7 @@ const Generator = observer(function Generator() {
           <ErrorAlert message={gen.error || '生成失败'} onRetry={handleGenerate} />
         )}
 
-        {gen.state === 'success' && gen.result && activePlan && (
+        {gen.state !== 'loading' && gen.state !== 'error' && activePlan && (
           <div className="main-content__results">
             <PreviewPlayer
               isPlaying={preview.isPlaying}
@@ -184,34 +185,9 @@ const Generator = observer(function Generator() {
               bpm={activePlan.meta.bpm}
             />
             <UsageGuide guide={activePlan.usageGuide} />
-            <DownloadButton id={gen.result.id} fileName={gen.result.fileName} meta={gen.result.meta} />
-          </div>
-        )}
-
-        {preview.loadedPlan && !gen.result && (
-          <div className="main-content__results">
-            <PreviewPlayer
-              isPlaying={preview.isPlaying}
-              currentBeat={preview.currentBeat}
-              totalBeats={preview.loadedPlan.meta.bars * preview.loadedPlan.meta.timeSignature.numerator}
-              bpm={preview.loadedPlan.meta.bpm}
-              loop={preview.loop}
-              onPlay={preview.play}
-              onPause={preview.pause}
-              onSeek={preview.seek}
-              onLoopToggle={() => preview.setLoop(!preview.loop)}
-            />
-            <TrackList
-              tracks={preview.loadedPlan.tracks}
-              soloTracks={preview.soloTracks}
-              muteTracks={preview.muteTracks}
-              onSolo={preview.toggleSolo}
-              onMute={preview.toggleMute}
-              chordProgression={preview.loadedPlan.chordProgression}
-              bars={preview.loadedPlan.meta.bars}
-              bpm={preview.loadedPlan.meta.bpm}
-            />
-            <UsageGuide guide={preview.loadedPlan.usageGuide} />
+            {gen.result && gen.state === 'success' && activePlan === gen.result.compositionPlan && (
+              <DownloadButton id={gen.result.id} fileName={gen.result.fileName} meta={gen.result.meta} />
+            )}
           </div>
         )}
       </main>
