@@ -9,8 +9,18 @@ export class CompatibleProvider implements IAIProvider {
 
   constructor(config: AIProviderConfig) {
     this.model = config.model || 'default';
-    this.endpoint = config.customEndpoint || 'http://localhost:11434/v1/chat/completions';
+    this.endpoint = this.normalizeEndpoint(config.customEndpoint || 'http://localhost:11434/v1');
     this.apiKey = config.apiKey;
+  }
+
+  private normalizeEndpoint(url: string): string {
+    // Strip trailing slash
+    let base = url.replace(/\/+$/, '');
+    // Auto-append /chat/completions if not already present
+    if (!base.endsWith('/chat/completions')) {
+      base = `${base}/chat/completions`;
+    }
+    return base;
   }
 
   async generate(payload: PromptPayload): Promise<AIProviderResponse> {
