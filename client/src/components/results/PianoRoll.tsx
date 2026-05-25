@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Stage, Layer, Rect, Text, Line } from 'react-konva';
 import { Icon } from '@iconify/react';
+import { observer } from 'mobx-react-lite';
+import { themeStore } from '../../stores/theme.store';
 import type { CompositionTrack } from '../../types/composition';
 import './PianoRoll.scss';
 
@@ -37,7 +39,66 @@ function midiToNoteName(n: number): string {
   return `${NOTE_NAMES[n % 12]}${octave}`;
 }
 
-function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }: Props & { fullscreen?: boolean; onCloseFull?: () => void }) {
+interface PianoColors {
+  bg: string;
+  headerBg: string;
+  pianoBg: string;
+  whiteKey: string;
+  blackKey: string;
+  gridStroke: string;
+  barStroke: string;
+  beatStroke: string;
+  separator: string;
+  labelWhite: string;
+  labelBlack: string;
+  barText: string;
+  scrollTrack: string;
+  scrollThumb: string;
+}
+
+function darkColors(): PianoColors {
+  return {
+    bg: '#1a1a1a',
+    headerBg: '#252525',
+    pianoBg: '#1a1a1a',
+    whiteKey: '#2a2a2a',
+    blackKey: '#1e1e1e',
+    gridStroke: '#333',
+    barStroke: '#555',
+    beatStroke: '#2a2a2a',
+    separator: '#444',
+    labelWhite: '#999',
+    labelBlack: '#777',
+    barText: '#888',
+    scrollTrack: '#1a1a1a',
+    scrollThumb: '#444',
+  };
+}
+
+function lightColors(): PianoColors {
+  return {
+    bg: '#f5f3ee',
+    headerBg: '#e8e4db',
+    pianoBg: '#f5f3ee',
+    whiteKey: '#ffffff',
+    blackKey: '#e8e4db',
+    gridStroke: '#d9d5cc',
+    barStroke: '#c4bfb4',
+    beatStroke: '#e8e4db',
+    separator: '#d9d5cc',
+    labelWhite: '#8c887e',
+    labelBlack: '#a09b90',
+    barText: '#a09b90',
+    scrollTrack: '#f5f3ee',
+    scrollThumb: '#c4bfb4',
+  };
+}
+
+const PianoRollContent = observer(function PianoRollContent({
+  tracks, bars, filterTrack, fullscreen, onCloseFull,
+}: Props & { fullscreen?: boolean; onCloseFull?: () => void }) {
+  const colors = themeStore.isLight ? lightColors() : darkColors();
+
   const { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats } = useMemo(() => {
     const displayTracks = filterTrack
       ? tracks.filter(t => t.name === filterTrack)
@@ -63,7 +124,6 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
     return <div className="piano-roll__empty">{filterTrack ? '该轨道暂无音符数据' : '暂无音符数据'}</div>;
   }
 
-  // Fullscreen: scale dimensions to fill viewport, with sane limits
   const fsRowH = fullscreen ? Math.min(32, Math.max(22, Math.floor((window.innerHeight - 140) / noteSpan))) : ROW_H;
   const fsPxBeat = fullscreen ? Math.max(38, Math.floor((window.innerWidth - KEY_WIDTH - 24) / totalBeats)) : PX_PER_BEAT;
   const rowH = fullscreen ? fsRowH : ROW_H;
@@ -73,7 +133,6 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
   const pianoHeight = noteSpan * rowH;
   const scrollMaxH = fullscreen ? 'calc(100vh - 48px)' : '320px';
 
-  // Piano keys data
   const pianoKeys = useMemo(() => {
     const keys: Array<{ y: number; midiNote: number; isWhite: boolean }> = [];
     for (let i = 0; i < noteSpan; i++) {
@@ -85,7 +144,6 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
     return keys;
   }, [maxNote, noteSpan, rowH]);
 
-  // Grid lines
   const gridLines = useMemo(() => {
     const lines: Array<{ x: number; isBar: boolean }> = [];
     for (let beat = 0; beat <= totalBeats; beat++) {
@@ -96,7 +154,6 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
     return lines;
   }, [totalBeats, pxBeat]);
 
-  // Note rects
   const noteRects = useMemo(() => {
     const pad = Math.max(2, Math.floor(rowH * 0.1));
     const noteH = Math.max(rowH - pad * 2, NOTE_MIN_H);
@@ -112,8 +169,6 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
     );
   }, [displayTracks, maxNote, rowH, pxBeat]);
 
-  const [vx0, vx1] = [0, 999999];
-
   return (
     <div className={`piano-roll__content ${fullscreen ? 'piano-roll__content--full' : ''}`}>
       {fullscreen && (
@@ -124,42 +179,40 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
           </button>
         </div>
       )}
-      <div
-        className="piano-roll__scroll"
-        style={{ maxHeight: scrollMaxH }}
-      >
+      <div className="piano-roll__scroll" style={{ maxHeight: scrollMaxH }}>
         <div className="piano-roll__inner" style={{ minWidth: '100%' }}>
           {/* Piano keys (sticky left) */}
           <div className="piano-roll__piano-fixed">
-            <div style={{ height: HEADER_H, background: '#252525', borderBottom: '1px solid #333' }} />
+            <div style={{ height: HEADER_H, background: colors.headerBg, borderBottom: `1px solid ${colors.separator}` }} />
             <Stage width={KEY_WIDTH} height={pianoHeight}>
               <Layer>
-                <Rect x={0} y={0} width={KEY_WIDTH} height={pianoHeight} fill="#1a1a1a" listening={false} />
+                <Rect x={0} y={0} width={KEY_WIDTH} height={pianoHeight} fill={colors.pianoBg} listening={false} />
                 {pianoKeys.map(k => (
                   <Rect
                     key={k.midiNote}
                     x={0} y={k.y}
                     width={KEY_WIDTH} height={rowH}
-                    fill={k.isWhite ? '#2a2a2a' : '#1e1e1e'}
-                    stroke="#333" strokeWidth={0.5}
+                    fill={k.isWhite ? colors.whiteKey : colors.blackKey}
+                    stroke={colors.gridStroke} strokeWidth={0.5}
                   />
                 ))}
                 {pianoKeys.map(k => {
                   const fs = Math.min(12, Math.max(9, rowH * 0.45));
                   return (
-                  <Text
-                    key={`label-${k.midiNote}`}
-                    x={4} y={k.y + (rowH - fs) / 2}
-                    text={midiToNoteName(k.midiNote)}
-                    fontSize={fs} fontFamily="monospace"
-                    fill={k.isWhite ? '#999' : '#777'}
-                    width={KEY_WIDTH - 8} align="right"
-                    listening={false}
-                  />
-                )})}
+                    <Text
+                      key={`label-${k.midiNote}`}
+                      x={4} y={k.y + (rowH - fs) / 2}
+                      text={midiToNoteName(k.midiNote)}
+                      fontSize={fs} fontFamily="monospace"
+                      fill={k.isWhite ? colors.labelWhite : colors.labelBlack}
+                      width={KEY_WIDTH - 8} align="right"
+                      listening={false}
+                    />
+                  );
+                })}
                 <Line
                   points={[KEY_WIDTH - 0.5, 0, KEY_WIDTH - 0.5, pianoHeight]}
-                  stroke="#444" strokeWidth={1} listening={false}
+                  stroke={colors.separator} strokeWidth={1} listening={false}
                 />
               </Layer>
             </Stage>
@@ -182,29 +235,20 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
                       key={`row-${k.midiNote}`}
                       x={0} y={k.y}
                       width={gridWidth} height={rowH}
-                      fill={k.isWhite ? '#2a2a2a' : '#1e1e1e'}
-                      stroke="#333" strokeWidth={0.3}
+                      fill={k.isWhite ? colors.whiteKey : colors.blackKey}
+                      stroke={colors.gridStroke} strokeWidth={0.3}
                       listening={false}
                     />
                   ))}
-                  {gridLines.map(l => {
-                    if (l.x < vx0 || l.x > vx1) return null;
-                    return l.isBar ? (
-                      <Line
-                        key={`bar-${l.x}`}
-                        points={[l.x, 0, l.x, pianoHeight]}
-                        stroke="#555" strokeWidth={1}
-                        listening={false}
-                      />
-                    ) : (
-                      <Line
-                        key={`beat-${l.x}`}
-                        points={[l.x, 0, l.x, pianoHeight]}
-                        stroke="#2a2a2a" strokeWidth={0.5}
-                        listening={false}
-                      />
-                    );
-                  })}
+                  {gridLines.map(l => (
+                    <Line
+                      key={l.isBar ? `bar-${l.x}` : `beat-${l.x}`}
+                      points={[l.x, 0, l.x, pianoHeight]}
+                      stroke={l.isBar ? colors.barStroke : colors.beatStroke}
+                      strokeWidth={l.isBar ? 1 : 0.5}
+                      listening={false}
+                    />
+                  ))}
                 </Layer>
                 <Layer>
                   {noteRects.map(n => {
@@ -232,9 +276,9 @@ function PianoRollContent({ tracks, bars, filterTrack, fullscreen, onCloseFull }
       </div>
     </div>
   );
-}
+});
 
-export default function PianoRoll(props: Props) {
+const PianoRoll = observer(function PianoRoll(props: Props) {
   const [fullscreen, setFullscreen] = useState(false);
 
   if (fullscreen) {
@@ -247,14 +291,12 @@ export default function PianoRoll(props: Props) {
 
   return (
     <div className="piano-roll">
-      <button
-        className="piano-roll__fs-btn"
-        title="全屏"
-        onClick={() => setFullscreen(true)}
-      >
+      <button className="piano-roll__fs-btn" title="全屏" onClick={() => setFullscreen(true)}>
         <Icon icon="mdi:fullscreen" />
       </button>
       <PianoRollContent {...props} />
     </div>
   );
-}
+});
+
+export default PianoRoll;
