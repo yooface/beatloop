@@ -77,7 +77,7 @@ export class SamplePreviewEngine {
   }
 
   play(
-    tracks: { type: string; programName?: string; notes: { beat: number; duration: number; midiNote: number; velocity: number }[] }[],
+    tracks: { type: string; programName?: string; instrument?: { name?: string; programName?: string }; notes: { beat: number; duration: number; midiNote: number; velocity: number }[] }[],
     kit: KitMap,
     bpm: number,
     startBeat = 0,
@@ -110,11 +110,19 @@ export class SamplePreviewEngine {
     this.totalBeats = Math.ceil(maxBeat) + 1;
 
     for (const track of tracks) {
-      let kitEntry = track.programName ? kit[track.programName] : undefined;
-      if (!kitEntry) kitEntry = kit[track.type];
-      if (!kitEntry) continue;
+      const instName = track.instrument?.name;
+      let kitEntry = (instName ? (kit[instName] || kit[instName.toLowerCase()]) : undefined)
+        || kit[track.type] || kit[track.type?.toLowerCase()]
+        || (track.programName ? (kit[track.programName] || kit[track.programName.toLowerCase()]) : undefined);
+      if (!kitEntry) {
+        console.debug(`[Preview] 轨道 "${track.type}" 未匹配到音色 — inst:${instName || '-'} prog:${track.programName || '-'} kitKeys:${Object.keys(kit).filter(k => k.includes(track.type) || k.includes(instName || '')).join(',') || '无相关key'}`);
+        continue;
+      }
       const buf = this.buffers.get(kitEntry.filePath);
-      if (!buf) continue;
+      if (!buf) {
+        console.debug(`[Preview] 轨道 "${track.type}" 音色文件未解码: ${kitEntry.filePath}`);
+        continue;
+      }
 
       for (const note of track.notes) {
         if (note.velocity <= 0) continue;

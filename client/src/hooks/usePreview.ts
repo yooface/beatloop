@@ -85,11 +85,20 @@ export function usePreview() {
       }
       kitRef.current = newKit;
 
+      if (Object.keys(instruments).length === 0) {
+        console.warn(`[Preview] 风格 "${plan.meta.subStyle}" 未配置音色库，使用默认音色。请在 Admin 风格管理中为各轨道角色分配 One-Shot 采样。`);
+      } else {
+        console.log(`[Preview] 风格 "${plan.meta.subStyle}" 加载了 ${Object.keys(instruments).length} 个音色:`, Object.keys(instruments).join(', '));
+        console.log(`[Preview] Kit keys (after merge):`, Object.keys(newKit).join(', '));
+      }
+
       // Pre-decode audio buffers for newly loaded instruments
       if (filesToLoad.size > 0 && engineRef.current) {
         await engineRef.current.loadFiles([...filesToLoad]);
       }
-    } catch { /* use defaults */ }
+    } catch (err) {
+      console.warn(`[Preview] 加载风格 "${plan.meta.subStyle}" 音色库失败，使用默认音色。`, err);
+    }
 
     kitReadyRef.current = true;
     setReady(true);
@@ -114,9 +123,12 @@ export function usePreview() {
     const tracks = filteredTracks.map(t => ({
       type: t.type,
       programName: t.programName,
+      instrument: t.instrument,
       midiChannel: t.midiChannel,
       notes: t.notes,
     }));
+
+    console.debug(`[Preview] 播放 ${tracks.length} 条轨道:`, tracks.map(t => `${t.type}(${t.instrument?.name || t.programName || '-'})`).join(', '));
 
     engine.setLoop(loopRef.current);
     engine.play(tracks, kitRef.current, plan.meta.bpm, resumeBeat);
@@ -153,7 +165,7 @@ export function usePreview() {
         return true;
       });
       const tracks = filteredTracks.map(t => ({
-        type: t.type, programName: t.programName, midiChannel: t.midiChannel, notes: t.notes,
+        type: t.type, programName: t.programName, instrument: t.instrument, midiChannel: t.midiChannel, notes: t.notes,
       }));
       engine.setLoop(loopRef.current);
       engine.play(tracks, kitRef.current, plan.meta.bpm, beat);
