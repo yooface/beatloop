@@ -228,10 +228,22 @@ FLUSH PRIVILEGES;
 EXIT;
 ```
 
-导入项目 SQL：
+退出 MySQL 交互窗口后，回到系统终端再导入项目 SQL：
 
 ```bash
 mysql -u beat_user -p beat_inspiration < sql/beat_inspiration.sql
+```
+
+注意：这条命令不是 SQL 语句，不能在 `mysql>` 提示符里面执行。如果你还在 MySQL 里，先执行：
+
+```sql
+EXIT;
+```
+
+也可以留在 MySQL 交互窗口里使用 `SOURCE` 导入，但要写服务器上的绝对路径：
+
+```sql
+SOURCE /var/www/beat-inspiration/sql/beat_inspiration.sql;
 ```
 
 说明：
@@ -765,4 +777,3 @@ proxy_send_timeout 180s;
 ```
 
 同时检查 AI provider 的接口响应速度和模型 token 限制。
-
