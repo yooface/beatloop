@@ -746,17 +746,18 @@ location = /admin {
 }
 ```
 
-同时后台应用必须按 `/admin/` 子路径构建：
+同时后台应用生产构建必须按 `/admin/` 子路径构建，本地开发仍使用 `/`：
 
 ```ts
 // admin/vite.config.ts
-base: '/admin/'
+base: mode === 'production' ? '/admin/' : '/'
 ```
 
-React Router 也需要使用：
+React Router 的 basename 使用 Vite 的 `BASE_URL` 自动推导：
 
 ```tsx
-<BrowserRouter basename="/admin">
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
+<BrowserRouter basename={routerBasename}>
 ```
 
 修改后重新构建并上传 `admin/dist`：

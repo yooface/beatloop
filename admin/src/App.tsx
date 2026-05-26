@@ -28,6 +28,8 @@ const menuItems = [
   { key: '/prompts', icon: <EditOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/prompts">Prompt 管理</NavLink> },
 ];
 
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
+
 function AppLayout() {
   const { pathname } = useLocation();
   const logoUrl = `${import.meta.env.BASE_URL}images/logo.png`;
@@ -92,7 +94,7 @@ const App = observer(function App() {
       locale={zhCN}
     >
       <AntApp>
-        <BrowserRouter basename="/admin">
+        <BrowserRouter basename={routerBasename}>
           <AppLayout />
         </BrowserRouter>
       </AntApp>
