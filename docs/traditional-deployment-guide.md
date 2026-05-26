@@ -448,6 +448,10 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
+    location = /admin {
+        return 301 /admin/;
+    }
+
     location /admin/ {
         alias /var/www/beat-inspiration/admin/dist/;
         try_files $uri $uri/ /admin/index.html;
@@ -732,11 +736,44 @@ pm2 logs beat-server
 - AI 接口 key 或 endpoint 错误。
 - Nginx `/api/` 代理配置错误。
 
+### 访问 `/admin` 跳到前台
+
+`/admin` 和 `/admin/` 在 Nginx 里不是同一个匹配。需要给不带尾斜杠的 `/admin` 增加跳转：
+
+```nginx
+location = /admin {
+    return 301 /admin/;
+}
+```
+
+同时后台应用必须按 `/admin/` 子路径构建：
+
+```ts
+// admin/vite.config.ts
+base: '/admin/'
+```
+
+React Router 也需要使用：
+
+```tsx
+<BrowserRouter basename="/admin">
+```
+
+修改后重新构建并上传 `admin/dist`：
+
+```bash
+npm run build -w admin
+```
+
 ### 后台刷新后 404
 
 检查 Nginx 的 `/admin/` 配置：
 
 ```nginx
+location = /admin {
+    return 301 /admin/;
+}
+
 location /admin/ {
     alias /var/www/beat-inspiration/admin/dist/;
     try_files $uri $uri/ /admin/index.html;

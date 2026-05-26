@@ -30,13 +30,14 @@ const menuItems = [
 
 function AppLayout() {
   const { pathname } = useLocation();
+  const logoUrl = `${import.meta.env.BASE_URL}images/logo.png`;
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Header className="header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 24, width: '100%' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <img src="/images/logo.png" alt="Beat Loop" style={{ width: 24, height: 24 }} />
+            <img src={logoUrl} alt="Beat Loop" style={{ width: 24, height: 24 }} />
             <span style={{ color: '#1DB954', fontWeight: 700, fontSize: 18 }}>
               Beat Loop Admin
             </span>
@@ -91,7 +92,7 @@ const App = observer(function App() {
       locale={zhCN}
     >
       <AntApp>
-        <BrowserRouter>
+        <BrowserRouter basename="/admin">
           <AppLayout />
         </BrowserRouter>
       </AntApp>
