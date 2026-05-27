@@ -1,9 +1,40 @@
+:root,
+:root[data-theme='light'] {
+    color-scheme: light;
+    --admin-bg: #F4F5F1;
+    --admin-header-bg: #FFFFFF;
+    --admin-border: #DADDD4;
+    --admin-text: #161915;
+    --admin-text-secondary: #51584F;
+    --admin-accent: #168E43;
+    --admin-surface-hover: rgba(18, 24, 20, 0.08);
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --admin-bg: #121212;
+    --admin-header-bg: #1E1E1E;
+    --admin-border: #333333;
+    --admin-text: #FFFFFF;
+    --admin-text-secondary: #B3B3B3;
+    --admin-accent: #1DB954;
+    --admin-surface-hover: rgba(255, 255, 255, 0.08);
+}
+
+html,
+body,
+#root {
+    min-height: 100%;
+    background: var(--admin-bg);
+    color: var(--admin-text);
+}
+
 .header {
     display: flex;
     align-items: center;
     padding: 0 24px;
-    background: #1E1E1E;
-    border-bottom: 1px solid #333;
+    background: var(--admin-header-bg);
+    border-bottom: 1px solid var(--admin-border);
     justify-content: space-between;
     user-select: none;
     position: fixed;
@@ -12,4 +43,24 @@
     right: 0;
     z-index: 14;
     width: 100%;
+
+    &__theme {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--admin-text-secondary);
+        font-size: 18px;
+        cursor: pointer;
+        transition: all 0.15s;
+
+        &:hover {
+            color: var(--admin-text);
+            background: var(--admin-surface-hover);
+        }
+    }
 }

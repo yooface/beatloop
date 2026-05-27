@@ -7,7 +7,7 @@ const THEME_KEY = 'beat-inspiration-theme';
 function readInitialTheme(): ThemeMode {
   const saved = localStorage.getItem(THEME_KEY);
   if (saved === 'dark' || saved === 'light') return saved;
-  return 'dark';
+  return 'light';
 }
 
 class ThemeStore {

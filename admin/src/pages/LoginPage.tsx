@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Input, Button, Card, Typography, Space } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
-import { authStore } from '../stores';
+import { Icon } from '@iconify/react';
+import { authStore, themeStore } from '../stores';
 import './LoginPage.scss';
 
 const { Title, Text } = Typography;
@@ -26,6 +27,14 @@ export default function LoginPage({ onSuccess }: Props) {
 
   return (
     <div className="login-page">
+      <button
+        className="login-page__theme"
+        onClick={() => themeStore.toggle()}
+        title={themeStore.isLight ? '切换到暗色主题' : '切换到明亮主题'}
+        aria-label={themeStore.isLight ? '切换到暗色主题' : '切换到明亮主题'}
+      >
+        <Icon icon={themeStore.isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
+      </button>
       <Card className="login-page__card">
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           <div className="login-page__header">

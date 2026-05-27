@@ -3,9 +3,10 @@ import { observer } from 'mobx-react-lite';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme, Layout, Menu, App as AntApp, Spin } from 'antd';
 import { PartitionOutlined, ControlOutlined, EditOutlined, CustomerServiceOutlined, ApiOutlined, UserOutlined, HistoryOutlined } from '@ant-design/icons';
+import { Icon } from '@iconify/react';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
-import { authStore } from './stores';
+import { authStore, themeStore } from './stores';
 import './styles/app.scss';
 
 const StyleManager = lazy(() => import('./pages/StyleManager'));
@@ -33,6 +34,7 @@ const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 function AppLayout() {
   const { pathname } = useLocation();
   const logoUrl = `${import.meta.env.BASE_URL}images/logo.png`;
+  const isLight = themeStore.isLight;
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -40,7 +42,7 @@ function AppLayout() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 24, width: '100%' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <img src={logoUrl} alt="Beat Loop" style={{ width: 24, height: 24 }} />
-            <span style={{ color: '#1DB954', fontWeight: 700, fontSize: 18 }}>
+            <span style={{ color: 'var(--admin-accent)', fontWeight: 700, fontSize: 18 }}>
               Beat Loop Admin
             </span>
           </div>
@@ -49,11 +51,19 @@ function AppLayout() {
             selectedKeys={[pathname]}
             items={menuItems}
             style={{ background: 'transparent', borderBottom: 'none', flex: 1 }}
-            theme="dark"
+            theme={isLight ? 'light' : 'dark'}
           />
+          <button
+            className="header__theme"
+            onClick={() => themeStore.toggle()}
+            title={isLight ? '切换到暗色主题' : '切换到明亮主题'}
+            aria-label={isLight ? '切换到暗色主题' : '切换到明亮主题'}
+          >
+            <Icon icon={isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
+          </button>
         </div>
       </Header>
-      <Content style={{ padding: 24, background: '#121212', marginTop: 64 }}>
+      <Content style={{ padding: 24, background: 'var(--admin-bg)', marginTop: 64 }}>
         <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }}><Spin size="large" /></div>}>
           <Routes>
             <Route path="/styles" element={<StyleManager />} />
@@ -72,9 +82,23 @@ function AppLayout() {
 }
 
 const App = observer(function App() {
+  const isLight = themeStore.isLight;
+  const antTokens = {
+    colorPrimary: isLight ? '#168E43' : '#1DB954',
+    borderRadius: 6,
+    colorBgContainer: isLight ? '#FFFFFF' : '#1E1E1E',
+    colorBgLayout: isLight ? '#F4F5F1' : '#121212',
+    colorText: isLight ? '#161915' : '#FFFFFF',
+    colorTextSecondary: isLight ? '#51584F' : '#B3B3B3',
+    colorBorder: isLight ? '#DADDD4' : '#333333',
+  };
+
   if (!authStore.authorized) {
     return (
-      <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }} locale={zhCN}>
+      <ConfigProvider
+        theme={{ algorithm: isLight ? theme.defaultAlgorithm : theme.darkAlgorithm, token: antTokens }}
+        locale={zhCN}
+      >
         <LoginPage onSuccess={() => {}} />
       </ConfigProvider>
     );
@@ -83,13 +107,8 @@ const App = observer(function App() {
   return (
     <ConfigProvider
       theme={{
-        algorithm: theme.darkAlgorithm,
-        token: {
-          colorPrimary: '#1DB954',
-          borderRadius: 6,
-          colorBgContainer: '#1E1E1E',
-          colorBgLayout: '#121212',
-        },
+        algorithm: isLight ? theme.defaultAlgorithm : theme.darkAlgorithm,
+        token: antTokens,
       }}
       locale={zhCN}
     >
