@@ -110,6 +110,15 @@ async function start() {
   // Migration: add user status column
   try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}
 
+  // Migration: add client discovery metadata for style browser/admin
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN is_featured TINYINT(1) DEFAULT 0 AFTER is_active`); } catch {}
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN featured_order INT DEFAULT 0 AFTER is_featured`); } catch {}
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN display_tags JSON NULL AFTER featured_order`); } catch {}
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN mood_tags JSON NULL AFTER display_tags`); } catch {}
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN sound_tags JSON NULL AFTER mood_tags`); } catch {}
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN search_aliases JSON NULL AFTER sound_tags`); } catch {}
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN card_description VARCHAR(255) DEFAULT '' AFTER search_aliases`); } catch {}
+
   await pool.query(`CREATE TABLE IF NOT EXISTS verification_codes (
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(255) NOT NULL,

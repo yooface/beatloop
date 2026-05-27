@@ -17,6 +17,13 @@ CREATE TABLE IF NOT EXISTS style_presets (
   production_notes TEXT,
   instrument_guidance TEXT,
   is_active TINYINT DEFAULT 1,
+  is_featured TINYINT DEFAULT 0,
+  featured_order INT DEFAULT 0,
+  display_tags JSON,
+  mood_tags JSON,
+  sound_tags JSON,
+  search_aliases JSON,
+  card_description VARCHAR(255) DEFAULT '',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

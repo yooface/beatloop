@@ -86,6 +86,10 @@ function styleText(entry: StyleEntry) {
     ...(preset.bassCharacter || []),
     ...(preset.drumCharacter || []),
     ...(preset.productionNotes || []),
+    ...(preset.displayTags || []),
+    ...(preset.moodTags || []),
+    ...(preset.soundTags || []),
+    ...(preset.searchAliases || []),
     guidanceWithoutAvoid(preset),
   ].join(' ').toLowerCase();
 }
@@ -100,6 +104,8 @@ function compactVibe(preset: SubStylePreset) {
 }
 
 function tagsForPreset(preset: SubStylePreset) {
+  if (preset.displayTags?.length) return preset.displayTags.slice(0, 4);
+
   const text = [
     preset.name,
     preset.description,
@@ -129,9 +135,16 @@ function tagsForPreset(preset: SubStylePreset) {
 
 function matchesFilter(entry: StyleEntry, filter: FilterChip | null) {
   if (!filter) return true;
+  const configuredTags = filter.id in MOOD_FILTERS_BY_ID
+    ? entry.preset.moodTags
+    : entry.preset.soundTags;
+  if (configuredTags?.length) return configuredTags.includes(filter.id);
+
   const text = styleText(entry);
   return filter.keywords.some(keyword => text.includes(keyword.toLowerCase()));
 }
+
+const MOOD_FILTERS_BY_ID = Object.fromEntries(MOOD_FILTERS.map(filter => [filter.id, filter]));
 
 export default function StyleSelector({
   categories,
@@ -161,6 +174,11 @@ export default function StyleSelector({
   const normalizedQuery = query.trim().toLowerCase();
 
   const recommended = useMemo(() => {
+    const featured = entries
+      .filter(entry => entry.preset.isFeatured)
+      .sort((a, b) => (a.preset.featuredOrder || 0) - (b.preset.featuredOrder || 0));
+    if (featured.length > 0) return featured;
+
     const byId = new Map(entries.map(entry => [entry.preset.id, entry]));
     const picked = RECOMMENDED_IDS.map(id => byId.get(id)).filter(Boolean) as StyleEntry[];
     return picked.length >= 6 ? picked : entries.slice(0, 10);
@@ -229,7 +247,7 @@ export default function StyleSelector({
           </div>
           {isSelected && <Icon icon="mdi:check-circle" className="style-browser__selected-icon" />}
         </div>
-        <div className="style-browser__card-desc">{variant === 'list' ? compactVibe(preset) : preset.description}</div>
+        <div className="style-browser__card-desc">{preset.cardDescription || (variant === 'list' ? compactVibe(preset) : preset.description)}</div>
         <div className="style-browser__tag-row">
           {tagsForPreset(preset).map(tag => <span key={tag}>{tag}</span>)}
         </div>

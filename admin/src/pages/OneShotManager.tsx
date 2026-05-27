@@ -3,6 +3,7 @@ import { Table, Button, Modal, Input, Select, Upload, Tag, message, Space, Popco
 import { InboxOutlined, PlusOutlined, DeleteOutlined, PlayCircleOutlined, EditOutlined } from '@ant-design/icons';
 import type { UploadFile } from 'antd/es/upload';
 import { authStore } from '../stores';
+import './OneShotManager.scss';
 
 interface OneShot {
   id: number;
@@ -500,8 +501,8 @@ export default function OneShotManager() {
   );
 
   return (
-    <div>
-      <div style={{ display: 'flex', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+    <div className="one-shot-manager">
+      <div className="one-shot-manager__toolbar">
         <Tabs activeKey={activeGroup} onChange={setActiveGroup} items={tabItems} style={{ marginBottom: 0, flex: 1 }} />
         <Input.Search
           allowClear
@@ -513,12 +514,14 @@ export default function OneShotManager() {
         <Button type="primary" icon={<PlusOutlined />} onClick={() => openAdd(activeGroup)}>上传 One-Shot</Button>
       </div>
 
+      <div className="one-shot-manager__table">
       <Table
         dataSource={filteredShots}
         columns={columns}
         rowKey="id"
         loading={loading}
         size="small"
+        scroll={{ x: 1000, y: 'calc(100vh - 286px)' }}
         pagination={{
           pageSize: 20,
           showSizeChanger: true,
@@ -526,6 +529,7 @@ export default function OneShotManager() {
           showTotal: total => `共 ${total} 条`,
         }}
       />
+      </div>
 
       <Modal title="上传 One-Shot" open={addOpen} onCancel={() => setAddOpen(false)} onOk={handleAdd} okText="上传" cancelText="取消" width={560}>
         {formContent}

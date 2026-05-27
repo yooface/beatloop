@@ -547,6 +547,14 @@ pm2 restart beat-server
 
 ## 13. 更新发布流程
 
+如果本次更新包含数据库字段变更，先备份数据库，再执行对应的 `sql/*.sql` 迁移文件。例如风格选择器配置字段：
+
+```bash
+mysql -u beat_user -p beat_inspiration < sql/add_style_discovery_fields.sql
+```
+
+如果提示某个字段已存在，说明服务启动迁移或之前手工迁移已经执行过，可以忽略已存在字段对应的报错。
+
 ### 方式 A：本地构建后上传
 
 本地执行：

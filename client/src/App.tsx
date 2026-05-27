@@ -30,7 +30,7 @@ const App = observer(function App() {
           colorPrimary: isLight ? '#168E43' : '#1DB954',
           borderRadius: 6,
           colorBgContainer: isLight ? '#FFFFFF' : '#1E1E1E',
-          colorBgLayout: isLight ? '#F4F5F1' : '#121212',
+          colorBgLayout: isLight ? '#FFFFFF' : '#121212',
           colorText: isLight ? '#161915' : '#FFFFFF',
           colorTextSecondary: isLight ? '#51584F' : '#B3B3B3',
           colorBorder: isLight ? '#DADDD4' : '#333333',

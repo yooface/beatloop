@@ -27,6 +27,13 @@ export interface StyleData {
   bass_character: string; drum_character: string;
   common_progressions: string; production_notes: string; instrument_guidance: string;
   is_active: number;
+  is_featured: number;
+  featured_order: number;
+  display_tags: string[] | string;
+  mood_tags: string[] | string;
+  sound_tags: string[] | string;
+  search_aliases: string[] | string;
+  card_description: string;
 }
 
 export interface DrumTemplateData {

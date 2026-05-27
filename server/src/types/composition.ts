@@ -168,6 +168,14 @@ export interface SubStylePreset {
   };
   productionNotes: string[];
   instrumentGuidance?: string;
+  isActive?: boolean;
+  isFeatured?: boolean;
+  featuredOrder?: number;
+  displayTags?: string[];
+  moodTags?: string[];
+  soundTags?: string[];
+  searchAliases?: string[];
+  cardDescription?: string;
   drumPatterns: {
     kick: string;
     snare: string;

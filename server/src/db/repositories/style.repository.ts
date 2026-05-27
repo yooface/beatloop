@@ -20,11 +20,24 @@ export interface StyleRow extends RowDataPacket {
   production_notes: string;
   instrument_guidance: string;
   is_active: number;
+  is_featured: number;
+  featured_order: number;
+  display_tags: string;
+  mood_tags: string;
+  sound_tags: string;
+  search_aliases: string;
+  card_description: string;
 }
 
 function parseJsonField(v: unknown): any {
+  if (v == null || v === '') return undefined;
   if (typeof v === 'string') return JSON.parse(v);
   return v;
+}
+
+function parseJsonArray(v: unknown): string[] {
+  const parsed = parseJsonField(v);
+  return Array.isArray(parsed) ? parsed.filter(item => typeof item === 'string') : [];
 }
 
 function splitTextField(v: string): string[] {
@@ -55,17 +68,31 @@ export function styleRowToPreset(row: StyleRow): SubStylePreset {
     recommendedInstruments: { chords: [], melody: [], bass: [], pads: [] },
     productionNotes: splitTextField(row.production_notes),
     instrumentGuidance: row.instrument_guidance || '',
+    isActive: row.is_active !== 0,
+    isFeatured: row.is_featured === 1,
+    featuredOrder: row.featured_order || 0,
+    displayTags: parseJsonArray(row.display_tags),
+    moodTags: parseJsonArray(row.mood_tags),
+    soundTags: parseJsonArray(row.sound_tags),
+    searchAliases: parseJsonArray(row.search_aliases),
+    cardDescription: row.card_description || '',
     drumPatterns: { kick: '', snare: '', hihat: '', percussion: '' },
   };
 }
 
-export async function getAllStyles(): Promise<StyleRow[]> {
-  const [rows] = await getPool().query<StyleRow[]>('SELECT * FROM style_presets WHERE is_active = 1');
+export async function getAllStyles(includeInactive = false): Promise<StyleRow[]> {
+  const sql = includeInactive
+    ? 'SELECT * FROM style_presets ORDER BY parent_style, featured_order, name'
+    : 'SELECT * FROM style_presets WHERE is_active = 1 ORDER BY parent_style, featured_order, name';
+  const [rows] = await getPool().query<StyleRow[]>(sql);
   return rows;
 }
 
-export async function getStyleById(id: string): Promise<StyleRow | null> {
-  const [rows] = await getPool().query<StyleRow[]>('SELECT * FROM style_presets WHERE id = ? AND is_active = 1', [id]);
+export async function getStyleById(id: string, includeInactive = false): Promise<StyleRow | null> {
+  const sql = includeInactive
+    ? 'SELECT * FROM style_presets WHERE id = ?'
+    : 'SELECT * FROM style_presets WHERE id = ? AND is_active = 1';
+  const [rows] = await getPool().query<StyleRow[]>(sql, [id]);
   return rows[0] || null;
 }
 
