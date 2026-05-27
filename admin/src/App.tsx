@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import { observer } from 'mobx-react-lite';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme, Layout, Menu, App as AntApp, Spin } from 'antd';
-import { PartitionOutlined, ControlOutlined, EditOutlined, CustomerServiceOutlined, ApiOutlined, UserOutlined, HistoryOutlined } from '@ant-design/icons';
+import { PartitionOutlined, EditOutlined, CustomerServiceOutlined, ApiOutlined, UserOutlined, HistoryOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
@@ -10,7 +10,6 @@ import { authStore, themeStore } from './stores';
 import './styles/app.scss';
 
 const StyleManager = lazy(() => import('./pages/StyleManager'));
-const DrumEditor = lazy(() => import('./pages/DrumEditor'));
 const PromptEditor = lazy(() => import('./pages/PromptEditor'));
 const OneShotManager = lazy(() => import('./pages/OneShotManager'));
 const ModelManager = lazy(() => import('./pages/ModelManager'));
@@ -21,7 +20,6 @@ const { Header, Content } = Layout;
 
 const menuItems = [
   { key: '/styles', icon:<PartitionOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/styles">风格管理</NavLink> },
-  { key: '/drums', icon: <ControlOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/drums">鼓组编排</NavLink> },
   { key: '/oneshots', icon: <CustomerServiceOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/oneshots">Oneshot 音色库</NavLink> },
   { key: '/history', icon: <HistoryOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/history">生成记录</NavLink> },
   { key: '/users', icon: <UserOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/users">用户管理</NavLink> },
@@ -67,7 +65,6 @@ function AppLayout() {
         <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }}><Spin size="large" /></div>}>
           <Routes>
             <Route path="/styles" element={<StyleManager />} />
-            <Route path="/drums" element={<DrumEditor />} />
             <Route path="/oneshots" element={<OneShotManager />} />
             <Route path="/prompts" element={<PromptEditor />} />
             <Route path="/models" element={<ModelManager />} />

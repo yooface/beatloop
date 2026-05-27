@@ -6,7 +6,46 @@ $spb: 16;
 $bars: 4;
 $total: $spb * $bars; // 64
 
+:root[data-theme='light'] .drum-editor {
+  --drum-panel-bg: #ffffff;
+  --drum-ruler-bg: #f6f7f4;
+  --drum-label-bg: #fafbf8;
+  --drum-grid-even: #ffffff;
+  --drum-grid-odd: #f4f6f1;
+  --drum-border: #dfe4d8;
+  --drum-border-strong: #c8d0c0;
+  --drum-text-muted: #5d6659;
+  --drum-text-faint: #8a9385;
+  --drum-dot-accent: rgba(255, 255, 255, 0.96);
+  --drum-dot-ghost: rgba(255, 255, 255, 0.78);
+  --drum-active: rgba(22, 142, 67, 0.62);
+  --drum-active-hover: rgba(22, 142, 67, 0.76);
+  --drum-ghost: rgba(22, 142, 67, 0.25);
+  --drum-ghost-hover: rgba(22, 142, 67, 0.38);
+}
+
+:root[data-theme='dark'] .drum-editor {
+  --drum-panel-bg: #141414;
+  --drum-ruler-bg: #141414;
+  --drum-label-bg: #1a1a1a;
+  --drum-grid-even: #000000;
+  --drum-grid-odd: rgba(0, 0, 0, 0.40);
+  --drum-border: #2a2a2a;
+  --drum-border-strong: #333333;
+  --drum-text-muted: #999999;
+  --drum-text-faint: #666666;
+  --drum-dot-accent: rgba(255, 255, 255, 0.90);
+  --drum-dot-ghost: rgba(255, 255, 255, 0.40);
+  --drum-active: rgba(29, 185, 84, 0.50);
+  --drum-active-hover: rgba(29, 185, 84, 0.65);
+  --drum-ghost: rgba(29, 185, 84, 0.20);
+  --drum-ghost-hover: rgba(29, 185, 84, 0.35);
+}
+
 .drum-editor {
+  color: var(--admin-text);
+  min-height: 0;
+
   // ── Toolbar ──
   &__toolbar {
     margin-bottom: 12px;
@@ -17,19 +56,39 @@ $total: $spb * $bars; // 64
       align-items: center;
       gap: 16px;
       flex-wrap: wrap;
+      margin-bottom: 12px;
     }
   }
 
-  &__tool-label { color: #999; font-size: 13px; }
+  &__tool-label { color: var(--admin-text-secondary); font-size: 13px; }
+  &__hint { color: var(--admin-text-secondary); font-size: 12px; }
   &__bpm-slider { width: 90px; margin: 0; }
-  &__bpm-value { color: #aaa; font-size: 12px; width: 28px; }
-  &__empty { text-align: center; padding: 60px; color: #666; }
+  &__bpm-value { color: var(--drum-text-muted); font-size: 12px; width: 28px; }
+  &__empty { text-align: center; padding: 60px; color: var(--admin-text-secondary); }
+  &__modal-hint { margin-bottom: 12px; color: var(--admin-text-secondary); font-size: 12px; }
+  &__modal-preview { margin-top: 8px; color: var(--admin-text-secondary); font-size: 11px; }
+
+  &__grid-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid var(--drum-border);
+    border-radius: 8px;
+    background: var(--drum-panel-bg);
+  }
 
   // ── Grid scroll container ──
   &__scroll {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    min-width: 0;
     overflow-x: auto;
-    overflow-y: auto;
+    overflow-y: hidden;
     max-height: calc(100vh - 270px);
+    background: var(--drum-panel-bg);
   }
 
   // ── CSS Grid: label column + 64 step columns ──
@@ -48,7 +107,7 @@ $total: $spb * $bars; // 64
     top: 0;
     z-index: 3;
     height: 22px;
-    background: #141414;
+    background: var(--drum-ruler-bg);
   }
 
   &__bar-label {
@@ -56,13 +115,13 @@ $total: $spb * $bars; // 64
     align-items: center;
     justify-content: center;
     font-size: 11px;
-    color: #888;
+    color: var(--drum-text-muted);
     grid-column: span $spb / span $spb;
   }
 
   &__bar-sep {
     height: 22px;
-    background: #2a2a2a;
+    background: var(--drum-border);
   }
 
   &__beat-row {
@@ -72,7 +131,7 @@ $total: $spb * $bars; // 64
     position: sticky;
     top: 22px;
     z-index: 2;
-    background: #141414;
+    background: var(--drum-ruler-bg);
   }
 
   &__beat-cell {
@@ -82,8 +141,8 @@ $total: $spb * $bars; // 64
     justify-content: center;
     font-size: 9px;
 
-    &--beat { color: #888; }
-    &--off { color: #555; }
+    &--beat { color: var(--drum-text-muted); }
+    &--off { color: var(--drum-text-faint); }
   }
 
   // ── Instrument row ──
@@ -92,7 +151,7 @@ $total: $spb * $bars; // 64
     display: grid;
     grid-template-columns: subgrid;
     align-items: center;
-    border-bottom: 1px solid #2a2a2a;
+    border-bottom: 1px solid var(--drum-border);
   }
 
   &__label {
@@ -100,16 +159,16 @@ $total: $spb * $bars; // 64
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #1a1a1a;
+    background: var(--drum-label-bg);
     position: sticky;
     left: 0;
     z-index: 1;
-    border-right: 2px solid #333;
+    border-right: 2px solid var(--drum-border-strong);
     height: $cell;
 
     &-tag { margin: 0; font-size: 10px; }
-    &-note { font-size: 10px; color: #666; flex: 1; }
-    &-del { font-size: 12px; color: #666; cursor: pointer; }
+    &-note { font-size: 10px; color: var(--drum-text-faint); flex: 1; }
+    &-del { font-size: 12px; color: var(--drum-text-faint); cursor: pointer; }
   }
 
   // ── Step cell ──
@@ -124,21 +183,21 @@ $total: $spb * $bars; // 64
     // default transparent bg — overridden by modifiers
 
     // Beat boundaries
-    &--beat { border-right: 1px solid #2a2a2a; }
-    &--off  { border-right: 1px solid #2a2a2a; }
+    &--beat { border-right: 1px solid var(--drum-border); }
+    &--off  { border-right: 1px solid var(--drum-border); }
 
     // Bar alternating backgrounds (no bar boundary lines, just subtle bg difference)
-    &--bar-odd  { background: rgba(0, 0, 0, 0.40); }
-    &--bar-even { background: #000; }
+    &--bar-odd  { background: var(--drum-grid-odd); }
+    &--bar-even { background: var(--drum-grid-even); }
 
     // Step states
     &--accent {
-      background: rgba(29,185,84,0.5) !important;
-      &:hover { background: rgba(29,185,84,0.65) !important; }
+      background: var(--drum-active) !important;
+      &:hover { background: var(--drum-active-hover) !important; }
     }
     &--ghost {
-      background: rgba(29,185,84,0.2) !important;
-      &:hover { background: rgba(29,185,84,0.35) !important; }
+      background: var(--drum-ghost) !important;
+      &:hover { background: var(--drum-ghost-hover) !important; }
     }
 
     // Play head
@@ -155,7 +214,7 @@ $total: $spb * $bars; // 64
 
   &__dot {
     border-radius: 50%;
-    &--accent { width: 10px; height: 10px; background: rgba(255,255,255,0.9); }
-    &--ghost  { width: 6px;  height: 6px;  background: rgba(255,255,255,0.4); }
+    &--accent { width: 10px; height: 10px; background: var(--drum-dot-accent); }
+    &--ghost  { width: 6px;  height: 6px;  background: var(--drum-dot-ghost); }
   }
 }

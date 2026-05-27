@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Select, Button, Card, message, Space, Tag, Popover, Popconfirm, Slider, Modal } from 'antd';
+import { Select, Button, message, Space, Tag, Popover, Popconfirm, Slider, Modal } from 'antd';
 import { PlayCircleOutlined, StopOutlined, PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { useSearchParams } from 'react-router-dom';
 import { fetchAllStyles, fetchDrums, updateDrum, createDrum, deleteDrum, type StyleData, type DrumTemplateData } from '../services/admin-api';
 import { DrumMachine } from '../services/drum-machine';
 import { authStore } from '../stores';
@@ -32,7 +33,13 @@ const TAG_COLORS: Record<string, string> = {
   fx: '#a0d911', tom: '#2f54eb',
 };
 
-export default function DrumEditor() {
+interface DrumEditorProps {
+  embeddedStyleId?: string;
+  lockStyle?: boolean;
+}
+
+export default function DrumEditor({ embeddedStyleId, lockStyle = false }: DrumEditorProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [styles, setStyles] = useState<StyleData[]>([]);
   const [styleId, setStyleId] = useState('');
   const [drums, setDrums] = useState<DrumTemplateData[]>([]);
@@ -47,6 +54,7 @@ export default function DrumEditor() {
   const dmRef = useRef<DrumMachine | null>(null);
   const drumsRef = useRef(drums); drumsRef.current = drums;
   const dirtyRef = useRef(dirty); dirtyRef.current = dirty;
+  const selectedStyle = styles.find(style => style.id === styleId);
 
   const loadStyleInstruments = async (id: string) => {
     // Load style-configured instruments into the drum machine
@@ -81,14 +89,18 @@ export default function DrumEditor() {
   };
 
   useEffect(() => {
+    const initialStyleId = embeddedStyleId || searchParams.get('style') || '';
     fetchAllStyles().then(d => {
       setStyles(d.styles);
       if (d.styles.length > 0) {
-        const first = d.styles[0];
-        setStyleId(first.id);
-        setPlayBpm(first.bpm_default);
-        fetchDrums(first.id).then(d2 => setDrums(d2.drums)).catch(() => {});
-        loadStyleInstruments(first.id);
+        const selected = d.styles.find(style => style.id === initialStyleId) || d.styles[0];
+        setStyleId(selected.id);
+        setPlayBpm(selected.bpm_default);
+        fetchDrums(selected.id).then(d2 => setDrums(d2.drums)).catch(() => {});
+        loadStyleInstruments(selected.id);
+        if (!embeddedStyleId && initialStyleId !== selected.id) {
+          setSearchParams({ style: selected.id }, { replace: true });
+        }
       }
     }).catch(() => {});
     // Load drum instrument types from DB
@@ -103,6 +115,7 @@ export default function DrumEditor() {
 
   const loadDrums = async (id: string) => {
     setStyleId(id); setDirty({});
+    if (!embeddedStyleId) setSearchParams({ style: id });
     const s = styles.find(x => x.id === id);
     if (s) setPlayBpm(s.bpm_default);
     try { const d = await fetchDrums(id); setDrums(d.drums); } catch { message.error('加载失败'); }
@@ -183,13 +196,20 @@ export default function DrumEditor() {
   return (
     <div className="drum-editor">
       {/* ── Toolbar ── */}
-      <Card size="small" className="drum-editor__toolbar">
+
         <div className="drum-editor__toolbar-row">
-          <Space><span className="drum-editor__tool-label">风格:</span>
-            <Select style={{ width: 200 }} placeholder="选择风格" value={styleId || undefined} onChange={loadDrums}
-              options={styles.map(s => ({ label: `${s.name} (${s.parent_style})`, value: s.id }))} />
-          </Space>
-          <span className="drum-editor__tool-label" style={{ color: '#666', fontSize: 12 }}>音色自动从风格设置加载</span>
+          {lockStyle ? (
+            <Space>
+              <span className="drum-editor__tool-label">风格:</span>
+              <Tag color="green">{selectedStyle ? `${selectedStyle.name} (${selectedStyle.parent_style})` : styleId}</Tag>
+            </Space>
+          ) : (
+            <Space><span className="drum-editor__tool-label">风格:</span>
+              <Select style={{ width: 200 }} placeholder="选择风格" value={styleId || undefined} onChange={loadDrums}
+                options={styles.map(s => ({ label: `${s.name} (${s.parent_style})`, value: s.id }))} />
+            </Space>
+          )}
+          <span className="drum-editor__hint">音色自动从风格设置加载</span>
           <div style={{ flex: 1 }} />
           <Space><span className="drum-editor__tool-label">BPM</span>
             <Slider className="drum-editor__bpm-slider" min={60} max={200} value={playBpm} onChange={v => setPlayBpm(v)} />
@@ -206,11 +226,10 @@ export default function DrumEditor() {
           <Button icon={<PlusOutlined />} onClick={() => setAddOpen(true)} disabled={!styleId}>添加轨道</Button>
           {hasDirty && <Button type="primary" style={{ background: '#faad14', borderColor: '#faad14' }} onClick={saveAll}>保存修改</Button>}
         </div>
-      </Card>
 
       {/* ── Grid ── */}
       {drums.length > 0 ? (
-        <Card size="small" styles={{ body: { padding: 0 } }}>
+        <div className="drum-editor__grid-panel">
           <div className="drum-editor__scroll">
             <div className="drum-editor__grid">
               {/* Bar ruler */}
@@ -253,7 +272,7 @@ export default function DrumEditor() {
               ))}
             </div>
           </div>
-        </Card>
+        </div>
       ) : (
         <div className="drum-editor__empty">
           {styleId ? '该风格尚无鼓组模板，点击上方「添加轨道」开始编辑' : '选择风格后编辑鼓组'}
@@ -263,7 +282,7 @@ export default function DrumEditor() {
       {/* Add Modal */}
       <Modal title="添加鼓轨道" open={addOpen} onCancel={() => setAddOpen(false)} onOk={handleAdd} okText="添加" cancelText="取消" width={400}
         okButtonProps={{ disabled: !newInst || newInst.midi_note == null }}>
-        <div style={{ marginBottom: 12, color: '#999', fontSize: 12 }}>选择鼓音色（来自乐器库）</div>
+        <div className="drum-editor__modal-hint">选择鼓音色（来自乐器库）</div>
         <Select
           showSearch
           style={{ width: '100%' }}
@@ -279,7 +298,7 @@ export default function DrumEditor() {
             value: t.id,
             midiNote: t.midi_note,
           }))} />
-        {newInst && <div style={{ marginTop: 8, fontSize: 11, color: '#666' }}>将创建: {newInst.name}（MIDI {newInst.midi_note}，角色: {toDrumRole(newInst.name)}）</div>}
+        {newInst && <div className="drum-editor__modal-preview">将创建: {newInst.name}（MIDI {newInst.midi_note}，角色: {toDrumRole(newInst.name)}）</div>}
       </Modal>
     </div>
   );

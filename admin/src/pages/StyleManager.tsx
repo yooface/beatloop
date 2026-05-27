@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Empty,
@@ -20,17 +20,23 @@ import {
   deleteStyle,
   fetchDiscoveryTags,
   fetchAllStyles,
+  fetchDrums,
   fetchStyleInstruments,
   translateText,
   updateStyle,
   updateStyleInstruments,
   type DiscoveryTag,
+  type DrumTemplateData,
   type StyleData,
 } from '../services/admin-api';
 import { authStore } from '../stores';
+import { DrumMachine } from '../services/drum-machine';
+import DrumEditor from './DrumEditor';
 import './StyleManager.scss';
 
 const { Text } = Typography;
+const DRUM_PREVIEW_STEPS = 64;
+const DRUM_SAMPLE_ROLES = ['kick', 'snare', 'clap', 'hihat', 'oh', 'crash', 'percussion', 'cowbell', 'tom'];
 
 const CATEGORY_OPTIONS = [
   { label: 'Boom Bap / Sample', value: 'boom-bap' },
@@ -154,6 +160,9 @@ export default function StyleManager() {
   const [newStyle, setNewStyle] = useState<Partial<StyleData>>(defaultDraft());
   const [instruments, setInstruments] = useState<Record<string, number | null>>({});
   const [allShots, setAllShots] = useState<OneShotOption[]>([]);
+  const [drumTemplates, setDrumTemplates] = useState<DrumTemplateData[]>([]);
+  const [drumsLoading, setDrumsLoading] = useState(false);
+  const [drumEditorOpen, setDrumEditorOpen] = useState(false);
   const [discoveryTags, setDiscoveryTags] = useState<DiscoveryTag[]>([]);
   const [translation, setTranslation] = useState<{
     field: keyof StyleData;
@@ -215,6 +224,18 @@ export default function StyleManager() {
       for (const inst of data.instruments) map[inst.role] = inst.one_shot_id;
       setInstruments(map);
     }).catch(() => setInstruments({}));
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setDrumTemplates([]);
+      return;
+    }
+    setDrumsLoading(true);
+    fetchDrums(selectedId)
+      .then(data => setDrumTemplates(data.drums))
+      .catch(() => setDrumTemplates([]))
+      .finally(() => setDrumsLoading(false));
   }, [selectedId]);
 
   const filteredStyles = useMemo(() => {
@@ -305,6 +326,16 @@ export default function StyleManager() {
       setTranslation(null);
       message.error(error.message || '翻译失败');
     }
+  };
+
+  const closeDrumEditor = () => {
+    setDrumEditorOpen(false);
+    if (!draft) return;
+    setDrumsLoading(true);
+    fetchDrums(draft.id)
+      .then(data => setDrumTemplates(data.drums))
+      .catch(() => setDrumTemplates([]))
+      .finally(() => setDrumsLoading(false));
   };
 
   return (
@@ -401,6 +432,7 @@ export default function StyleManager() {
                 { key: 'music', label: '音乐特征', children: <MusicTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
                 { key: 'discovery', label: '前台展示', children: <DiscoveryTab draft={draft} updateDraft={updateDraft} discoveryTags={discoveryTags} /> },
                 { key: 'instruments', label: '音色池', children: <InstrumentTab instruments={instruments} setInstruments={setInstruments} allShots={allShots} /> },
+                { key: 'drums', label: '鼓组编排', children: <DrumSummaryTab draft={draft} drums={drumTemplates} loading={drumsLoading} onOpen={() => setDrumEditorOpen(true)} /> },
                 { key: 'prompt', label: 'Prompt 预览', children: <PromptPreview draft={draft} /> },
               ]}
             />
@@ -461,6 +493,20 @@ export default function StyleManager() {
             复制译文
           </Button>
         </div>
+      </Modal>
+
+      <Modal
+        className="style-manager__drum-modal"
+        wrapClassName="style-manager__drum-modal-wrap"
+        title={draft ? `鼓组编排：${draft.name}` : '鼓组编排'}
+        open={drumEditorOpen}
+        onCancel={closeDrumEditor}
+        footer={null}
+        width="100vw"
+        centered={false}
+        destroyOnHidden
+      >
+        {draft && <DrumEditor embeddedStyleId={draft.id} lockStyle />}
       </Modal>
     </div>
   );
@@ -621,6 +667,191 @@ function InstrumentTab({
           </Field>
         );
       })}
+    </div>
+  );
+}
+
+function countSteps(steps: unknown): number {
+  if (Array.isArray(steps)) return steps.length;
+  if (typeof steps !== 'string' || !steps.trim()) return 0;
+  try {
+    const parsed = JSON.parse(steps);
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function parseDrumSteps(steps: unknown): { pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean }[] {
+  if (Array.isArray(steps)) return steps as any[];
+  if (typeof steps !== 'string' || !steps.trim()) return [];
+  try {
+    const parsed = JSON.parse(steps);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function loadDrumKitForStyle(machine: DrumMachine, styleId: string): Promise<boolean> {
+  const samples: Record<string, string> = {};
+
+  try {
+    const resp = await fetch(`/api/styles/${styleId}/instruments`);
+    const data = await resp.json();
+    for (const [role, info] of Object.entries(data.instruments || {}) as [string, any][]) {
+      if (DRUM_SAMPLE_ROLES.includes(role) && info?.filePath) {
+        samples[role] = info.filePath;
+      }
+    }
+  } catch {
+    // fall back to defaults below
+  }
+
+  if (Object.keys(samples).length === 0) {
+    try {
+      const resp = await fetch('/api/one-shots/defaults');
+      const data = await resp.json();
+      for (const [role, info] of Object.entries(data.byRole || {}) as [string, any][]) {
+        if (DRUM_SAMPLE_ROLES.includes(role) && info?.filePath) {
+          samples[role] = info.filePath;
+        }
+      }
+    } catch {
+      // handled by empty sample map below
+    }
+  }
+
+  if (Object.keys(samples).length === 0) return false;
+  await machine.loadKit(samples);
+  return true;
+}
+
+function DrumSummaryTab({
+  draft,
+  drums,
+  loading,
+  onOpen,
+}: {
+  draft: StyleData;
+  drums: DrumTemplateData[];
+  loading: boolean;
+  onOpen: () => void;
+}) {
+  const machineRef = useRef<DrumMachine | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const essentialRoles = ['kick', 'snare', 'hihat'];
+  const configuredRoles = new Set(drums.map(drum => drum.instrument));
+  const missingRoles = essentialRoles.filter(role => !configuredRoles.has(role));
+  const totalSteps = drums.reduce((sum, drum) => sum + countSteps(drum.steps), 0);
+
+  useEffect(() => () => {
+    machineRef.current?.stop();
+  }, []);
+
+  useEffect(() => {
+    machineRef.current?.stop();
+    setPreviewing(false);
+  }, [draft.id]);
+
+  const handlePreview = async () => {
+    if (previewing) {
+      machineRef.current?.stop();
+      setPreviewing(false);
+      return;
+    }
+    if (drums.length === 0) {
+      message.warning('该风格还没有可试听的鼓组模板');
+      return;
+    }
+
+    setPreviewLoading(true);
+    try {
+      const machine = machineRef.current || new DrumMachine();
+      machineRef.current = machine;
+      machine.stop();
+      machine.onStep(step => setPreviewing(step >= 0));
+      const hasKit = await loadDrumKitForStyle(machine, draft.id);
+      if (!hasKit) {
+        message.warning('未找到可试听的鼓音色，请先在音色池或默认音色中配置鼓组音色');
+        return;
+      }
+      machine.setBpm(draft.bpm_default || 120);
+      machine.setTotalSteps(DRUM_PREVIEW_STEPS);
+      machine.setLoop(false);
+      setPreviewing(true);
+      machine.playPattern(drums.map(drum => ({
+        instrument: drum.instrument,
+        steps: parseDrumSteps(drum.steps),
+      })));
+    } catch {
+      message.error('试听失败');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleOpenEditor = () => {
+    machineRef.current?.stop();
+    setPreviewing(false);
+    onOpen();
+  };
+
+  return (
+    <div className="style-manager__drum-summary">
+      <div className="style-manager__drum-summary-head">
+        <div>
+          <Text type="secondary">当前风格</Text>
+          <h3>{draft.name}</h3>
+        </div>
+        <Space wrap>
+          <Button
+            icon={<Icon icon={previewing ? 'mdi:stop-circle-outline' : 'mdi:play-circle-outline'} />}
+            loading={previewLoading}
+            disabled={loading}
+            onClick={handlePreview}
+          >
+            {previewing ? '停止试听' : '试听鼓组'}
+          </Button>
+          <Button type="primary" icon={<Icon icon="mdi:fullscreen" />} onClick={handleOpenEditor}>
+            打开编排工作台
+          </Button>
+        </Space>
+      </div>
+
+      <div className="style-manager__drum-stats">
+        <div>
+          <strong>{loading ? '-' : drums.length}</strong>
+          <span>鼓轨道</span>
+        </div>
+        <div>
+          <strong>{loading ? '-' : totalSteps}</strong>
+          <span>触发点</span>
+        </div>
+        <div>
+          <strong>{draft.bpm_default || '-'}</strong>
+          <span>默认 BPM</span>
+        </div>
+      </div>
+
+      {drums.length > 0 ? (
+        <div className="style-manager__drum-roles">
+          {drums.map(drum => (
+            <Tag key={drum.id} color={drum.instrument === 'kick' ? 'blue' : drum.instrument === 'snare' ? 'red' : drum.instrument === 'hihat' ? 'cyan' : 'default'}>
+              {drum.instrument} · MIDI {drum.midi_note} · {countSteps(drum.steps)} step
+            </Tag>
+          ))}
+        </div>
+      ) : (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={loading ? '正在加载鼓组模板' : '该风格还没有鼓组模板'} />
+      )}
+
+      <div className="style-manager__drum-note">
+        {missingRoles.length > 0
+          ? `建议补齐核心鼓轨：${missingRoles.join(', ')}。`
+          : '核心鼓轨已配置，进入工作台可以编辑 4 bar 网格、试听并保存。'}
+      </div>
     </div>
   );
 }
