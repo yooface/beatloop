@@ -15,6 +15,7 @@ import {
   message,
 } from 'antd';
 import { Icon } from '@iconify/react';
+import Fuse from 'fuse.js';
 import {
   createStyle,
   deleteStyle,
@@ -109,6 +110,20 @@ function matchesSearch(fields: unknown[], query: string): boolean {
   const compactText = compactSearchText(text);
 
   return normalizedText.includes(normalizedQuery) || (!!compactQuery && compactText.includes(compactQuery));
+}
+
+function styleSearchFields(style: StyleData): string[] {
+  return [
+    style.id,
+    style.name,
+    style.description,
+    style.parent_style,
+    categoryLabel(style.parent_style),
+    ...parseArray(style.display_tags),
+    ...parseArray(style.mood_tags),
+    ...parseArray(style.sound_tags),
+    ...parseArray(style.search_aliases),
+  ].filter(Boolean);
 }
 
 function parseArray(value: unknown): string[] {
@@ -265,26 +280,59 @@ export default function StyleManager() {
   }, [selectedId]);
 
   const filteredStyles = useMemo(() => {
-    return styles.filter(style => {
+    const base = styles.filter(style => {
       if (category !== 'all' && style.parent_style !== category) return false;
       if (status === 'active' && !style.is_active) return false;
       if (status === 'inactive' && style.is_active) return false;
-      return matchesSearch([
-        style.id,
-        style.name,
-        style.description,
-        style.parent_style,
-        categoryLabel(style.parent_style),
-        ...(parseArray(style.display_tags)),
-        ...(parseArray(style.mood_tags)),
-        ...(parseArray(style.sound_tags)),
-        ...(parseArray(style.search_aliases)),
-      ], query);
-    }).sort((a, b) => {
+      return true;
+    });
+
+    const sortStyles = (items: StyleData[]) => items.sort((a, b) => {
       if (a.is_featured !== b.is_featured) return b.is_featured - a.is_featured;
       if ((a.featured_order || 0) !== (b.featured_order || 0)) return (a.featured_order || 0) - (b.featured_order || 0);
       return a.name.localeCompare(b.name);
     });
+
+    if (!query.trim()) return sortStyles(base);
+
+    const docs = base.map(style => {
+      const fields = styleSearchFields(style);
+      const searchText = fields.join(' ');
+      return {
+        style,
+        id: style.id,
+        name: style.name,
+        parentStyle: style.parent_style,
+        category: categoryLabel(style.parent_style),
+        aliases: parseArray(style.search_aliases).join(' '),
+        tags: [
+          ...parseArray(style.display_tags),
+          ...parseArray(style.mood_tags),
+          ...parseArray(style.sound_tags),
+        ].join(' '),
+        searchText,
+        compactText: compactSearchText(searchText),
+      };
+    });
+
+    const fuse = new Fuse(docs, {
+      threshold: 0.35,
+      ignoreLocation: true,
+      minMatchCharLength: 2,
+      keys: [
+        { name: 'name', weight: 4 },
+        { name: 'id', weight: 3 },
+        { name: 'compactText', weight: 3 },
+        { name: 'aliases', weight: 3 },
+        { name: 'tags', weight: 2 },
+        { name: 'category', weight: 1.5 },
+        { name: 'parentStyle', weight: 1.5 },
+        { name: 'searchText', weight: 1 },
+      ],
+    });
+
+    const result = fuse.search(query.trim()).map(item => item.item.style);
+    return result.length ? result : base.filter(style => matchesSearch(styleSearchFields(style), query));
   }, [category, query, status, styles]);
 
   const updateDraft = (patch: Partial<StyleData>) => {

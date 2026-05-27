@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
+import Fuse from 'fuse.js';
 import { fetchDiscoveryTags } from '../../services/api-client';
 import type { DiscoveryTag, StyleCategory, StyleCategoryGroup, SubStyle, SubStylePreset } from '../../types/composition';
 import './StyleSelector.scss';
@@ -153,7 +154,43 @@ export default function StyleSelector({
 
   const searchResults = useMemo(() => {
     if (!normalizedQuery) return [];
-    return entries.filter(entry => matchesSearch(entry, normalizedQuery));
+    const docs = entries.map(entry => {
+      const { preset, category } = entry;
+      const fields = styleSearchFields(entry);
+      const searchText = fields.join(' ');
+      return {
+        entry,
+        id: preset.id,
+        name: preset.name,
+        parentStyle: preset.parentStyle,
+        category: category.name,
+        aliases: (preset.searchAliases || []).join(' '),
+        tags: [
+          ...(preset.displayTags || []),
+          ...(preset.moodTags || []),
+          ...(preset.soundTags || []),
+        ].join(' '),
+        searchText,
+        compactText: compactSearchText(searchText),
+      };
+    });
+    const fuse = new Fuse(docs, {
+      threshold: 0.35,
+      ignoreLocation: true,
+      minMatchCharLength: 2,
+      keys: [
+        { name: 'name', weight: 4 },
+        { name: 'id', weight: 3 },
+        { name: 'compactText', weight: 3 },
+        { name: 'aliases', weight: 3 },
+        { name: 'tags', weight: 2 },
+        { name: 'category', weight: 1.5 },
+        { name: 'parentStyle', weight: 1.5 },
+        { name: 'searchText', weight: 1 },
+      ],
+    });
+    const result = fuse.search(normalizedQuery).map(item => item.item.entry);
+    return result.length ? result : entries.filter(entry => matchesSearch(entry, normalizedQuery));
   }, [entries, normalizedQuery]);
 
   const moodResults = useMemo(() => (
