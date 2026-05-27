@@ -85,6 +85,32 @@ function categoryLabel(id: string): string {
   return CATEGORY_OPTIONS.find(category => category.value === id)?.label || id;
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function compactSearchText(value: string): string {
+  return normalizeSearchText(value).replace(/[^a-z0-9\u4e00-\u9fa5]/g, '');
+}
+
+function matchesSearch(fields: unknown[], query: string): boolean {
+  const normalizedQuery = normalizeSearchText(query.trim());
+  const compactQuery = compactSearchText(query.trim());
+  if (!normalizedQuery && !compactQuery) return true;
+
+  const text = fields
+    .flatMap(field => Array.isArray(field) ? field : [field])
+    .filter(field => field !== undefined && field !== null)
+    .join(' ');
+  const normalizedText = normalizeSearchText(text);
+  const compactText = compactSearchText(text);
+
+  return normalizedText.includes(normalizedQuery) || (!!compactQuery && compactText.includes(compactQuery));
+}
+
 function parseArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter(item => typeof item === 'string');
   if (typeof value !== 'string' || !value.trim()) return [];
@@ -239,22 +265,21 @@ export default function StyleManager() {
   }, [selectedId]);
 
   const filteredStyles = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
     return styles.filter(style => {
       if (category !== 'all' && style.parent_style !== category) return false;
       if (status === 'active' && !style.is_active) return false;
       if (status === 'inactive' && style.is_active) return false;
-      if (!normalizedQuery) return true;
-      return [
+      return matchesSearch([
         style.id,
         style.name,
         style.description,
         style.parent_style,
+        categoryLabel(style.parent_style),
         ...(parseArray(style.display_tags)),
         ...(parseArray(style.mood_tags)),
         ...(parseArray(style.sound_tags)),
         ...(parseArray(style.search_aliases)),
-      ].join(' ').toLowerCase().includes(normalizedQuery);
+      ], query);
     }).sort((a, b) => {
       if (a.is_featured !== b.is_featured) return b.is_featured - a.is_featured;
       if ((a.featured_order || 0) !== (b.featured_order || 0)) return (a.featured_order || 0) - (b.featured_order || 0);

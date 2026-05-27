@@ -31,7 +31,18 @@ function guidanceWithoutAvoid(preset: SubStylePreset) {
   return (preset.instrumentGuidance || '').split(/avoid:/i)[0];
 }
 
-function styleText(entry: StyleEntry) {
+function normalizeSearchText(value: string) {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function compactSearchText(value: string) {
+  return normalizeSearchText(value).replace(/[^a-z0-9\u4e00-\u9fa5]/g, '');
+}
+
+function styleSearchFields(entry: StyleEntry) {
   const { preset, category } = entry;
   return [
     preset.id,
@@ -50,7 +61,19 @@ function styleText(entry: StyleEntry) {
     ...(preset.soundTags || []),
     ...(preset.searchAliases || []),
     guidanceWithoutAvoid(preset),
-  ].join(' ').toLowerCase();
+  ];
+}
+
+function matchesSearch(entry: StyleEntry, query: string) {
+  const normalizedQuery = normalizeSearchText(query.trim());
+  const compactQuery = compactSearchText(query.trim());
+  if (!normalizedQuery && !compactQuery) return true;
+
+  const text = styleSearchFields(entry).join(' ');
+  const normalizedText = normalizeSearchText(text);
+  const compactText = compactSearchText(text);
+
+  return normalizedText.includes(normalizedQuery) || (!!compactQuery && compactText.includes(compactQuery));
 }
 
 function compactVibe(preset: SubStylePreset) {
@@ -116,7 +139,7 @@ export default function StyleSelector({
   const activeCategoryGroup = categories.find(category => category.id === activeCategory) || categories[0];
   const moodTag = moodTags.find(tag => tag.id === activeMood) || null;
   const soundTag = soundTags.find(tag => tag.id === activeSound) || null;
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = query.trim();
 
   const recommended = useMemo(() => (
     entries
@@ -130,7 +153,7 @@ export default function StyleSelector({
 
   const searchResults = useMemo(() => {
     if (!normalizedQuery) return [];
-    return entries.filter(entry => styleText(entry).includes(normalizedQuery));
+    return entries.filter(entry => matchesSearch(entry, normalizedQuery));
   }, [entries, normalizedQuery]);
 
   const moodResults = useMemo(() => (
