@@ -4,6 +4,15 @@ const BASE = '/api/admin';
 
 export function getAdminKey() { return authStore.getKey(); }
 
+export interface DiscoveryTag {
+  id: string;
+  type: 'mood' | 'sound';
+  label: string;
+  subtitle?: string;
+  icon: string;
+  sortOrder: number;
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`${BASE}${url}`, {
     headers: {
@@ -47,6 +56,11 @@ export interface PromptTemplateData {
 }
 
 export const fetchAllStyles = () => request<{ styles: StyleData[] }>('/styles');
+export const fetchDiscoveryTags = async () => {
+  const resp = await fetch('/api/styles/discovery-tags');
+  if (!resp.ok) throw new Error('Failed to load discovery tags');
+  return resp.json() as Promise<{ tags: DiscoveryTag[] }>;
+};
 export const updateStyle = (id: string, data: Partial<StyleData>) =>
   request<{ style: StyleData }>(`/styles/${id}`, { method: 'PUT', body: JSON.stringify(data) });
 export const createStyle = (data: Partial<StyleData>) =>
@@ -95,6 +109,12 @@ export const deleteModel = (id: number) =>
   request<{ ok: boolean }>(`/models/${id}`, { method: 'DELETE' });
 export const setDefaultModel = (id: number) =>
   request<{ ok: boolean }>(`/models/${id}/set-default`, { method: 'PUT' });
+
+export const translateText = (text: string, targetLanguage = 'zh-CN') =>
+  request<{ translation: string; model: string; provider: string; tokensUsed?: number }>('/translate', {
+    method: 'POST',
+    body: JSON.stringify({ text, targetLanguage }),
+  });
 
 // User management
 export interface UserData {

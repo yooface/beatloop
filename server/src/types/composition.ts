@@ -190,3 +190,14 @@ export interface StyleCategoryGroup {
   description: string;
   subStyles: SubStylePreset[];
 }
+
+export type DiscoveryTagType = 'mood' | 'sound';
+
+export interface DiscoveryTag {
+  id: string;
+  type: DiscoveryTagType;
+  label: string;
+  subtitle?: string;
+  icon: string;
+  sortOrder: number;
+}

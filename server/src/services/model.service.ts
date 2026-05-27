@@ -36,6 +36,19 @@ export async function getModelById(id: number): Promise<ModelRecord | null> {
   return usrRows[0] ? { ...usrRows[0], endpoint_url: usrRows[0].endpoint_url || null, is_default: 0 } : null;
 }
 
+export async function getDefaultSystemModel(): Promise<ModelRecord | null> {
+  const [defaultRows] = await getPool().query(
+    'SELECT * FROM ai_models WHERE is_active = 1 AND is_default = 1 ORDER BY sort_order, id LIMIT 1',
+  ) as any;
+  const row = defaultRows[0];
+  if (row) return { ...row, endpoint_url: row.endpoint_url || null };
+
+  const [fallbackRows] = await getPool().query(
+    'SELECT * FROM ai_models WHERE is_active = 1 ORDER BY sort_order, id LIMIT 1',
+  ) as any;
+  return fallbackRows[0] ? { ...fallbackRows[0], endpoint_url: fallbackRows[0].endpoint_url || null } : null;
+}
+
 export async function getSystemModels(): Promise<PublicModel[]> {
   const [rows] = await getPool().query(
     'SELECT id, name, provider, model_id, is_default, is_active FROM ai_models WHERE is_active = 1 ORDER BY sort_order, id',

@@ -8,6 +8,7 @@ import oneShotsRouter from './one-shots.route';
 import modelsRouter from './models.route';
 import usersRouter from './users.route';
 import historyRouter from './history.route';
+import translateRouter from './translate.route';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/one-shots', oneShotsRouter);
 router.use('/models', modelsRouter);
 router.use('/users', usersRouter);
 router.use('/history', historyRouter);
+router.use('/translate', translateRouter);
 
 export default router;

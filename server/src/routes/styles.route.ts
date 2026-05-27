@@ -50,6 +50,29 @@ router.get('/', async (_req, res) => {
 });
 
 // GET /api/styles/:id/instruments — get style instrument assignments for preview
+router.get('/discovery-tags', async (_req, res) => {
+  try {
+    const [rows] = await getPool().query(
+      `SELECT id, type, label, subtitle, icon, sort_order
+       FROM discovery_tags
+       WHERE is_active = 1
+       ORDER BY type, sort_order, label`,
+    ) as any;
+    res.json({
+      tags: rows.map((row: any) => ({
+        id: row.id,
+        type: row.type,
+        label: row.label,
+        subtitle: row.subtitle || '',
+        icon: row.icon,
+        sortOrder: row.sort_order || 0,
+      })),
+    });
+  } catch {
+    res.json({ tags: [] });
+  }
+});
+
 router.get('/:id/instruments', async (req, res) => {
   try {
     const [rows] = await getPool().query(

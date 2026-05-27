@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
-import type { StyleCategory, SubStyle, StyleCategoryGroup, SubStylePreset } from '../../types/composition';
+import { fetchDiscoveryTags } from '../../services/api-client';
+import type { DiscoveryTag, StyleCategory, StyleCategoryGroup, SubStyle, SubStylePreset } from '../../types/composition';
 import './StyleSelector.scss';
 
 interface Props {
@@ -16,49 +17,7 @@ interface StyleEntry {
   preset: SubStylePreset;
 }
 
-interface FilterChip {
-  id: string;
-  label: string;
-  subtitle?: string;
-  icon: string;
-  keywords: string[];
-}
-
 type BrowserView = 'recommended' | 'mood' | 'sound' | 'type' | 'all';
-
-const RECOMMENDED_IDS = [
-  'cloud-rap',
-  'nujabes-type',
-  'lil-peep-type',
-  'xxxtentacion-type',
-  'pluggnb',
-  'drill',
-  'lofi-hiphop',
-  'rage',
-  'jersey-club-rap',
-  'travis-scott-type',
-];
-
-const MOOD_FILTERS: FilterChip[] = [
-  { id: 'dreamy', label: '梦幻', subtitle: 'airy / cloud / ambient', icon: 'mdi:weather-night', keywords: ['cloud', 'ambient', 'dream', 'airy', 'floating', '梦幻', '氛围', '空旷', 'pad'] },
-  { id: 'dark', label: '阴暗', subtitle: 'dark / drill / horror', icon: 'mdi:moon-waning-crescent', keywords: ['dark', 'horror', 'drill', 'phonk', 'memphis', '阴暗', '黑暗', '压迫', '恐怖'] },
-  { id: 'sad', label: '伤感', subtitle: 'emo / guitar / melancholy', icon: 'mdi:heart-broken-outline', keywords: ['emo', 'sad', 'peep', 'juice', 'xxxtentacion', 'guitar', 'melancholy', '伤感', '情绪'] },
-  { id: 'retro', label: '复古', subtitle: 'dusty / jazz / sample', icon: 'mdi:record-player', keywords: ['boom bap', 'jazz', 'lo-fi', 'sample', 'soul', 'nujabes', 'retro', '复古', '采样'] },
-  { id: 'aggressive', label: '攻击性', subtitle: 'rage / metal / distortion', icon: 'mdi:flash-outline', keywords: ['rage', 'metal', 'hardcore', 'trap metal', 'aggressive', 'distortion', '攻击', '失真'] },
-  { id: 'club', label: 'Club', subtitle: 'bounce / dance / dembow', icon: 'mdi:disc-player', keywords: ['jersey', 'garage', 'house', 'club', 'dembow', 'reggaeton', 'dance', '四拍'] },
-  { id: 'experimental', label: '实验', subtitle: 'abstract / glitch / texture', icon: 'mdi:shape-outline', keywords: ['abstract', 'experimental', 'hyperpop', 'glitch', 'texture', '实验', '碎片'] },
-];
-
-const SOUND_FILTERS: FilterChip[] = [
-  { id: '808', label: '808', subtitle: 'sub / slide / low end', icon: 'mdi:sine-wave', keywords: ['808', 'sub', 'low end', 'bass slide', '低频'] },
-  { id: 'guitar', label: '吉他', subtitle: 'nylon / emo / riff', icon: 'mdi:guitar-acoustic', keywords: ['guitar', 'nylon', 'electric guitar', '吉他'] },
-  { id: 'rhodes', label: 'Rhodes', subtitle: 'keys / warm chords', icon: 'mdi:piano', keywords: ['rhodes', 'electric piano', 'keys', '键盘'] },
-  { id: 'sample', label: '采样', subtitle: 'soul / vinyl / chops', icon: 'mdi:waveform', keywords: ['sample', 'sampling', 'soul', 'vinyl', 'chop', '采样'] },
-  { id: 'heavy-drums', label: '鼓很重', subtitle: 'hard kick / bounce', icon: 'game-icons:drum-kit', keywords: ['kick', 'snare', 'hard', 'heavy', 'drum', '鼓', 'bounce'] },
-  { id: 'melody-first', label: '旋律优先', subtitle: 'lead / hook / motif', icon: 'mdi:music-note-eighth', keywords: ['melody', 'lead', 'hook', 'motif', '旋律', '主旋律'] },
-  { id: 'pad', label: '氛围 Pad', subtitle: 'texture / atmosphere', icon: 'mdi:blur', keywords: ['pad', 'ambient', 'texture', 'atmosphere', '氛围'] },
-  { id: 'club-drums', label: 'Club Drums', subtitle: 'jersey / garage / house', icon: 'mdi:metronome', keywords: ['jersey', 'garage', 'house', 'dembow', 'offbeat', 'club'] },
-];
 
 const VIEW_TABS: { id: BrowserView; label: string; icon: string }[] = [
   { id: 'recommended', label: '推荐', icon: 'mdi:star-outline' },
@@ -104,47 +63,14 @@ function compactVibe(preset: SubStylePreset) {
 }
 
 function tagsForPreset(preset: SubStylePreset) {
-  if (preset.displayTags?.length) return preset.displayTags.slice(0, 4);
-
-  const text = [
-    preset.name,
-    preset.description,
-    guidanceWithoutAvoid(preset),
-    ...(preset.melodicCharacter || []),
-    ...(preset.bassCharacter || []),
-    ...(preset.drumCharacter || []),
-  ].join(' ').toLowerCase();
-  const tags: string[] = [];
-  const push = (tag: string, patterns: string[]) => {
-    if (tags.length < 4 && patterns.some(pattern => text.includes(pattern))) tags.push(tag);
-  };
-
-  push('808', ['808', 'sub']);
-  push('guitar', ['guitar', '吉他']);
-  push('Rhodes', ['rhodes', 'electric piano']);
-  push('sample', ['sample', 'vinyl', '采样']);
-  push('pad', ['pad', 'ambient', 'atmosphere']);
-  push('bell', ['bell', 'pluck']);
-  push('club', ['club', 'jersey', 'house', 'garage']);
-  push('dark', ['dark', 'horror', '阴暗']);
-  push('melody', ['melody', 'lead', 'hook', '旋律']);
-
-  if (tags.length === 0) tags.push(preset.parentStyle);
-  return tags.slice(0, 4);
+  return preset.displayTags?.slice(0, 4) || [];
 }
 
-function matchesFilter(entry: StyleEntry, filter: FilterChip | null) {
-  if (!filter) return true;
-  const configuredTags = filter.id in MOOD_FILTERS_BY_ID
-    ? entry.preset.moodTags
-    : entry.preset.soundTags;
-  if (configuredTags?.length) return configuredTags.includes(filter.id);
-
-  const text = styleText(entry);
-  return filter.keywords.some(keyword => text.includes(keyword.toLowerCase()));
+function matchesTag(entry: StyleEntry, tag: DiscoveryTag | null) {
+  if (!tag) return true;
+  const tags = tag.type === 'mood' ? entry.preset.moodTags : entry.preset.soundTags;
+  return tags?.includes(tag.id) || false;
 }
-
-const MOOD_FILTERS_BY_ID = Object.fromEntries(MOOD_FILTERS.map(filter => [filter.id, filter]));
 
 export default function StyleSelector({
   categories,
@@ -158,7 +84,26 @@ export default function StyleSelector({
   const [view, setView] = useState<BrowserView>('recommended');
   const [activeMood, setActiveMood] = useState<string | null>(null);
   const [activeSound, setActiveSound] = useState<string | null>(null);
+  const [discoveryTags, setDiscoveryTags] = useState<DiscoveryTag[]>([]);
   const searchRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    fetchDiscoveryTags()
+      .then(data => setDiscoveryTags(data.tags))
+      .catch(() => setDiscoveryTags([]));
+  }, []);
+
+  const moodTags = useMemo(() => (
+    discoveryTags.filter(tag => tag.type === 'mood').sort((a, b) => a.sortOrder - b.sortOrder)
+  ), [discoveryTags]);
+
+  const soundTags = useMemo(() => (
+    discoveryTags.filter(tag => tag.type === 'sound').sort((a, b) => a.sortOrder - b.sortOrder)
+  ), [discoveryTags]);
+
+  const tagLabelById = useMemo(() => (
+    new Map(discoveryTags.map(tag => [tag.id, tag.label]))
+  ), [discoveryTags]);
 
   const entries = useMemo<StyleEntry[]>(() => (
     categories.flatMap(category => category.subStyles.map(preset => ({ category, preset })))
@@ -169,20 +114,15 @@ export default function StyleSelector({
   ), [entries, selectedSubStyle]);
 
   const activeCategoryGroup = categories.find(category => category.id === activeCategory) || categories[0];
-  const moodFilter = MOOD_FILTERS.find(filter => filter.id === activeMood) || null;
-  const soundFilter = SOUND_FILTERS.find(filter => filter.id === activeSound) || null;
+  const moodTag = moodTags.find(tag => tag.id === activeMood) || null;
+  const soundTag = soundTags.find(tag => tag.id === activeSound) || null;
   const normalizedQuery = query.trim().toLowerCase();
 
-  const recommended = useMemo(() => {
-    const featured = entries
+  const recommended = useMemo(() => (
+    entries
       .filter(entry => entry.preset.isFeatured)
-      .sort((a, b) => (a.preset.featuredOrder || 0) - (b.preset.featuredOrder || 0));
-    if (featured.length > 0) return featured;
-
-    const byId = new Map(entries.map(entry => [entry.preset.id, entry]));
-    const picked = RECOMMENDED_IDS.map(id => byId.get(id)).filter(Boolean) as StyleEntry[];
-    return picked.length >= 6 ? picked : entries.slice(0, 10);
-  }, [entries]);
+      .sort((a, b) => (a.preset.featuredOrder || 0) - (b.preset.featuredOrder || 0))
+  ), [entries]);
 
   const typeBeatEntries = useMemo(() => (
     entries.filter(entry => entry.category.id === 'type-beat' || entry.preset.id.includes('-type'))
@@ -194,12 +134,12 @@ export default function StyleSelector({
   }, [entries, normalizedQuery]);
 
   const moodResults = useMemo(() => (
-    entries.filter(entry => matchesFilter(entry, moodFilter))
-  ), [entries, moodFilter]);
+    entries.filter(entry => matchesTag(entry, moodTag))
+  ), [entries, moodTag]);
 
   const soundResults = useMemo(() => (
-    entries.filter(entry => matchesFilter(entry, soundFilter))
-  ), [entries, soundFilter]);
+    entries.filter(entry => matchesTag(entry, soundTag))
+  ), [entries, soundTag]);
 
   useEffect(() => {
     if (!browserOpen) return;
@@ -233,6 +173,7 @@ export default function StyleSelector({
   const renderCard = (entry: StyleEntry, variant: 'grid' | 'list' = 'grid') => {
     const { preset, category } = entry;
     const isSelected = selectedSubStyle === preset.id;
+    const tags = tagsForPreset(preset);
 
     return (
       <button
@@ -248,9 +189,11 @@ export default function StyleSelector({
           {isSelected && <Icon icon="mdi:check-circle" className="style-browser__selected-icon" />}
         </div>
         <div className="style-browser__card-desc">{preset.cardDescription || (variant === 'list' ? compactVibe(preset) : preset.description)}</div>
-        <div className="style-browser__tag-row">
-          {tagsForPreset(preset).map(tag => <span key={tag}>{tag}</span>)}
-        </div>
+        {tags.length > 0 && (
+          <div className="style-browser__tag-row">
+            {tags.map(tag => <span key={tag}>{tagLabelById.get(tag) || tag}</span>)}
+          </div>
+        )}
         <div className="style-browser__card-meta">
           <span>BPM {preset.bpm.default}</span>
           <span>{preset.keys.slice(0, 2).join(' / ')}</span>
@@ -273,7 +216,41 @@ export default function StyleSelector({
           {list.map(entry => renderCard(entry, variant))}
         </div>
       ) : (
-        <div className="style-browser__empty">没有找到匹配的风格，换个关键词试试</div>
+        <div className="style-browser__empty">没有找到匹配的风格，请在后台配置标签或换个关键词。</div>
+      )}
+    </section>
+  );
+
+  const renderTagBoard = (
+    title: string,
+    subtitle: string,
+    tags: DiscoveryTag[],
+    activeTag: string | null,
+    setActiveTag: (id: string | null) => void,
+  ) => (
+    <section className="style-browser__filter-board">
+      <div className="style-browser__section-heading">
+        <div>
+          <h3>{title}</h3>
+          <p>{subtitle}</p>
+        </div>
+      </div>
+      {tags.length > 0 ? (
+        <div className="style-browser__filter-grid">
+          {tags.map(tag => (
+            <button
+              key={tag.id}
+              className={activeTag === tag.id ? 'style-browser__filter-tile style-browser__filter-tile--active' : 'style-browser__filter-tile'}
+              onClick={() => setActiveTag(activeTag === tag.id ? null : tag.id)}
+            >
+              <Icon icon={tag.icon} />
+              <span>{tag.label}</span>
+              <small>{tag.subtitle}</small>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="style-browser__empty">后台还没有配置发现标签。</div>
       )}
     </section>
   );
@@ -291,9 +268,11 @@ export default function StyleSelector({
                 <Icon icon="mdi:chevron-right" />
               </div>
               <p>{selectedEntry.preset.description}</p>
-              <div className="style-selector__mini-tags">
-                {tagsForPreset(selectedEntry.preset).slice(0, 3).map(tag => <span key={tag}>{tag}</span>)}
-              </div>
+              {tagsForPreset(selectedEntry.preset).length > 0 && (
+                <div className="style-selector__mini-tags">
+                  {tagsForPreset(selectedEntry.preset).slice(0, 3).map(tag => <span key={tag}>{tagLabelById.get(tag) || tag}</span>)}
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -317,7 +296,7 @@ export default function StyleSelector({
             <button onClick={() => openBrowser('type')}>Type Beat</button>
           </div>
           <div className="style-selector__quick-list">
-            {recommended.slice(0, 5).map(entry => (
+            {recommended.length > 0 ? recommended.slice(0, 5).map(entry => (
               <button
                 key={entry.preset.id}
                 className={selectedSubStyle === entry.preset.id ? 'style-selector__quick-item style-selector__quick-item--selected' : 'style-selector__quick-item'}
@@ -326,7 +305,9 @@ export default function StyleSelector({
                 <span>{entry.preset.name}</span>
                 <small>{entry.category.name}</small>
               </button>
-            ))}
+            )) : (
+              <div className="style-selector__quick-empty">后台未配置置顶风格</div>
+            )}
           </div>
         </div>
       </div>
@@ -387,62 +368,22 @@ export default function StyleSelector({
 
                 {!normalizedQuery && view === 'recommended' && (
                   <>
-                    {renderResults('推荐起点', '适合快速试音色和验证生成质量', recommended)}
-                    {renderResults('最近流行的 Type Beat 方向', '更贴近艺人/制作人语境', typeBeatEntries.slice(0, 6), 'list')}
+                    {renderResults('推荐起点', '由后台风格管理中的置顶配置决定', recommended)}
+                    {renderResults('Type Beat 方向', '按艺人或制作人语境快速选择', typeBeatEntries.slice(0, 6), 'list')}
                   </>
                 )}
 
                 {!normalizedQuery && view === 'mood' && (
                   <>
-                    <section className="style-browser__filter-board">
-                      <div className="style-browser__section-heading">
-                        <div>
-                          <h3>Mood Board</h3>
-                          <p>先选感觉，再挑具体风格。</p>
-                        </div>
-                      </div>
-                      <div className="style-browser__filter-grid">
-                        {MOOD_FILTERS.map(filter => (
-                          <button
-                            key={filter.id}
-                            className={activeMood === filter.id ? 'style-browser__filter-tile style-browser__filter-tile--active' : 'style-browser__filter-tile'}
-                            onClick={() => setActiveMood(activeMood === filter.id ? null : filter.id)}
-                          >
-                            <Icon icon={filter.icon} />
-                            <span>{filter.label}</span>
-                            <small>{filter.subtitle}</small>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                    {renderResults(activeMood ? `${moodFilter?.label} 风格` : '全部氛围结果', activeMood ? moodFilter?.subtitle || '' : '选择一个氛围可缩小结果', moodResults)}
+                    {renderTagBoard('Mood Board', '标签来自后台发现标签配置。', moodTags, activeMood, setActiveMood)}
+                    {renderResults(activeMood ? `${moodTag?.label} 风格` : '全部氛围结果', activeMood ? moodTag?.subtitle || '' : '选择一个氛围可缩小结果', moodResults)}
                   </>
                 )}
 
                 {!normalizedQuery && view === 'sound' && (
                   <>
-                    <section className="style-browser__filter-board">
-                      <div className="style-browser__section-heading">
-                        <div>
-                          <h3>声音特征</h3>
-                          <p>按乐器、低频、鼓组或质感来找。</p>
-                        </div>
-                      </div>
-                      <div className="style-browser__filter-grid">
-                        {SOUND_FILTERS.map(filter => (
-                          <button
-                            key={filter.id}
-                            className={activeSound === filter.id ? 'style-browser__filter-tile style-browser__filter-tile--active' : 'style-browser__filter-tile'}
-                            onClick={() => setActiveSound(activeSound === filter.id ? null : filter.id)}
-                          >
-                            <Icon icon={filter.icon} />
-                            <span>{filter.label}</span>
-                            <small>{filter.subtitle}</small>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                    {renderResults(activeSound ? `${soundFilter?.label} 相关风格` : '全部声音结果', activeSound ? soundFilter?.subtitle || '' : '选择一个声音特征可缩小结果', soundResults)}
+                    {renderTagBoard('声音特征', '标签来自后台发现标签配置。', soundTags, activeSound, setActiveSound)}
+                    {renderResults(activeSound ? `${soundTag?.label} 相关风格` : '全部声音结果', activeSound ? soundTag?.subtitle || '' : '选择一个声音特征可缩小结果', soundResults)}
                   </>
                 )}
 

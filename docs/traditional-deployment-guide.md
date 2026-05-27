@@ -551,6 +551,7 @@ pm2 restart beat-server
 
 ```bash
 mysql -u beat_user -p beat_inspiration < sql/add_style_discovery_fields.sql
+mysql -u beat_user -p beat_inspiration < sql/seed_style_discovery.sql
 ```
 
 如果提示某个字段已存在，说明服务启动迁移或之前手工迁移已经执行过，可以忽略已存在字段对应的报错。

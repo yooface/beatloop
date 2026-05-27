@@ -1,4 +1,4 @@
-import type { GenerationRequest, GenerationResponse, StyleCategoryGroup } from '../types/composition';
+import type { DiscoveryTag, GenerationRequest, GenerationResponse, StyleCategoryGroup } from '../types/composition';
 
 const BASE = '/api';
 
@@ -20,6 +20,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 export function fetchStyles(): Promise<{ categories: StyleCategoryGroup[] }> {
   return request('/styles');
+}
+
+export function fetchDiscoveryTags(): Promise<{ tags: DiscoveryTag[] }> {
+  return request('/styles/discovery-tags');
 }
 
 export function generateBeat(params: GenerationRequest, authHeaders?: Record<string, string>): Promise<GenerationResponse> {

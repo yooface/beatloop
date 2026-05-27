@@ -164,6 +164,17 @@
       }
     }
   }
+
+  &__quick-empty {
+    min-height: 42px;
+    padding: 10px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+    color: var(--text-tertiary);
+    font-size: 12px;
+    text-align: center;
+  }
 }
 
 .style-browser {

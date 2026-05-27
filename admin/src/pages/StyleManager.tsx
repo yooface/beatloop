@@ -18,10 +18,13 @@ import { Icon } from '@iconify/react';
 import {
   createStyle,
   deleteStyle,
+  fetchDiscoveryTags,
   fetchAllStyles,
   fetchStyleInstruments,
+  translateText,
   updateStyle,
   updateStyleInstruments,
+  type DiscoveryTag,
   type StyleData,
 } from '../services/admin-api';
 import { authStore } from '../stores';
@@ -40,31 +43,6 @@ const CATEGORY_OPTIONS = [
   { label: 'Electronic / Club', value: 'electronic' },
 ];
 
-const MOOD_TAGS = [
-  { label: '梦幻', value: 'dreamy' },
-  { label: '阴暗', value: 'dark' },
-  { label: '伤感', value: 'sad' },
-  { label: '复古', value: 'retro' },
-  { label: '攻击性', value: 'aggressive' },
-  { label: 'Club', value: 'club' },
-  { label: '实验', value: 'experimental' },
-];
-
-const SOUND_TAGS = [
-  { label: '808', value: '808' },
-  { label: '吉他', value: 'guitar' },
-  { label: 'Rhodes', value: 'rhodes' },
-  { label: '采样', value: 'sample' },
-  { label: '鼓很重', value: 'heavy-drums' },
-  { label: '旋律优先', value: 'melody-first' },
-  { label: '氛围 Pad', value: 'pad' },
-  { label: 'Club Drums', value: 'club-drums' },
-];
-
-const DISPLAY_TAGS = [
-  '808', 'guitar', 'Rhodes', 'sample', 'pad', 'bell', 'club', 'dark', 'melody',
-  'drill', 'rage', 'lo-fi', 'trap', 'soul', 'plugg', 'garage',
-].map(tag => ({ label: tag, value: tag }));
 
 const KEY_OPTIONS = [
   'C major', 'C minor', 'C# major', 'C# minor', 'D major', 'D minor', 'D# major', 'D# minor',
@@ -176,6 +154,14 @@ export default function StyleManager() {
   const [newStyle, setNewStyle] = useState<Partial<StyleData>>(defaultDraft());
   const [instruments, setInstruments] = useState<Record<string, number | null>>({});
   const [allShots, setAllShots] = useState<OneShotOption[]>([]);
+  const [discoveryTags, setDiscoveryTags] = useState<DiscoveryTag[]>([]);
+  const [translation, setTranslation] = useState<{
+    field: keyof StyleData;
+    label: string;
+    source: string;
+    result: string;
+    loading: boolean;
+  } | null>(null);
 
   const loadStyles = async () => {
     setLoading(true);
@@ -191,7 +177,12 @@ export default function StyleManager() {
     }
   };
 
-  useEffect(() => { loadStyles(); }, []);
+  useEffect(() => {
+    loadStyles();
+    fetchDiscoveryTags()
+      .then(data => setDiscoveryTags(data.tags))
+      .catch(() => setDiscoveryTags([]));
+  }, []);
 
   useEffect(() => {
     if (!selectedId) {
@@ -301,6 +292,21 @@ export default function StyleManager() {
     }
   };
 
+  const handleTranslate = async (field: keyof StyleData, label: string, source: string) => {
+    if (!source?.trim()) {
+      message.warning('当前字段没有可翻译的内容');
+      return;
+    }
+    setTranslation({ field, label, source, result: '', loading: true });
+    try {
+      const data = await translateText(source);
+      setTranslation({ field, label, source, result: data.translation, loading: false });
+    } catch (error: any) {
+      setTranslation(null);
+      message.error(error.message || '翻译失败');
+    }
+  };
+
   return (
     <div className="style-manager">
       <aside className="style-manager__sidebar">
@@ -390,10 +396,10 @@ export default function StyleManager() {
             <Tabs
               className="style-manager__tabs"
               items={[
-                { key: 'basic', label: '基础信息', children: <BasicTab draft={draft} updateDraft={updateDraft} /> },
+                { key: 'basic', label: '基础信息', children: <BasicTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
                 { key: 'params', label: '参数', children: <ParamsTab draft={draft} updateDraft={updateDraft} /> },
-                { key: 'music', label: '音乐特征', children: <MusicTab draft={draft} updateDraft={updateDraft} /> },
-                { key: 'discovery', label: '前台展示', children: <DiscoveryTab draft={draft} updateDraft={updateDraft} /> },
+                { key: 'music', label: '音乐特征', children: <MusicTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
+                { key: 'discovery', label: '前台展示', children: <DiscoveryTab draft={draft} updateDraft={updateDraft} discoveryTags={discoveryTags} /> },
                 { key: 'instruments', label: '音色池', children: <InstrumentTab instruments={instruments} setInstruments={setInstruments} allShots={allShots} /> },
                 { key: 'prompt', label: 'Prompt 预览', children: <PromptPreview draft={draft} /> },
               ]}
@@ -420,6 +426,42 @@ export default function StyleManager() {
           <Field label="描述" full><Input.TextArea value={newStyle.description} onChange={e => setNewStyle(prev => ({ ...prev, description: e.target.value }))} rows={3} /></Field>
         </FormGrid>
       </Modal>
+
+      <Modal
+        title={`翻译：${translation?.label || ''}`}
+        open={!!translation}
+        onCancel={() => setTranslation(null)}
+        confirmLoading={translation?.loading}
+        okText="替换当前字段"
+        cancelText="关闭"
+        okButtonProps={{ disabled: !translation?.result || translation?.loading }}
+        onOk={() => {
+          if (!translation?.result) return;
+          updateDraft({ [translation.field]: translation.result } as Partial<StyleData>);
+          setTranslation(null);
+          message.success('已替换当前字段');
+        }}
+      >
+        <div className="style-manager__translate">
+          <div>
+            <span>原文</span>
+            <pre>{translation?.source}</pre>
+          </div>
+          <div>
+            <span>译文</span>
+            <pre>{translation?.loading ? '正在翻译...' : translation?.result}</pre>
+          </div>
+          <Button
+            disabled={!translation?.result || translation?.loading}
+            onClick={() => {
+              navigator.clipboard?.writeText(translation?.result || '');
+              message.success('已复制译文');
+            }}
+          >
+            复制译文
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -428,22 +470,48 @@ function FormGrid({ children }: { children: React.ReactNode }) {
   return <div className="style-manager__form-grid">{children}</div>;
 }
 
-function Field({ label, children, full = false }: { label: string; children: React.ReactNode; full?: boolean }) {
+function Field({
+  label,
+  children,
+  full = false,
+  onTranslate,
+}: {
+  label: string;
+  children: React.ReactNode;
+  full?: boolean;
+  onTranslate?: () => void;
+}) {
   return (
     <label className={full ? 'style-manager__field style-manager__field--full' : 'style-manager__field'}>
-      <span>{label}</span>
+      <span>
+        {label}
+        {onTranslate && (
+          <button type="button" className="style-manager__translate-btn" onClick={event => { event.preventDefault(); onTranslate(); }}>
+            <Icon icon="mdi:translate" />
+            翻译
+          </button>
+        )}
+      </span>
       {children}
     </label>
   );
 }
 
-function BasicTab({ draft, updateDraft }: { draft: StyleData; updateDraft: (patch: Partial<StyleData>) => void }) {
+function BasicTab({
+  draft,
+  updateDraft,
+  onTranslate,
+}: {
+  draft: StyleData;
+  updateDraft: (patch: Partial<StyleData>) => void;
+  onTranslate: (field: keyof StyleData, label: string, source: string) => void;
+}) {
   return (
     <FormGrid>
       <Field label="名称"><Input value={draft.name} onChange={e => updateDraft({ name: e.target.value })} /></Field>
       <Field label="分类"><Select value={draft.parent_style} onChange={value => updateDraft({ parent_style: value })} options={CATEGORY_OPTIONS} /></Field>
       <Field label="前台启用"><Switch checked={!!draft.is_active} onChange={checked => updateDraft({ is_active: checked ? 1 : 0 })} /></Field>
-      <Field label="描述" full><Input.TextArea value={draft.description || ''} onChange={e => updateDraft({ description: e.target.value })} rows={4} /></Field>
+      <Field label="描述" full onTranslate={() => onTranslate('description', '描述', draft.description || '')}><Input.TextArea value={draft.description || ''} onChange={e => updateDraft({ description: e.target.value })} rows={4} /></Field>
     </FormGrid>
   );
 }
@@ -462,28 +530,56 @@ function ParamsTab({ draft, updateDraft }: { draft: StyleData; updateDraft: (pat
   );
 }
 
-function MusicTab({ draft, updateDraft }: { draft: StyleData; updateDraft: (patch: Partial<StyleData>) => void }) {
+function MusicTab({
+  draft,
+  updateDraft,
+  onTranslate,
+}: {
+  draft: StyleData;
+  updateDraft: (patch: Partial<StyleData>) => void;
+  onTranslate: (field: keyof StyleData, label: string, source: string) => void;
+}) {
   return (
     <FormGrid>
-      <Field label="和声特征" full><Input.TextArea value={draft.harmonic_character || ''} onChange={e => updateDraft({ harmonic_character: e.target.value })} rows={5} /></Field>
-      <Field label="旋律特征" full><Input.TextArea value={draft.melodic_character || ''} onChange={e => updateDraft({ melodic_character: e.target.value })} rows={5} /></Field>
-      <Field label="低频 / 808 特征" full><Input.TextArea value={draft.bass_character || ''} onChange={e => updateDraft({ bass_character: e.target.value })} rows={5} /></Field>
-      <Field label="鼓组特征" full><Input.TextArea value={draft.drum_character || ''} onChange={e => updateDraft({ drum_character: e.target.value })} rows={5} /></Field>
-      <Field label="制作建议" full><Input.TextArea value={draft.production_notes || ''} onChange={e => updateDraft({ production_notes: e.target.value })} rows={5} /></Field>
-      <Field label="乐器建议 / Instrument-first 指令" full><Input.TextArea value={draft.instrument_guidance || ''} onChange={e => updateDraft({ instrument_guidance: e.target.value })} rows={8} /></Field>
+      <Field label="和声特征" full onTranslate={() => onTranslate('harmonic_character', '和声特征', draft.harmonic_character || '')}><Input.TextArea value={draft.harmonic_character || ''} onChange={e => updateDraft({ harmonic_character: e.target.value })} rows={5} /></Field>
+      <Field label="旋律特征" full onTranslate={() => onTranslate('melodic_character', '旋律特征', draft.melodic_character || '')}><Input.TextArea value={draft.melodic_character || ''} onChange={e => updateDraft({ melodic_character: e.target.value })} rows={5} /></Field>
+      <Field label="低频 / 808 特征" full onTranslate={() => onTranslate('bass_character', '低频 / 808 特征', draft.bass_character || '')}><Input.TextArea value={draft.bass_character || ''} onChange={e => updateDraft({ bass_character: e.target.value })} rows={5} /></Field>
+      <Field label="鼓组特征" full onTranslate={() => onTranslate('drum_character', '鼓组特征', draft.drum_character || '')}><Input.TextArea value={draft.drum_character || ''} onChange={e => updateDraft({ drum_character: e.target.value })} rows={5} /></Field>
+      <Field label="制作建议" full onTranslate={() => onTranslate('production_notes', '制作建议', draft.production_notes || '')}><Input.TextArea value={draft.production_notes || ''} onChange={e => updateDraft({ production_notes: e.target.value })} rows={5} /></Field>
+      <Field label="乐器建议 / Instrument-first 指令" full onTranslate={() => onTranslate('instrument_guidance', '乐器建议 / Instrument-first 指令', draft.instrument_guidance || '')}><Input.TextArea value={draft.instrument_guidance || ''} onChange={e => updateDraft({ instrument_guidance: e.target.value })} rows={8} /></Field>
     </FormGrid>
   );
 }
 
-function DiscoveryTab({ draft, updateDraft }: { draft: StyleData; updateDraft: (patch: Partial<StyleData>) => void }) {
+function DiscoveryTab({
+  draft,
+  updateDraft,
+  discoveryTags,
+}: {
+  draft: StyleData;
+  updateDraft: (patch: Partial<StyleData>) => void;
+  discoveryTags: DiscoveryTag[];
+}) {
+  const moodOptions = discoveryTags
+    .filter(tag => tag.type === 'mood')
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(tag => ({ label: tag.label, value: tag.id }));
+  const soundOptions = discoveryTags
+    .filter(tag => tag.type === 'sound')
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(tag => ({ label: tag.label, value: tag.id }));
+  const displayOptions = discoveryTags
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(tag => ({ label: tag.label, value: tag.id }));
+
   return (
     <FormGrid>
       <Field label="推荐起点置顶"><Switch checked={!!draft.is_featured} onChange={checked => updateDraft({ is_featured: checked ? 1 : 0 })} /></Field>
       <Field label="置顶排序"><InputNumber value={draft.featured_order} onChange={value => updateDraft({ featured_order: Number(value || 0) })} min={0} /></Field>
       <Field label="卡片短描述" full><Input.TextArea value={draft.card_description || ''} onChange={e => updateDraft({ card_description: e.target.value })} rows={2} maxLength={255} showCount /></Field>
-      <Field label="展示标签" full><Select mode="tags" value={parseArray(draft.display_tags)} onChange={value => updateDraft({ display_tags: value })} options={DISPLAY_TAGS} /></Field>
-      <Field label="氛围标签" full><Select mode="multiple" value={parseArray(draft.mood_tags)} onChange={value => updateDraft({ mood_tags: value })} options={MOOD_TAGS} /></Field>
-      <Field label="声音标签" full><Select mode="multiple" value={parseArray(draft.sound_tags)} onChange={value => updateDraft({ sound_tags: value })} options={SOUND_TAGS} /></Field>
+      <Field label="展示标签" full><Select mode="tags" value={parseArray(draft.display_tags)} onChange={value => updateDraft({ display_tags: value })} options={displayOptions} /></Field>
+      <Field label="氛围标签" full><Select mode="multiple" value={parseArray(draft.mood_tags)} onChange={value => updateDraft({ mood_tags: value })} options={moodOptions} /></Field>
+      <Field label="声音标签" full><Select mode="multiple" value={parseArray(draft.sound_tags)} onChange={value => updateDraft({ sound_tags: value })} options={soundOptions} /></Field>
       <Field label="搜索别名" full><Select mode="tags" value={parseArray(draft.search_aliases)} onChange={value => updateDraft({ search_aliases: value })} placeholder="nujabes, sad guitar, dark 808..." /></Field>
     </FormGrid>
   );

@@ -119,6 +119,37 @@ async function start() {
   try { await pool.query(`ALTER TABLE style_presets ADD COLUMN search_aliases JSON NULL AFTER sound_tags`); } catch {}
   try { await pool.query(`ALTER TABLE style_presets ADD COLUMN card_description VARCHAR(255) DEFAULT '' AFTER search_aliases`); } catch {}
 
+  await pool.query(`CREATE TABLE IF NOT EXISTS discovery_tags (
+    id VARCHAR(32) PRIMARY KEY,
+    type ENUM('mood','sound') NOT NULL,
+    label VARCHAR(32) NOT NULL,
+    subtitle VARCHAR(128) DEFAULT '',
+    icon VARCHAR(64) NOT NULL,
+    sort_order INT DEFAULT 0,
+    is_active TINYINT(1) DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  await pool.query(`
+    INSERT IGNORE INTO discovery_tags (id, type, label, subtitle, icon, sort_order) VALUES
+      ('dreamy', 'mood', '梦幻', 'airy / cloud / ambient', 'mdi:weather-night', 10),
+      ('dark', 'mood', '阴暗', 'dark / drill / horror', 'mdi:moon-waning-crescent', 20),
+      ('sad', 'mood', '伤感', 'emo / guitar / melancholy', 'mdi:heart-broken-outline', 30),
+      ('retro', 'mood', '复古', 'dusty / jazz / sample', 'mdi:record-player', 40),
+      ('aggressive', 'mood', '攻击性', 'rage / metal / distortion', 'mdi:flash-outline', 50),
+      ('club', 'mood', 'Club', 'bounce / dance / dembow', 'mdi:disc-player', 60),
+      ('experimental', 'mood', '实验', 'abstract / glitch / texture', 'mdi:shape-outline', 70),
+      ('808', 'sound', '808', 'sub / slide / low end', 'mdi:sine-wave', 10),
+      ('guitar', 'sound', '吉他', 'nylon / emo / riff', 'mdi:guitar-acoustic', 20),
+      ('rhodes', 'sound', 'Rhodes', 'keys / warm chords', 'mdi:piano', 30),
+      ('sample', 'sound', '采样', 'soul / vinyl / chops', 'mdi:waveform', 40),
+      ('heavy-drums', 'sound', '鼓很重', 'hard kick / bounce', 'game-icons:drum-kit', 50),
+      ('melody-first', 'sound', '旋律优先', 'lead / hook / motif', 'mdi:music-note-eighth', 60),
+      ('pad', 'sound', '氛围 Pad', 'texture / atmosphere', 'mdi:blur', 70),
+      ('club-drums', 'sound', 'Club Drums', 'jersey / garage / house', 'mdi:metronome', 80)
+  `);
+
   await pool.query(`CREATE TABLE IF NOT EXISTS verification_codes (
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
