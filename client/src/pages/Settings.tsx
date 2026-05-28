@@ -239,7 +239,7 @@ const Settings = observer(function Settings() {
         confirmLoading={saving}
         okText="保存"
         cancelText="取消"
-        destroyOnClose
+        destroyOnHidden
       >
         <div className="model-form">
           <div className="model-form__field">

@@ -129,7 +129,7 @@ const LoginModal = observer(function LoginModal() {
   };
 
   return (
-    <Modal open={userStore.loginOpen} onCancel={handleClose} footer={null} width={400} centered destroyOnClose
+    <Modal open={userStore.loginOpen} onCancel={handleClose} footer={null} width={400} centered destroyOnHidden
       closable={false}>
       <div className="login-modal">
         <div className="login-modal__close" onClick={handleClose}><CloseOutlined /></div>

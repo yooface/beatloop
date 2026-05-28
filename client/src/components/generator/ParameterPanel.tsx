@@ -78,7 +78,7 @@ export default function ParameterPanel({ keyRoot, mode, onKeyChange, bpm, bars, 
             onChange={v => onKeyChange(v, mode)}
             options={rootOptions}
             className="parameter-panel__select"
-            popupClassName="parameter-panel__select-dropdown"
+            classNames={{ popup: { root: 'parameter-panel__select-dropdown' } }}
             style={{ flex: 1 }}
             placeholder="调号"
           />
@@ -87,7 +87,7 @@ export default function ParameterPanel({ keyRoot, mode, onKeyChange, bpm, bars, 
             onChange={v => onKeyChange(keyRoot, v)}
             options={modeOptions}
             className="parameter-panel__select"
-            popupClassName="parameter-panel__select-dropdown"
+            classNames={{ popup: { root: 'parameter-panel__select-dropdown' } }}
             style={{ flex: 1 }}
             placeholder="大小调"
           />

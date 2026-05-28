@@ -85,7 +85,7 @@ const ModelSelector = observer(function ModelSelector() {
         onChange={handleChange}
         options={options}
         placeholder="选择 AI 模型"
-        popupClassName="model-selector__dropdown"
+        classNames={{ popup: { root: 'model-selector__dropdown' } }}
         style={{ width: '100%' }}
       />
     </div>

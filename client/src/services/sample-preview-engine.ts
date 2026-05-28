@@ -225,10 +225,10 @@ export class SamplePreviewEngine {
         await synth.isReady;
         this.gmSynth = synth;
         this.gmReady = true;
-        console.info('[Preview] GM SoundFont loaded: /soundfonts/default.sf3');
+        // console.info('[Preview] GM SoundFont loaded: /soundfonts/default.sf3');
         return true;
       } catch (err) {
-        console.warn('[Preview] GM SoundFont unavailable, using built-in synth fallback.', err);
+        // console.warn('[Preview] GM SoundFont unavailable, using built-in synth fallback.', err);
         this.gmReady = false;
         this.gmSynth = null;
         return false;
