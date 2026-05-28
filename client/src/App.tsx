@@ -4,6 +4,7 @@ import { ConfigProvider, theme as antTheme, Spin } from 'antd';
 import { observer } from 'mobx-react-lite';
 import Header from './components/layout/Header';
 import LoginModal from './components/auth/LoginModal';
+import BottomPlayer from './components/player/BottomPlayer';
 import { themeStore } from './stores';
 import './App.scss';
 
@@ -39,18 +40,23 @@ const App = observer(function App() {
       }}
     >
       <BrowserRouter>
-        <Header />
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route path="/" element={<Generator />} />
-            <Route path="/ideas" element={<MidiIdeas />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+        <div className="app-shell">
+          <Header />
+          <div className="app-shell__main">
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/" element={<Generator />} />
+                <Route path="/ideas" element={<MidiIdeas />} />
+                <Route path="/history" element={<HistoryPage />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </div>
+          <BottomPlayer />
+        </div>
         <LoginModal />
       </BrowserRouter>
     </ConfigProvider>

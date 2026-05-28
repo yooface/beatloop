@@ -1,21 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
+import { Button } from 'antd';
+import { Icon } from '@iconify/react';
 import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
 import ModelSelector from '../components/generator/ModelSelector';
 import GenerateButton from '../components/generator/GenerateButton';
-import PreviewPlayer from '../components/results/PreviewPlayer';
-import TrackList from '../components/results/TrackList';
 import UsageGuide from '../components/results/UsageGuide';
 import DownloadButton from '../components/results/DownloadButton';
+import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorAlert from '../components/common/ErrorAlert';
-import { usePreview } from '../hooks/usePreview';
 import { fetchStyles, generateBeat } from '../services/api-client';
-import { aiStore, historyStore, generationStore, userStore } from '../stores';
+import { aiStore, historyStore, generationStore, playerStore, userStore } from '../stores';
 import { takePreviewPlan } from '../services/preview-bridge';
-import type { StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
+import type { CompositionPlan, StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
 import logoUrl from '../assets/images/logo.png';
 
 const Generator = observer(function Generator() {
@@ -26,10 +26,11 @@ const Generator = observer(function Generator() {
   const [selectedMode, setSelectedMode] = useState('major');
   const [bpm, setBpm] = useState(80);
   const [bars, setBars] = useState(8);
+  const [midiView, setMidiView] = useState<'overview' | string>('overview');
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
   const gen = generationStore;
-  const preview = usePreview();
+  const [detailPlan, setDetailPlan] = useState<CompositionPlan | null>(null);
   const processedResultRef = useRef<unknown>(null);
 
   useEffect(() => {
@@ -44,7 +45,14 @@ const Generator = observer(function Generator() {
   useEffect(() => {
     if (gen.result?.compositionPlan && gen.result !== processedResultRef.current) {
       processedResultRef.current = gen.result;
-      preview.load(gen.result.compositionPlan);
+      setDetailPlan(null);
+      playerStore.load(gen.result.compositionPlan, {
+        source: 'generated',
+        title: gen.result.compositionPlan.meta.subStyle,
+        subtitle: `${gen.result.compositionPlan.meta.key} · ${gen.result.compositionPlan.meta.bpm} BPM · ${gen.result.compositionPlan.meta.bars} bars`,
+        resultId: gen.result.id,
+        fileName: gen.result.fileName,
+      }).catch(() => {});
       historyStore.add(gen.result.compositionPlan).catch(() => {});
     }
   }, [gen.result]);
@@ -54,7 +62,7 @@ const Generator = observer(function Generator() {
     if (plan) {
       processedResultRef.current = null;
       generationStore.reset();
-      preview.load(plan);
+      setDetailPlan(plan);
       document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
@@ -104,7 +112,23 @@ const Generator = observer(function Generator() {
     return null;
   })();
 
-  const activePlan = preview.loadedPlan || gen.result?.compositionPlan;
+  const activePlan = detailPlan || gen.result?.compositionPlan;
+  const detailUsesCurrentPlayer = Boolean(activePlan && playerStore.currentPlan === activePlan);
+
+  const handlePlayActivePlan = () => {
+    if (!activePlan) return;
+    if (detailUsesCurrentPlayer) {
+      playerStore.play();
+      return;
+    }
+    playerStore.loadAndPlay(activePlan, {
+      source: detailPlan ? 'detail' : 'generated',
+      title: activePlan.meta.subStyle,
+      subtitle: `${activePlan.meta.key} · ${activePlan.meta.bpm} BPM · ${activePlan.meta.bars} bars`,
+      resultId: gen.result && activePlan === gen.result.compositionPlan ? gen.result.id : undefined,
+      fileName: gen.result && activePlan === gen.result.compositionPlan ? gen.result.fileName : undefined,
+    }).catch(() => {});
+  };
 
   return (
     <AppLayout
@@ -142,7 +166,7 @@ const Generator = observer(function Generator() {
       }
     >
       <main className="main-content">
-        {gen.state === 'idle' && !preview.loadedPlan && (
+        {gen.state === 'idle' && !detailPlan && (
           <div className="main-content__idle">
             <img src={logoUrl} alt="Beat Loop" className="main-content__logo" />
             <div className="main-content__idle-title">选择一种风格开始创作</div>
@@ -162,36 +186,102 @@ const Generator = observer(function Generator() {
         )}
 
         {gen.state !== 'loading' && gen.state !== 'error' && activePlan && (
-          <div className="main-content__results">
-            <PreviewPlayer
-              isPlaying={preview.isPlaying}
-              currentBeat={preview.currentBeat}
-              totalBeats={activePlan.meta.bars * activePlan.meta.timeSignature.numerator}
-              bpm={activePlan.meta.bpm}
-              loop={preview.loop}
-              onPlay={preview.play}
-              onPause={preview.pause}
-              onSeek={preview.seek}
-              onLoopToggle={() => preview.setLoop(!preview.loop)}
-            />
-            <TrackList
-              tracks={activePlan.tracks}
-              soloTracks={preview.soloTracks}
-              muteTracks={preview.muteTracks}
-              onSolo={preview.toggleSolo}
-              onMute={preview.toggleMute}
-              chordProgression={activePlan.chordProgression}
-              perTrackGuide={activePlan.usageGuide?.perTrack}
-              bars={activePlan.meta.bars}
-              bpm={activePlan.meta.bpm}
-            />
-            <UsageGuide guide={activePlan.usageGuide} />
-            <DownloadButton
-              id={gen.result && activePlan === gen.result.compositionPlan ? gen.result.id : undefined}
-              fileName={gen.result && activePlan === gen.result.compositionPlan ? gen.result.fileName : undefined}
-              meta={gen.result && activePlan === gen.result.compositionPlan ? gen.result.meta : undefined}
-              compositionPlan={activePlan}
-            />
+          <div className="main-content__results beat-workbench">
+            <section className="beat-workbench__top">
+              <div className="beat-workbench__detail">
+                <div className="beat-workbench__header">
+                  <div>
+                    <span className="beat-workbench__eyebrow">当前完整 Beat</span>
+                    <h2>{activePlan.meta.subStyle}</h2>
+                    <p>{activePlan.meta.key} · {activePlan.meta.bpm} BPM · {activePlan.meta.bars} 小节 · {activePlan.tracks.length} 轨道</p>
+                  </div>
+                  <div className="beat-workbench__actions">
+                    <Button icon={<Icon icon="mdi:play-circle-outline" />} onClick={handlePlayActivePlan}>
+                      播放
+                    </Button>
+                    <DownloadButton
+                      id={gen.result && activePlan === gen.result.compositionPlan ? gen.result.id : undefined}
+                      fileName={gen.result && activePlan === gen.result.compositionPlan ? gen.result.fileName : undefined}
+                      meta={gen.result && activePlan === gen.result.compositionPlan ? gen.result.meta : undefined}
+                      compositionPlan={activePlan}
+                    />
+                  </div>
+                </div>
+
+                {activePlan.chordProgression.length > 0 && (
+                  <div className="beat-workbench__chords">
+                    <span>和声</span>
+                    <div>
+                      {activePlan.chordProgression.map((chord, index) => (
+                        <b key={`${chord.chord}-${index}`}>{chord.chord}</b>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="beat-workbench__tracks">
+                  {activePlan.tracks.map(track => (
+                    <button
+                      key={track.name}
+                      type="button"
+                      className={`beat-workbench-track${midiView === track.name ? ' beat-workbench-track--active' : ''}`}
+                      onClick={() => setMidiView(track.name)}
+                    >
+                      <span className="beat-workbench-track__dot" style={{ background: getTrackColor(track.type) }} />
+                      <span className="beat-workbench-track__body">
+                        <strong>{track.instrument?.name || track.programName || track.name}</strong>
+                        <small>{track.role || track.type} · Ch.{track.midiChannel + 1} · {track.notes.length} 音符</small>
+                        {track.behavior && <em>{track.behavior}</em>}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="beat-workbench__guide">
+                <div className="beat-workbench__guide-title">
+                  <Icon icon="mdi:playlist-music-outline" />
+                  制作建议
+                </div>
+                <UsageGuide guide={activePlan.usageGuide} />
+              </div>
+            </section>
+
+            <section className="beat-workbench__midi">
+              <div className="beat-workbench__midi-header">
+                <div>
+                  <span>MIDI 总览</span>
+                  <p>{midiView === 'overview' ? '全部轨道' : midiView}</p>
+                </div>
+                <div className="beat-workbench__tabs">
+                  <button
+                    type="button"
+                    className={midiView === 'overview' ? 'is-active' : ''}
+                    onClick={() => setMidiView('overview')}
+                  >
+                    总览
+                  </button>
+                  {activePlan.tracks.map(track => (
+                    <button
+                      key={track.name}
+                      type="button"
+                      className={midiView === track.name ? 'is-active' : ''}
+                      onClick={() => setMidiView(track.name)}
+                    >
+                      {track.instrument?.name || track.programName || track.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <PianoRoll
+                tracks={activePlan.tracks}
+                bars={activePlan.meta.bars}
+                bpm={activePlan.meta.bpm}
+                filterTrack={midiView === 'overview' ? undefined : midiView}
+                playheadBeat={detailUsesCurrentPlayer ? playerStore.currentBeat : 0}
+                showPlayhead={detailUsesCurrentPlayer}
+              />
+            </section>
           </div>
         )}
       </main>

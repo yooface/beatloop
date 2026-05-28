@@ -1,5 +1,7 @@
 .history-page {
-  padding: 40px 48px;
+  height: 100%;
+  overflow: auto;
+  padding: 32px 36px;
 
   &__top {
     display: flex;
@@ -41,9 +43,16 @@
     flex-wrap: wrap;
   }
 
+  &__filters {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+  }
+
   &__view-switch {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     padding: 3px;
     border: 1px solid var(--border-muted);
     border-radius: 8px;
@@ -89,9 +98,46 @@
       }
     }
   }
+
+  &__star-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border: 1px solid var(--border-muted);
+    border-radius: 8px;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    &--active {
+      border-color: var(--star-border, #e8b830);
+      background: var(--star-muted);
+      color: var(--star);
+
+      svg {
+        color: var(--star);
+      }
+    }
+  }
 }
 
 .history-table {
+  width: 100%;
+
   .ant-table {
     background: transparent !important;
   }
@@ -111,6 +157,10 @@
     padding: 16px !important;
     border-bottom: 1px solid var(--surface-muted) !important;
     font-size: 14px;
+  }
+
+  .ant-table-row-level-1 > td {
+    background: color-mix(in srgb, var(--bg-secondary) 88%, var(--bg-primary)) !important;
   }
 
   .ant-table-tbody > tr:hover > td {
@@ -169,6 +219,12 @@
   &__style-cat {
     font-size: 12px;
     color: var(--text-tertiary);
+  }
+
+  &__group-count {
+    color: var(--star);
+    font-size: 12px;
+    font-weight: 700;
   }
 
   &__chords {

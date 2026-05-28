@@ -65,8 +65,8 @@ router.post('/generate', authOptional, async (req, res, next) => {
         for (const idea of ideas) {
           const plan = midiIdeaToPlan(idea, request);
           await pool.query(
-            `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, composition_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, generation_type, batch_id, composition_json)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               req.user.userId,
               request.style,
@@ -76,6 +76,8 @@ router.post('/generate', authOptional, async (req, res, next) => {
               idea.bars,
               modelInfo?.name || provider.model,
               request.modelId,
+              'idea',
+              batchId,
               JSON.stringify(plan),
             ],
           );

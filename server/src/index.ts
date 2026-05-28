@@ -99,6 +99,8 @@ async function start() {
     bars INT NOT NULL,
     model_name VARCHAR(64) DEFAULT '',
     model_id INT DEFAULT 0,
+    generation_type VARCHAR(16) DEFAULT 'beat',
+    batch_id VARCHAR(64) DEFAULT NULL,
     composition_json JSON NOT NULL,
     is_starred TINYINT(1) DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -107,6 +109,8 @@ async function start() {
   // Migration: add model tracking columns if they don't exist
   try { await pool.query(`ALTER TABLE generation_history ADD COLUMN model_name VARCHAR(64) DEFAULT '' AFTER bars`); } catch {}
   try { await pool.query(`ALTER TABLE generation_history ADD COLUMN model_id INT DEFAULT 0 AFTER model_name`); } catch {}
+  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN generation_type VARCHAR(16) DEFAULT 'beat' AFTER model_id`); } catch {}
+  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN batch_id VARCHAR(64) DEFAULT NULL AFTER generation_type`); } catch {}
   try { await pool.query(`ALTER TABLE generation_history ADD COLUMN is_starred TINYINT(1) DEFAULT 0 AFTER composition_json`); } catch {}
 
   // Migration: add user status column

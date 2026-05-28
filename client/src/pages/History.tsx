@@ -1,12 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { Table, Tag, Popconfirm, message } from 'antd';
 import { Icon } from '@iconify/react';
 import { useNavigate } from 'react-router-dom';
-import { generationStore, historyStore, userStore } from '../stores';
+import { generationStore, historyStore, playerStore, userStore } from '../stores';
 import type { HistoryItem } from '../stores/history.store';
 import { setPreviewPlan } from '../services/preview-bridge';
+import { setIdeaHistoryGroup } from '../services/midi-ideas-bridge';
 import './History.scss';
+
+type HistoryView = 'beat' | 'idea';
+
+interface HistoryRow {
+  key: string;
+  kind: 'beat' | 'idea-group' | 'idea';
+  item?: HistoryItem;
+  children?: HistoryRow[];
+  groupItems?: HistoryItem[];
+  batchId?: string | null;
+  createdAt: string;
+}
 
 const CATEGORY_LABELS: Record<string, string> = {
   'boom-bap': 'Boom Bap',
@@ -31,18 +44,86 @@ function categoryColor(style: string) {
   return '#13c2c2';
 }
 
+function formatTime(value: string) {
+  const date = new Date(value);
+  return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+function newestTime(items: HistoryItem[]) {
+  return items.reduce((latest, item) => item.createdAt > latest ? item.createdAt : latest, items[0]?.createdAt || '');
+}
+
+function buildRows(items: HistoryItem[], view: HistoryView): HistoryRow[] {
+  const filtered = items.filter(item => {
+    if (view === 'beat') return item.generationType !== 'idea';
+    return item.generationType === 'idea';
+  });
+
+  const rows: HistoryRow[] = [];
+  const ideaGroups = new Map<string, HistoryItem[]>();
+
+  for (const item of filtered) {
+    if (item.generationType === 'idea') {
+      const key = item.batchId || `single-${item.id || item.createdAt}`;
+      ideaGroups.set(key, [...(ideaGroups.get(key) || []), item]);
+      continue;
+    }
+    rows.push({ key: `beat-${item.id || item.createdAt}`, kind: 'beat', item, createdAt: item.createdAt });
+  }
+
+  for (const [batchId, groupItems] of ideaGroups) {
+    const sortedGroup = [...groupItems].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    rows.push({
+      key: `idea-group-${batchId}`,
+      kind: 'idea-group',
+      groupItems: sortedGroup,
+      batchId,
+      createdAt: newestTime(sortedGroup),
+      children: sortedGroup.map(item => ({
+        key: `idea-${item.id || item.createdAt}`,
+        kind: 'idea',
+        item,
+        createdAt: item.createdAt,
+      })),
+    });
+  }
+
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 const HistoryPage = observer(function HistoryPage() {
   const navigate = useNavigate();
+  const [view, setView] = useState<HistoryView>('beat');
   const visibleItems = historyStore.visibleItems;
+  const rows = useMemo(() => buildRows(visibleItems, view), [visibleItems, view]);
+  const beatCount = historyStore.items.filter(item => item.generationType !== 'idea').length;
+  const ideaGroupCount = buildRows(historyStore.items, 'idea').length;
 
   useEffect(() => {
     historyStore.fetch();
   }, []);
 
-  const handlePreview = (item: HistoryItem) => {
+  const handlePlay = (item: HistoryItem) => {
+    playerStore.loadAndPlay(item.compositionPlan, {
+      source: item.generationType === 'idea' ? 'idea' : 'history',
+      title: item.subStyle,
+      subtitle: `${item.key} · ${item.bpm} BPM · ${item.bars} bars`,
+      historyId: item.id,
+      isStarred: item.isStarred,
+    }).catch(() => {
+      message.error('播放失败');
+    });
+  };
+
+  const handleDetail = (item: HistoryItem) => {
     generationStore.reset();
     setPreviewPlan(item.compositionPlan);
     navigate('/');
+  };
+
+  const handleIdeaGroupDetail = (items: HistoryItem[]) => {
+    setIdeaHistoryGroup(items);
+    navigate('/ideas');
   };
 
   const handleDownload = async (item: HistoryItem) => {
@@ -70,6 +151,10 @@ const HistoryPage = observer(function HistoryPage() {
     await historyStore.remove(item.id);
   };
 
+  const handleDeleteGroup = async (items: HistoryItem[]) => {
+    await historyStore.removeMany(items.map(item => item.id));
+  };
+
   const handleToggleStar = async (item: HistoryItem) => {
     try {
       await historyStore.toggleStar(item);
@@ -77,6 +162,8 @@ const HistoryPage = observer(function HistoryPage() {
       message.error('星标更新失败');
     }
   };
+
+  const rowItem = (row: HistoryRow) => row.item || row.groupItems?.[0];
 
   return (
     <div className="history-page">
@@ -91,34 +178,45 @@ const HistoryPage = observer(function HistoryPage() {
               访客模式 · 最多 5 条 · <a onClick={() => userStore.setLoginOpen(true)}>登录解锁</a>
             </span>
           )}
-          <div className="history-page__view-switch" role="group" aria-label="历史记录筛选">
+          <div className="history-page__filters">
+            <div className="history-page__view-switch" role="group" aria-label="历史记录类型">
+              {[
+                { value: 'beat' as const, icon: 'mdi:music-box-multiple-outline', label: '完整 Beat', count: beatCount },
+                { value: 'idea' as const, icon: 'mdi:creation-outline', label: 'Beat 灵感', count: ideaGroupCount },
+              ].map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={view === option.value ? 'history-page__view-switch-btn history-page__view-switch-btn--active' : 'history-page__view-switch-btn'}
+                  onClick={() => setView(option.value)}
+                >
+                  <Icon icon={option.icon} />
+                  {option.label}
+                  <span>{option.count}</span>
+                </button>
+              ))}
+            </div>
             <button
               type="button"
-              className={!historyStore.showStarredOnly ? 'history-page__view-switch-btn history-page__view-switch-btn--active' : 'history-page__view-switch-btn'}
-              onClick={() => historyStore.setShowStarredOnly(false)}
+              className={`history-page__star-toggle${historyStore.showStarredOnly ? ' history-page__star-toggle--active' : ''}`}
+              onClick={() => historyStore.setShowStarredOnly(!historyStore.showStarredOnly)}
             >
-              <Icon icon="mdi:view-list-outline" />
-              全部
-              <span>{historyStore.items.length}</span>
-            </button>
-            <button
-              type="button"
-              className={historyStore.showStarredOnly ? 'history-page__view-switch-btn history-page__view-switch-btn--active' : 'history-page__view-switch-btn'}
-              onClick={() => historyStore.setShowStarredOnly(true)}
-            >
-              <Icon icon="mdi:star" />
-              星标
-              <span>{historyStore.starredCount}</span>
+              <Icon icon={historyStore.showStarredOnly ? 'mdi:star' : 'mdi:star-outline'} />
+              仅星标
             </button>
           </div>
         </div>
       </div>
 
-      <Table<HistoryItem>
+      <Table<HistoryRow>
         className="history-table"
-        dataSource={visibleItems}
-        rowKey={record => String(record.id || record.createdAt)}
-        pagination={visibleItems.length > 15 ? { pageSize: 15, showSizeChanger: false } : false}
+        dataSource={rows}
+        rowKey={record => record.key}
+        pagination={rows.length > 15 ? { pageSize: 15, showSizeChanger: false } : false}
+        expandable={{
+          rowExpandable: record => record.kind === 'idea-group',
+          defaultExpandAllRows: false,
+        }}
         locale={{
           emptyText: historyStore.showStarredOnly
             ? '还没有星标记录，点亮喜欢的生成结果后就会出现在这里'
@@ -129,115 +227,152 @@ const HistoryPage = observer(function HistoryPage() {
             title: '',
             key: 'star',
             width: 56,
-            render: (_, record) => (
-              <button
-                type="button"
-                className={`history-table__star-btn${record.isStarred ? ' history-table__star-btn--active' : ''}`}
-                title={record.isStarred ? '取消星标' : '标为星标'}
-                aria-label={record.isStarred ? '取消星标' : '标为星标'}
-                onClick={() => handleToggleStar(record)}
-              >
-                <Icon icon={record.isStarred ? 'mdi:star' : 'mdi:star-outline'} />
-              </button>
-            ),
+            render: (_, record) => {
+              if (record.kind === 'idea-group') {
+                const starred = record.groupItems?.filter(item => item.isStarred).length || 0;
+                return <span className="history-table__group-count">{starred ? `${starred}★` : ''}</span>;
+              }
+              const item = record.item!;
+              return (
+                <button
+                  type="button"
+                  className={`history-table__star-btn${item.isStarred ? ' history-table__star-btn--active' : ''}`}
+                  title={item.isStarred ? '取消星标' : '标为星标'}
+                  aria-label={item.isStarred ? '取消星标' : '标为星标'}
+                  onClick={() => handleToggleStar(item)}
+                >
+                  <Icon icon={item.isStarred ? 'mdi:star' : 'mdi:star-outline'} />
+                </button>
+              );
+            },
           },
           {
-            title: '风格',
+            title: '类型 / 风格',
             key: 'style',
-            width: 220,
-            render: (_, record) => (
-              <span className="history-table__style">
-                <Tag color={categoryColor(record.style)}>{record.subStyle}</Tag>
-                <span className="history-table__style-cat">{categoryLabel(record.style)}</span>
-              </span>
-            ),
+            width: 260,
+            render: (_, record) => {
+              const item = rowItem(record)!;
+              return (
+                <span className="history-table__style">
+                  <Tag color={record.kind === 'idea-group' || record.kind === 'idea' ? 'purple' : categoryColor(item.style)}>
+                    {record.kind === 'idea-group' ? 'Beat 灵感组' : item.subStyle}
+                  </Tag>
+                  <span className="history-table__style-cat">
+                    {record.kind === 'idea-group' ? `${record.groupItems?.length || 0} 条灵感` : categoryLabel(item.style)}
+                  </span>
+                </span>
+              );
+            },
           },
-          { title: '调式', dataIndex: 'key', key: 'key', width: 110 },
-          { title: 'BPM', dataIndex: 'bpm', key: 'bpm', width: 80, render: (value: number) => <Tag color="green">{value}</Tag> },
+          { title: '调式', key: 'key', width: 110, render: (_, record) => rowItem(record)?.key },
+          { title: 'BPM', key: 'bpm', width: 80, render: (_, record) => <Tag color="green">{rowItem(record)?.bpm}</Tag> },
           {
             title: '模型',
-            dataIndex: 'modelName',
             key: 'modelName',
             width: 130,
             ellipsis: true,
-            render: (value: string) => value
-              ? <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{value}</span>
-              : <span style={{ color: 'var(--text-tertiary)' }}>-</span>,
+            render: (_, record) => {
+              const value = rowItem(record)?.modelName;
+              return value
+                ? <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{value}</span>
+                : <span style={{ color: 'var(--text-tertiary)' }}>-</span>;
+            },
           },
           {
-            title: '和弦/中心',
+            title: '和声/中心',
             key: 'chords',
             width: 280,
             ellipsis: true,
-            render: (_, record) => (
-              <span className="history-table__chords">
-                {(record.compositionPlan?.chordProgression || []).map((chord: any, index: number) => (
-                  <span key={index} className="history-table__chord">{chord.chord}</span>
-                ))}
-              </span>
-            ),
+            render: (_, record) => {
+              const item = rowItem(record);
+              return (
+                <span className="history-table__chords">
+                  {(item?.compositionPlan?.chordProgression || []).map((chord: any, index: number) => (
+                    <span key={index} className="history-table__chord">{chord.chord}</span>
+                  ))}
+                </span>
+              );
+            },
           },
           {
             title: '轨道',
             key: 'tracks',
             width: 260,
-            render: (_, record) => (
-              <span className="history-table__tracks">
-                {(record.compositionPlan?.tracks || []).map((track: any) => (
-                  <Tag key={track.name} color={track.midiChannel === 9 ? 'orange' : 'blue'} style={{ margin: '1px 2px' }}>
-                    {track.instrument?.name || track.programName || track.type}
-                  </Tag>
-                ))}
-              </span>
-            ),
+            render: (_, record) => {
+              const item = rowItem(record);
+              if (record.kind === 'idea-group') {
+                return <span className="history-table__tracks">{record.groupItems?.map(child => <Tag key={child.id || child.createdAt}>{child.compositionPlan.tracks[0]?.instrument?.name || child.subStyle}</Tag>)}</span>;
+              }
+              return (
+                <span className="history-table__tracks">
+                  {(item?.compositionPlan?.tracks || []).map((track: any) => (
+                    <Tag key={track.name} color={track.midiChannel === 9 ? 'orange' : 'blue'} style={{ margin: '1px 2px' }}>
+                      {track.instrument?.name || track.programName || track.type}
+                    </Tag>
+                  ))}
+                </span>
+              );
+            },
           },
           {
             title: '时间',
-            dataIndex: 'createdAt',
             key: 'time',
             width: 160,
-            render: (value: string) => {
-              const date = new Date(value);
-              return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-            },
+            render: (_, record) => formatTime(record.createdAt),
           },
           {
             title: '操作',
             key: 'actions',
-            width: 120,
+            width: 170,
             fixed: 'right',
-            render: (_, record) => (
-              <div className="history-table__actions">
-                <button
-                  type="button"
-                  className="history-table__action-btn"
-                  title="预览"
-                  aria-label="预览"
-                  onClick={() => handlePreview(record)}
-                >
-                  <Icon icon="mdi:play" />
-                </button>
-                <button
-                  type="button"
-                  className="history-table__action-btn"
-                  title="下载 MIDI"
-                  aria-label="下载 MIDI"
-                  onClick={() => handleDownload(record)}
-                >
-                  <Icon icon="mdi:download" />
-                </button>
-                <Popconfirm title="删除这条记录？" onConfirm={() => handleDelete(record)} okText="删除" cancelText="取消">
-                  <button
-                    type="button"
-                    className="history-table__action-btn history-table__action-btn--danger"
-                    title="删除"
-                    aria-label="删除"
-                  >
-                    <Icon icon="mdi:trash-can-outline" />
+            render: (_, record) => {
+              if (record.kind === 'idea-group') {
+                const items = record.groupItems || [];
+                return (
+                  <div className="history-table__actions">
+                    <button
+                      type="button"
+                      className="history-table__action-btn"
+                      title="查看灵感组"
+                      aria-label="查看灵感组"
+                      onClick={() => handleIdeaGroupDetail(items)}
+                    >
+                      <Icon icon="mdi:file-music-outline" />
+                    </button>
+                    <Popconfirm title="删除这组 Beat 灵感？" onConfirm={() => handleDeleteGroup(items)} okText="删除" cancelText="取消">
+                      <button
+                        type="button"
+                        className="history-table__action-btn history-table__action-btn--danger"
+                        title="删除"
+                        aria-label="删除"
+                      >
+                        <Icon icon="mdi:trash-can-outline" />
+                      </button>
+                    </Popconfirm>
+                  </div>
+                );
+              }
+
+              const item = record.item!;
+              return (
+                <div className="history-table__actions">
+                  <button type="button" className="history-table__action-btn" title="预览" aria-label="预览" onClick={() => handlePlay(item)}>
+                    <Icon icon="mdi:play" />
                   </button>
-                </Popconfirm>
-              </div>
-            ),
+                  <button type="button" className="history-table__action-btn" title="详情" aria-label="详情" onClick={() => handleDetail(item)}>
+                    <Icon icon="mdi:file-music-outline" />
+                  </button>
+                  <button type="button" className="history-table__action-btn" title="下载 MIDI" aria-label="下载 MIDI" onClick={() => handleDownload(item)}>
+                    <Icon icon="mdi:download" />
+                  </button>
+                  <Popconfirm title="删除这条记录？" onConfirm={() => handleDelete(item)} okText="删除" cancelText="取消">
+                    <button type="button" className="history-table__action-btn history-table__action-btn--danger" title="删除" aria-label="删除">
+                      <Icon icon="mdi:trash-can-outline" />
+                    </button>
+                  </Popconfirm>
+                </div>
+              );
+            },
           },
         ]}
       />

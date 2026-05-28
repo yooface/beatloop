@@ -1,0 +1,180 @@
+import { observer } from 'mobx-react-lite';
+import { useNavigate } from 'react-router-dom';
+import { Icon } from '@iconify/react';
+import { Slider } from 'antd';
+import { generationStore, historyStore, playerStore, userStore } from '../../stores';
+import { getDownloadUrl } from '../../services/api-client';
+import { setPreviewPlan } from '../../services/preview-bridge';
+import './BottomPlayer.scss';
+
+function formatTime(beat: number, bpm: number) {
+  if (beat < 0 || bpm <= 0) return '0:00';
+  const totalSec = (beat / bpm) * 60;
+  const min = Math.floor(totalSec / 60);
+  const sec = Math.floor(totalSec % 60);
+  return `${min}:${sec.toString().padStart(2, '0')}`;
+}
+
+function buildFileName() {
+  const plan = playerStore.currentPlan;
+  if (!plan) return 'beat-loop.mid';
+  if (playerStore.fileName) return playerStore.fileName;
+  const style = plan.meta.subStyle || plan.meta.style || 'beat';
+  const key = plan.meta.key.replace(/\s+/g, '_');
+  return `${style}_${key}_${plan.meta.bpm}bpm.mid`;
+}
+
+async function downloadCurrentPlan() {
+  const plan = playerStore.currentPlan;
+  if (!plan) return;
+  const fileName = buildFileName();
+
+  if (playerStore.resultId) {
+    const link = document.createElement('a');
+    link.href = getDownloadUrl(playerStore.resultId);
+    link.download = fileName;
+    link.click();
+    return;
+  }
+
+  const resp = await fetch('/api/generate/download-from-json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...userStore.authHeaders },
+    body: JSON.stringify({ compositionPlan: plan }),
+  });
+  if (!resp.ok) throw new Error('Download failed');
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+const BottomPlayer = observer(function BottomPlayer() {
+  const navigate = useNavigate();
+  const hasPlan = Boolean(playerStore.currentPlan);
+  const statusLabel = playerStore.isLoading ? '加载中' : playerStore.error || playerStore.subtitle || '暂无播放内容';
+
+  const handleDetails = () => {
+    if (!playerStore.currentPlan) return;
+    generationStore.reset();
+    setPreviewPlan(playerStore.currentPlan);
+    navigate('/');
+  };
+
+  const handleToggleStar = async () => {
+    if (!playerStore.historyId) return;
+    const item = historyStore.items.find(i => i.id === playerStore.historyId);
+    if (!item) return;
+    try {
+      await historyStore.toggleStar(item);
+      playerStore.isStarred = !playerStore.isStarred;
+    } catch {
+      // 失败时 historyStore 已回滚，无需额外处理
+    }
+  };
+
+  return (
+    <footer className={`bottom-player${hasPlan ? ' bottom-player--active' : ''}${playerStore.isPlaying ? ' bottom-player--playing' : ''}`}>
+      <div className="bottom-player__now">
+        <div className="bottom-player__art">
+          <span className="bottom-player__wave" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
+        </div>
+        <div className="bottom-player__meta">
+          <div className="bottom-player__title">{hasPlan ? playerStore.title : 'Beat Loop Player'}</div>
+          <div className="bottom-player__subtitle">{statusLabel}</div>
+        </div>
+      </div>
+
+      <div className="bottom-player__center">
+        <div className="bottom-player__controls">
+          <button
+            type="button"
+            className={`bottom-player__icon-btn${playerStore.loop ? ' bottom-player__icon-btn--active' : ''}`}
+            onClick={() => playerStore.setLoop(!playerStore.loop)}
+            disabled={!hasPlan}
+            title={playerStore.loop ? '关闭循环' : '循环播放'}
+            aria-label={playerStore.loop ? '关闭循环' : '循环播放'}
+          >
+            <Icon icon="mdi:repeat" />
+          </button>
+          <button
+            type="button"
+            className="bottom-player__play-btn"
+            onClick={() => playerStore.toggle()}
+            disabled={!hasPlan || playerStore.isLoading}
+            title={playerStore.isPlaying ? '暂停' : '播放'}
+            aria-label={playerStore.isPlaying ? '暂停' : '播放'}
+          >
+            <Icon icon={playerStore.isLoading ? 'mdi:loading' : playerStore.isPlaying ? 'mdi:pause' : 'mdi:play'} />
+          </button>
+          <button
+            type="button"
+            className="bottom-player__icon-btn"
+            onClick={() => playerStore.stop()}
+            disabled={!hasPlan}
+            title="停止"
+            aria-label="停止"
+          >
+            <Icon icon="mdi:stop" />
+          </button>
+        </div>
+
+        <div className="bottom-player__timeline">
+          <span>{formatTime(playerStore.currentBeat, playerStore.bpm)}</span>
+          <Slider
+            className="bottom-player__slider"
+            min={0}
+            max={playerStore.totalBeats || 1}
+            step={0.25}
+            value={Math.min(playerStore.currentBeat, playerStore.totalBeats || 1)}
+            onChange={value => playerStore.seek(value)}
+            disabled={!hasPlan}
+            tooltip={{ formatter: value => formatTime(value ?? 0, playerStore.bpm) }}
+          />
+          <span>{formatTime(playerStore.totalBeats, playerStore.bpm)}</span>
+        </div>
+      </div>
+
+      <div className="bottom-player__actions">
+        {playerStore.historyId != null && (
+          <button
+            type="button"
+            className={`bottom-player__tool-btn${playerStore.isStarred ? ' bottom-player__tool-btn--star' : ''}`}
+            onClick={handleToggleStar}
+            title={playerStore.isStarred ? '取消星标' : '标为星标'}
+            aria-label={playerStore.isStarred ? '取消星标' : '标为星标'}
+          >
+            <Icon icon={playerStore.isStarred ? 'mdi:star' : 'mdi:star-outline'} />
+            <span>星标</span>
+          </button>
+        )}
+        <button type="button" className="bottom-player__tool-btn" onClick={handleDetails} disabled={!hasPlan}>
+          <Icon icon="mdi:file-music-outline" />
+          <span>详情</span>
+        </button>
+        <button
+          type="button"
+          className="bottom-player__tool-btn"
+          onClick={() => downloadCurrentPlan().catch(() => {})}
+          disabled={!hasPlan}
+        >
+          <Icon icon="mdi:download" />
+          <span>MIDI</span>
+        </button>
+      </div>
+    </footer>
+  );
+});
+
+export default BottomPlayer;

@@ -3,3 +3,4 @@ export { userStore } from './user.store';
 export { historyStore } from './history.store';
 export { generationStore } from './generation.store';
 export { themeStore } from './theme.store';
+export { playerStore } from './player.store';

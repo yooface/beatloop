@@ -247,8 +247,8 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
     if (req.user) {
       try {
         await getPool().query(
-          `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, composition_json)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, generation_type, composition_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             req.user.userId,
             genRequest.style,
@@ -258,6 +258,7 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
             genRequest.bars,
             modelInfo?.name || '',
             genRequest.modelId,
+            'beat',
             JSON.stringify(compositionPlan),
           ],
         );

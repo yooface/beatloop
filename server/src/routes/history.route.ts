@@ -12,7 +12,7 @@ router.get('/', async (req, res) => {
   const whereClause = onlyStarred ? 'WHERE user_id = ? AND is_starred = 1' : 'WHERE user_id = ?';
 
   const [rows] = await getPool().query(
-    `SELECT id, style, sub_style, \`key\` as key_name, bpm, bars, model_name, model_id, composition_json, is_starred, created_at
+    `SELECT id, style, sub_style, \`key\` as key_name, bpm, bars, model_name, model_id, generation_type, batch_id, composition_json, is_starred, created_at
      FROM generation_history ${whereClause} ORDER BY created_at DESC LIMIT 50`,
     [req.user!.userId],
   );
@@ -37,7 +37,7 @@ router.get('/:id', async (req, res) => {
 
 // POST /api/history - save new generation record
 router.post('/', async (req, res) => {
-  const { style, subStyle, key: keyName, bpm, bars, compositionJson } = req.body;
+  const { style, subStyle, key: keyName, bpm, bars, compositionJson, generationType, batchId } = req.body;
 
   if (!compositionJson) {
     res.status(400).json({ error: 'compositionJson required' });
@@ -45,9 +45,19 @@ router.post('/', async (req, res) => {
   }
 
   const [result] = await getPool().query(
-    `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, composition_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [req.user!.userId, style || '', subStyle || '', keyName || '', bpm || 0, bars || 0, JSON.stringify(compositionJson)],
+    `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, generation_type, batch_id, composition_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      req.user!.userId,
+      style || '',
+      subStyle || '',
+      keyName || '',
+      bpm || 0,
+      bars || 0,
+      generationType || 'beat',
+      batchId || null,
+      JSON.stringify(compositionJson),
+    ],
   ) as any;
 
   res.status(201).json({ id: result.insertId });

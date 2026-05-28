@@ -18,42 +18,48 @@ const Header = observer(function Header() {
         <span className="header__title">Beat Loop</span>
       </NavLink>
 
-      <div style={{ flex: 1 }} />
+      <nav className="header__mode-switch" aria-label="生成模式">
+        <NavLink to="/" end className={({ isActive }) => `header__mode${isActive ? ' header__mode--active' : ''}`}>
+          <Icon icon="mdi:music-box-multiple-outline" />
+          <span>完整 Beat</span>
+        </NavLink>
+        <NavLink to="/ideas" className={({ isActive }) => `header__mode${isActive ? ' header__mode--active' : ''}`}>
+          <Icon icon="mdi:creation-outline" />
+          <span>Beat 灵感</span>
+        </NavLink>
+      </nav>
 
-      <NavLink to="/ideas" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
-        <Icon icon="mdi:music-note-plus" className="header__icon" />
-        MIDI Ideas
-      </NavLink>
+      <div className="header__actions">
+        <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
+          <Icon icon="mdi:archive-music-outline" className="header__icon" />
+          生成历史
+        </NavLink>
 
-      <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
-        <Icon icon="mdi:archive-music-outline" className="header__icon" />
-        生成历史
-      </NavLink>
-
-      <button
-        className="header__icon-btn"
-        onClick={() => themeStore.toggle()}
-        title={themeStore.isLight ? '切换到暗色' : '切换到明亮'}
-        aria-label={themeStore.isLight ? '切换到暗色' : '切换到明亮'}
-      >
-        <Icon icon={themeStore.isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
-      </button>
-
-      {userStore.isLoggedIn ? (
-        <button className="header__user" onClick={() => navigate('/settings')}>
-          <Icon icon="mdi:account-circle-outline" className="header__icon" />
-          {userStore.user?.nickname}
-        </button>
-      ) : (
-        <Button
-          icon={<Icon icon="mdi:account-circle-outline" />}
-          size="small"
-          onClick={() => userStore.setLoginOpen(true)}
-          style={{ background: 'var(--accent-primary)', border: 'none', color: 'var(--text-inverse)', fontWeight: 600 }}
+        <button
+          className="header__icon-btn"
+          onClick={() => themeStore.toggle()}
+          title={themeStore.isLight ? '切换到暗色' : '切换到明亮'}
+          aria-label={themeStore.isLight ? '切换到暗色' : '切换到明亮'}
         >
-          登录
-        </Button>
-      )}
+          <Icon icon={themeStore.isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
+        </button>
+
+        {userStore.isLoggedIn ? (
+          <button className="header__user" onClick={() => navigate('/settings')}>
+            <Icon icon="mdi:account-circle-outline" className="header__icon" />
+            {userStore.user?.nickname}
+          </button>
+        ) : (
+          <Button
+            icon={<Icon icon="mdi:account-circle-outline" />}
+            size="small"
+            onClick={() => userStore.setLoginOpen(true)}
+            style={{ background: 'var(--accent-primary)', border: 'none', color: 'var(--text-inverse)', fontWeight: 600 }}
+          >
+            登录
+          </Button>
+        )}
+      </div>
     </header>
   );
 });

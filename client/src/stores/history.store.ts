@@ -8,6 +8,8 @@ const MAX_GUEST = 5;
 export interface HistoryItem {
   id?: number;
   compositionPlan: CompositionPlan;
+  generationType: 'beat' | 'idea';
+  batchId?: string | null;
   style: string;
   subStyle: string;
   key: string;
@@ -25,6 +27,7 @@ function parseCompositionJson(value: unknown): CompositionPlan {
 function normalizeHistoryItem(item: HistoryItem): HistoryItem {
   return {
     ...item,
+    generationType: item.generationType || 'beat',
     isStarred: Boolean(item.isStarred),
   };
 }
@@ -33,6 +36,8 @@ function mapServerHistory(record: any): HistoryItem {
   return {
     id: record.id,
     compositionPlan: parseCompositionJson(record.composition_json),
+    generationType: record.generation_type === 'idea' ? 'idea' : 'beat',
+    batchId: record.batch_id || null,
     style: record.style,
     subStyle: record.sub_style,
     key: record.key_name,
@@ -90,10 +95,12 @@ class HistoryStore {
     }
   }
 
-  async add(plan: CompositionPlan) {
+  async add(plan: CompositionPlan, options: { generationType?: 'beat' | 'idea'; batchId?: string | null } = {}) {
     const item: HistoryItem = {
-      id: Date.now(),
+      id: Date.now() + Math.floor(Math.random() * 1000),
       compositionPlan: plan,
+      generationType: options.generationType || 'beat',
+      batchId: options.batchId || null,
       style: plan.meta.style,
       subStyle: plan.meta.subStyle,
       key: plan.meta.key,
@@ -169,6 +176,12 @@ class HistoryStore {
 
   get visibleItems() {
     return this.showStarredOnly ? this.items.filter(item => item.isStarred) : this.items;
+  }
+
+  async removeMany(ids: Array<number | undefined>) {
+    for (const id of ids) {
+      await this.remove(id);
+    }
   }
 
   get limitReached() {

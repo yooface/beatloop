@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, InputNumber, Select, Tag } from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Tag } from 'antd';
 import { Icon } from '@iconify/react';
+import { observer } from 'mobx-react-lite';
 import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
 import ModelSelector from '../components/generator/ModelSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
-import PreviewPlayer from '../components/results/PreviewPlayer';
-import TrackList from '../components/results/TrackList';
+import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import { usePreview } from '../hooks/usePreview';
-import { aiStore, historyStore, userStore } from '../stores';
+import { aiStore, historyStore, playerStore, userStore } from '../stores';
 import { fetchStyles, generateMidiIdeas } from '../services/api-client';
+import { takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
 import type {
   CompositionPlan,
   CompositionTrack,
@@ -19,7 +19,11 @@ import type {
   StyleCategoryGroup,
   SubStyle,
 } from '../types/composition';
+import type { HistoryItem } from '../stores/history.store';
+import logoUrl from '../assets/images/logo.png';
 import './MidiIdeas.scss';
+
+const DEFAULT_IDEA_COUNT = 6;
 
 function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): CompositionPlan {
   const tracks: CompositionTrack[] = [];
@@ -53,7 +57,7 @@ function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): Compositio
     role: 'lead',
     importance: 'primary',
     density: idea.melodyNotes.length / Math.max(1, idea.bars) <= 4 ? 'sparse' : 'medium',
-    behavior: idea.description || 'Standalone melody/chord MIDI idea.',
+    behavior: idea.description || 'Standalone melody/chord beat idea.',
     midiChannel: 1,
     program: idea.instrument.program,
     programName: idea.instrument.programName,
@@ -93,50 +97,86 @@ function downloadIdea(idea: MidiIdea) {
   URL.revokeObjectURL(url);
 }
 
-export default function MidiIdeas() {
+function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
+  const plan = item.compositionPlan;
+  const melodicTrack = plan.tracks.find(track => track.type === 'melody') || plan.tracks[0];
+  return {
+    id: `history-${item.id || item.createdAt || index}`,
+    title: melodicTrack?.name || `${item.subStyle} Idea ${index + 1}`,
+    description: plan.usageGuide?.overallNotes || melodicTrack?.behavior || '历史 Beat 灵感记录。',
+    type: 'melody',
+    key: item.key,
+    mode: item.key.toLowerCase().includes('major') ? 'major' : 'minor',
+    bpm: item.bpm,
+    bars: item.bars,
+    instrument: {
+      program: melodicTrack?.program || melodicTrack?.instrument?.program || 0,
+      programName: melodicTrack?.programName || melodicTrack?.instrument?.programName || melodicTrack?.instrument?.name || 'Instrument',
+    },
+    moodTags: [item.subStyle],
+    chordProgression: plan.chordProgression || [],
+    melodyNotes: melodicTrack?.notes || [],
+    chordNotes: plan.tracks.find(track => track.type === 'chords')?.notes,
+    fileName: `${item.subStyle}_${item.key.replace(/\s+/g, '_')}_${item.bpm}bpm.mid`,
+  };
+}
+
+const MidiIdeas = observer(function MidiIdeas() {
   const [categories, setCategories] = useState<StyleCategoryGroup[]>([]);
   const [activeCategory, setActiveCategory] = useState<StyleCategory>('boom-bap');
   const [selectedSubStyle, setSelectedSubStyle] = useState<SubStyle | null>(null);
   const [selectedKeyRoot, setSelectedKeyRoot] = useState('D');
   const [selectedMode, setSelectedMode] = useState('minor');
   const [bpm, setBpm] = useState(86);
-  const [bars, setBars] = useState(4);
-  const [count, setCount] = useState(8);
+  const [bars, setBars] = useState(8);
   const [ideas, setIdeas] = useState<MidiIdea[]>([]);
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
+  const [midiView, setMidiView] = useState<'overview' | string>('overview');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const preview = usePreview();
+  const restoredFromHistoryRef = useRef(false);
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
   const selectedIdea = useMemo(
     () => ideas.find(idea => idea.id === selectedIdeaId) || ideas[0] || null,
     [ideas, selectedIdeaId],
   );
-  const activePlan = selectedIdea && selectedSubStyle
-    ? ideaToPlan(selectedIdea, activeCategory, selectedSubStyle)
-    : null;
+  const activePlan = useMemo(
+    () => selectedIdea && selectedSubStyle
+      ? ideaToPlan(selectedIdea, activeCategory, selectedSubStyle)
+      : null,
+    [activeCategory, selectedIdea, selectedSubStyle],
+  );
+  const isSelectedIdeaInPlayer = playerStore.source === 'idea' && playerStore.title === selectedIdea?.title;
 
   useEffect(() => {
     fetchStyles().then(data => {
       setCategories(data.categories);
-      if (data.categories.length > 0) {
+      if (!restoredFromHistoryRef.current && data.categories.length > 0) {
         setActiveCategory(data.categories[0].id);
-        const first = data.categories[0].subStyles[0];
-        if (first) {
-          setSelectedSubStyle(first.id);
-          setBpm(first.bpm.default);
-          const [root = 'D', mode = 'minor'] = (first.keys[0] || 'D minor').split(/\s+/);
-          setSelectedKeyRoot(root);
-          setSelectedMode(mode === 'major' ? 'major' : 'minor');
-        }
       }
     }).catch(() => {});
   }, []);
 
   useEffect(() => {
-    if (activePlan) preview.load(activePlan);
-  }, [selectedIdeaId, ideas]);
+    const group = takeIdeaHistoryGroup();
+    if (!group || group.length === 0) return;
+    restoredFromHistoryRef.current = true;
+    const first = group[0];
+    setActiveCategory(first.style);
+    setSelectedSubStyle(first.subStyle);
+    setSelectedKeyRoot(first.key.split(/\s+/)[0] || 'D');
+    setSelectedMode(first.key.toLowerCase().includes('major') ? 'major' : 'minor');
+    setBpm(first.bpm);
+    setBars(first.bars);
+    const restoredIdeas = group.map(historyItemToIdea);
+    setIdeas(restoredIdeas);
+    setSelectedIdeaId(restoredIdeas[0]?.id || null);
+  }, []);
+
+  useEffect(() => {
+    setMidiView('overview');
+  }, [selectedIdeaId]);
 
   const handleSubStyleSelect = (subStyleId: SubStyle) => {
     setSelectedSubStyle(subStyleId);
@@ -153,12 +193,31 @@ export default function MidiIdeas() {
     }
   };
 
+  const handleSelectIdea = (idea: MidiIdea) => {
+    setSelectedIdeaId(idea.id);
+  };
+
+  const handlePlayIdea = (idea: MidiIdea) => {
+    if (!selectedSubStyle) return;
+    const plan = ideaToPlan(idea, activeCategory, selectedSubStyle);
+    setSelectedIdeaId(idea.id);
+    playerStore.loadAndPlay(plan, {
+      source: 'idea',
+      title: idea.title,
+      subtitle: `${idea.instrument.programName} · ${idea.key} · ${idea.bpm} BPM`,
+      fileName: idea.fileName,
+    }).catch(() => {
+      setError('播放失败');
+    });
+  };
+
   const handleGenerate = async () => {
     if (!selectedSubStyle || !aiStore.selectedModelId) return;
     setLoading(true);
     setError(null);
     setIdeas([]);
     setSelectedIdeaId(null);
+    setMidiView('overview');
 
     try {
       const resp = await generateMidiIdeas({
@@ -167,7 +226,7 @@ export default function MidiIdeas() {
         key: selectedKey,
         bpm,
         bars,
-        count,
+        count: DEFAULT_IDEA_COUNT,
         modelId: aiStore.selectedModelId,
       }, userStore.authHeaders);
       setIdeas(resp.ideas);
@@ -176,7 +235,10 @@ export default function MidiIdeas() {
         historyStore.fetch().catch(() => {});
       } else {
         for (const idea of resp.ideas) {
-          await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle));
+          await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle), {
+            generationType: 'idea',
+            batchId: resp.batchId,
+          });
         }
       }
     } catch (err) {
@@ -211,10 +273,6 @@ export default function MidiIdeas() {
             onBpmChange={setBpm}
             onBarsChange={setBars}
           />
-          <div className="midi-ideas-controls__field">
-            <label>生成数量</label>
-            <InputNumber min={4} max={12} value={count} onChange={value => setCount(Number(value || 8))} />
-          </div>
           <Button
             type="primary"
             icon={<Icon icon="mdi:creation-outline" />}
@@ -223,100 +281,158 @@ export default function MidiIdeas() {
             onClick={handleGenerate}
             block
           >
-            生成 MIDI Ideas
+            获取 Beat 灵感
           </Button>
         </div>
       }
     >
       <main className="midi-ideas-page">
-        <div className="midi-ideas-page__header">
-          <div>
-            <h1>MIDI Ideas</h1>
-            <p>一次生成多条 melody/chord 灵感，每条都可以单独试听和下载。</p>
-          </div>
-          <Select
-            className="midi-ideas-page__sort"
-            value="score"
-            options={[{ value: 'score', label: '按评分排序' }]}
-            disabled
-          />
-        </div>
 
         {error && <Alert type="error" showIcon message={error} />}
 
         {loading && (
           <LoadingSpinner
-            message="AI 正在生成 MIDI Ideas..."
+            message="AI 正在生成 Beat Ideas..."
             subMessage="只生成 melody/chord 核心灵感，不生成完整 beat"
           />
         )}
 
         {!loading && ideas.length === 0 && !error && (
-          <section className="midi-ideas-page__empty">
-            <Icon icon="mdi:music-note-plus" />
-            <h2>选择风格后生成多条旋律灵感</h2>
-            <p>这里会返回一组不同调式、不同乐器、不同旋律走向的 MIDI loop idea。</p>
-          </section>
+          <div className="midi-ideas-page__idle">
+            <img src={logoUrl} alt="Beat Loop" className="midi-ideas-page__logo" />
+            <div className="midi-ideas-page__idle-title">选择一种风格，获取旋律灵感</div>
+            <div className="midi-ideas-page__idle-sub">AI 会生成多条不同乐器、不同走向的 melody/chord loop，每一条都可以试听和下载</div>
+          </div>
         )}
 
         {!loading && activePlan && selectedIdea && (
-          <section className="midi-ideas-page__preview">
-            <PreviewPlayer
-              isPlaying={preview.isPlaying}
-              currentBeat={preview.currentBeat}
-              totalBeats={activePlan.meta.bars * activePlan.meta.timeSignature.numerator}
-              bpm={activePlan.meta.bpm}
-              loop={preview.loop}
-              onPlay={preview.play}
-              onPause={preview.pause}
-              onSeek={preview.seek}
-              onLoopToggle={() => preview.setLoop(!preview.loop)}
-            />
-            <TrackList
-              tracks={activePlan.tracks}
-              soloTracks={preview.soloTracks}
-              muteTracks={preview.muteTracks}
-              onSolo={preview.toggleSolo}
-              onMute={preview.toggleMute}
-              chordProgression={activePlan.chordProgression}
-              bars={activePlan.meta.bars}
-              bpm={activePlan.meta.bpm}
-            />
-          </section>
-        )}
-
-        {!loading && ideas.length > 0 && (
-          <section className="midi-ideas-grid">
-            {ideas.map(idea => (
-              <article
-                key={idea.id}
-                className={`midi-idea-card${selectedIdea?.id === idea.id ? ' midi-idea-card--active' : ''}`}
-                onClick={() => setSelectedIdeaId(idea.id)}
-              >
-                <div className="midi-idea-card__top">
+          <section className="midi-ideas-workbench">
+            <div className="midi-ideas-workbench__top">
+              <section className="midi-ideas-detail">
+                <div className="midi-ideas-detail__header">
                   <div>
-                    <h3>{idea.title}</h3>
-                    <p>{idea.instrument.programName} · {idea.key} · {idea.bpm} BPM · {idea.bars} bars</p>
+                    <span className="midi-ideas-detail__eyebrow">当前 Beat 灵感</span>
+                    <h2>{selectedIdea.title}</h2>
+                    <p>{selectedIdea.instrument.programName} · {selectedIdea.key} · {selectedIdea.bpm} BPM · {selectedIdea.bars} 小节</p>
                   </div>
-                  <span className="midi-idea-card__score">{idea.score ?? 0}</span>
+                  <div className="midi-ideas-detail__actions">
+                    <Button icon={<Icon icon="mdi:play-circle-outline" />} onClick={() => handlePlayIdea(selectedIdea)}>
+                      试听
+                    </Button>
+                    <Button icon={<Icon icon="mdi:download" />} onClick={() => downloadIdea(selectedIdea)}>
+                      下载 MIDI
+                    </Button>
+                  </div>
                 </div>
-                <div className="midi-idea-card__tags">
-                  {idea.moodTags.map(tag => <Tag key={tag}>{tag}</Tag>)}
+
+                <div className="midi-ideas-detail__tags">
+                  {selectedIdea.moodTags.map(tag => <Tag key={tag}>{tag}</Tag>)}
                 </div>
-                <p className="midi-idea-card__desc">{idea.description || 'Melody/chord idea for DAW production.'}</p>
-                <div className="midi-idea-card__actions">
-                  <Button size="small" icon={<Icon icon="mdi:play-circle-outline" />} onClick={(event) => { event.stopPropagation(); setSelectedIdeaId(idea.id); }}>
-                    试听
-                  </Button>
-                  <Button size="small" icon={<Icon icon="mdi:download" />} onClick={(event) => { event.stopPropagation(); downloadIdea(idea); }}>
-                    下载 MIDI
-                  </Button>
+
+                <p className="midi-ideas-detail__description">
+                  {selectedIdea.description || 'Melody/chord idea for DAW production.'}
+                </p>
+
+                {activePlan.chordProgression.length > 0 && (
+                  <div className="midi-ideas-detail__chords">
+                    <span>和声</span>
+                    <div>
+                      {activePlan.chordProgression.map((chord, index) => (
+                        <b key={`${chord.chord}-${index}`}>{chord.chord}</b>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="midi-ideas-detail__tracks">
+                  {activePlan.tracks.map(track => (
+                    <button
+                      key={track.name}
+                      type="button"
+                      className={`midi-ideas-track${midiView === track.name ? ' midi-ideas-track--active' : ''}`}
+                      onClick={() => setMidiView(track.name)}
+                    >
+                      <span className="midi-ideas-track__dot" style={{ background: getTrackColor(track.type) }} />
+                      <span className="midi-ideas-track__body">
+                        <strong>{track.instrument?.name || track.programName || track.name}</strong>
+                        <small>{track.role || track.type} · Ch.{track.midiChannel + 1} · {track.notes.length} 音符</small>
+                        {track.behavior && <em>{track.behavior}</em>}
+                      </span>
+                    </button>
+                  ))}
                 </div>
-              </article>
-            ))}
+              </section>
+
+              <aside className="midi-ideas-list">
+                <div className="midi-ideas-list__header">
+                  <span>生成结果</span>
+                  <strong>{ideas.length}</strong>
+                </div>
+                <div className="midi-ideas-list__items">
+                  {ideas.map((idea, index) => (
+                    <button
+                      key={idea.id}
+                      type="button"
+                      className={`midi-ideas-list__item${selectedIdea.id === idea.id ? ' midi-ideas-list__item--active' : ''}`}
+                      onClick={() => handleSelectIdea(idea)}
+                    >
+                      <span className="midi-ideas-list__index">{index + 1}</span>
+                      <span className="midi-ideas-list__body">
+                        <strong>{idea.title}</strong>
+                        <small>{idea.instrument.programName} · {idea.key} · {idea.bpm} BPM</small>
+                      </span>
+                      <span
+                        className="midi-ideas-list__play"
+                        onClick={(event) => { event.stopPropagation(); handlePlayIdea(idea); }}
+                      >
+                        <Icon icon="mdi:play" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </aside>
+            </div>
+
+            <section className="midi-ideas-midi">
+              <div className="midi-ideas-midi__header">
+                <div>
+                  <span>MIDI 总览</span>
+                  <p>{midiView === 'overview' ? '全部轨道' : midiView}</p>
+                </div>
+                <div className="midi-ideas-midi__tabs">
+                  <button
+                    type="button"
+                    className={midiView === 'overview' ? 'is-active' : ''}
+                    onClick={() => setMidiView('overview')}
+                  >
+                    总览
+                  </button>
+                  {activePlan.tracks.map(track => (
+                    <button
+                      key={track.name}
+                      type="button"
+                      className={midiView === track.name ? 'is-active' : ''}
+                      onClick={() => setMidiView(track.name)}
+                    >
+                      {track.instrument?.name || track.programName || track.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <PianoRoll
+                tracks={activePlan.tracks}
+                bars={activePlan.meta.bars}
+                bpm={activePlan.meta.bpm}
+                filterTrack={midiView === 'overview' ? undefined : midiView}
+                playheadBeat={isSelectedIdeaInPlayer ? playerStore.currentBeat : 0}
+                showPlayhead={isSelectedIdeaInPlayer}
+              />
+            </section>
           </section>
         )}
       </main>
     </AppLayout>
   );
-}
+});
+
+export default MidiIdeas;

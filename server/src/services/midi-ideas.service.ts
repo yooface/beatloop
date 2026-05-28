@@ -536,7 +536,7 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): Co
     tracks,
     usageGuide: {
       perTrack: [],
-      overallNotes: `MIDI idea: ${idea.title}. ${idea.description}`,
+      overallNotes: `Beat idea: ${idea.title}. ${idea.description}`,
     },
   };
 }

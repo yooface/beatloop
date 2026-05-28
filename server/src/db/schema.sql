@@ -123,6 +123,8 @@ CREATE TABLE IF NOT EXISTS generation_history (
   bars INT NOT NULL,
   model_name VARCHAR(64) DEFAULT '',
   model_id INT DEFAULT 0,
+  generation_type VARCHAR(16) DEFAULT 'beat',
+  batch_id VARCHAR(64) DEFAULT NULL,
   composition_json JSON NOT NULL,
   is_starred TINYINT(1) DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
