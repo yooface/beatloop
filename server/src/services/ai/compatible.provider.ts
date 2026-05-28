@@ -23,6 +23,27 @@ export class CompatibleProvider implements IAIProvider {
     return base;
   }
 
+  private describeNetworkError(err: unknown): string {
+    const message = err instanceof Error ? err.message : String(err);
+    const cause = err instanceof Error ? (err as Error & { cause?: { code?: string; message?: string } }).cause : undefined;
+    const code = cause?.code;
+
+    if (code === 'UND_ERR_CONNECT_TIMEOUT') {
+      return `连接 AI 服务超时，请检查网络、代理或接口地址是否可访问：${this.endpoint}`;
+    }
+    if (code === 'ENOTFOUND') {
+      return `无法解析 AI 服务域名，请检查接口地址或 DNS：${this.endpoint}`;
+    }
+    if (code === 'ECONNREFUSED') {
+      return `AI 服务拒绝连接，请检查接口地址和服务状态：${this.endpoint}`;
+    }
+    if (code === 'ECONNRESET') {
+      return `AI 服务连接被重置，请稍后重试或检查网络代理：${this.endpoint}`;
+    }
+
+    return `调用 AI 服务失败：${message}`;
+  }
+
   async generate(payload: PromptPayload): Promise<AIProviderResponse> {
     const body = {
       model: this.model,
@@ -49,7 +70,7 @@ export class CompatibleProvider implements IAIProvider {
       });
     } catch (err) {
       console.error(`[CompatibleProvider] Network error:`, err);
-      throw new Error(`Network error calling AI endpoint: ${err instanceof Error ? err.message : String(err)}`);
+      throw new Error(this.describeNetworkError(err));
     }
 
     console.log(`[CompatibleProvider] HTTP status: ${resp.status} ${resp.statusText}`);

@@ -177,7 +177,10 @@ function buildStyleKnowledge(preset: SubStylePreset): string {
   lines.push('');
   lines.push('### Common Chord Progressions');
   for (const prog of preset.commonProgressions.slice(0, 4)) {
-    lines.push(`- ${prog.join(' → ')}`);
+    const chords = Array.isArray(prog)
+      ? prog
+      : String(prog).split(/\s*(?:-|→|>|,)\s*/).filter(Boolean);
+    lines.push(`- ${chords.join(' → ')}`);
   }
   lines.push('');
   lines.push('### Production Notes');

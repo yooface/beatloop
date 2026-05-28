@@ -67,6 +67,11 @@ export const createStyle = (data: Partial<StyleData>) =>
   request<{ style: StyleData }>('/styles', { method: 'POST', body: JSON.stringify(data) });
 export const deleteStyle = (id: string) =>
   request<{ ok: boolean }>(`/styles/${id}`, { method: 'DELETE' });
+export const generateStyleDraft = (data: Pick<StyleData, 'id' | 'name' | 'parent_style'> & { description?: string }) =>
+  request<{ draft: Partial<StyleData>; model: string; provider: string; tokensUsed?: number }>('/styles/draft', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
 
 export const fetchDrums = (styleId: string) =>
   request<{ drums: DrumTemplateData[] }>(`/drums/${styleId}`);

@@ -23,6 +23,7 @@ import {
   fetchAllStyles,
   fetchDrums,
   fetchStyleInstruments,
+  generateStyleDraft,
   translateText,
   updateStyle,
   updateStyleInstruments,
@@ -198,6 +199,7 @@ export default function StyleManager() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [generatingDraft, setGeneratingDraft] = useState(false);
   const [newStyle, setNewStyle] = useState<Partial<StyleData>>(defaultDraft());
   const [instruments, setInstruments] = useState<Record<string, number | null>>({});
   const [allShots, setAllShots] = useState<OneShotOption[]>([]);
@@ -401,6 +403,36 @@ export default function StyleManager() {
     }
   };
 
+  const handleGenerateDraft = async () => {
+    if (!newStyle.id || !newStyle.name || !newStyle.parent_style) {
+      message.warning('请先填写 ID、名称和分类');
+      return;
+    }
+
+    setGeneratingDraft(true);
+    try {
+      const data = await generateStyleDraft({
+        id: newStyle.id,
+        name: newStyle.name,
+        parent_style: newStyle.parent_style,
+        description: newStyle.description || '',
+      });
+      setNewStyle(prev => ({
+        ...prev,
+        ...data.draft,
+        id: prev.id,
+        name: prev.name,
+        parent_style: prev.parent_style,
+        is_active: prev.is_active ?? 1,
+      }));
+      message.success(`已生成风格草稿：${data.model}`);
+    } catch (error: any) {
+      message.error(error.message || '生成风格草稿失败');
+    } finally {
+      setGeneratingDraft(false);
+    }
+  };
+
   const closeDrumEditor = () => {
     setDrumEditorOpen(false);
     if (!draft) return;
@@ -523,6 +555,19 @@ export default function StyleManager() {
         width={640}
         destroyOnHidden
       >
+        <div className="style-manager__ai-draft">
+          <div>
+            <strong>AI 自动补全</strong>
+            <span>根据 ID、名称、分类和描述生成参数、音乐特征、标签和搜索别名。</span>
+          </div>
+          <Button
+            icon={<Icon icon="mdi:sparkles" />}
+            loading={generatingDraft}
+            onClick={handleGenerateDraft}
+          >
+            AI 自动补全
+          </Button>
+        </div>
         <FormGrid>
           <Field label="ID"><Input value={newStyle.id} onChange={e => setNewStyle(prev => ({ ...prev, id: e.target.value }))} placeholder="cloud-rap" /></Field>
           <Field label="名称"><Input value={newStyle.name} onChange={e => setNewStyle(prev => ({ ...prev, name: e.target.value }))} placeholder="Cloud Rap" /></Field>
@@ -530,6 +575,30 @@ export default function StyleManager() {
           <Field label="启用"><Switch checked={!!newStyle.is_active} onChange={checked => setNewStyle(prev => ({ ...prev, is_active: checked ? 1 : 0 }))} /></Field>
           <Field label="描述" full><Input.TextArea value={newStyle.description} onChange={e => setNewStyle(prev => ({ ...prev, description: e.target.value }))} rows={3} /></Field>
         </FormGrid>
+        {(newStyle.harmonic_character || newStyle.display_tags || newStyle.search_aliases) && (
+          <div className="style-manager__ai-draft-preview">
+            <div>
+              <strong>BPM</strong>
+              <span>{newStyle.bpm_default} ({newStyle.bpm_min}-{newStyle.bpm_max})</span>
+            </div>
+            <div>
+              <strong>展示标签</strong>
+              <span>{parseArray(newStyle.display_tags).join(', ') || '-'}</span>
+            </div>
+            <div>
+              <strong>氛围标签</strong>
+              <span>{parseArray(newStyle.mood_tags).join(', ') || '-'}</span>
+            </div>
+            <div>
+              <strong>声音标签</strong>
+              <span>{parseArray(newStyle.sound_tags).join(', ') || '-'}</span>
+            </div>
+            <div>
+              <strong>搜索别名</strong>
+              <span>{parseArray(newStyle.search_aliases).join(', ') || '-'}</span>
+            </div>
+          </div>
+        )}
       </Modal>
 
       <Modal
