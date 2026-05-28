@@ -61,7 +61,7 @@ const BottomPlayer = observer(function BottomPlayer() {
     if (!playerStore.currentPlan) return;
     generationStore.reset();
     setPreviewPlan(playerStore.currentPlan);
-    navigate('/');
+    navigate('/beat');
   };
 
   const handleToggleStar = async () => {

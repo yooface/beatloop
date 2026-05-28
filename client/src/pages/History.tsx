@@ -118,12 +118,12 @@ const HistoryPage = observer(function HistoryPage() {
   const handleDetail = (item: HistoryItem) => {
     generationStore.reset();
     setPreviewPlan(item.compositionPlan);
-    navigate('/');
+    navigate('/beat');
   };
 
   const handleIdeaGroupDetail = (items: HistoryItem[]) => {
     setIdeaHistoryGroup(items);
-    navigate('/ideas');
+    navigate('/');
   };
 
   const handleDownload = async (item: HistoryItem) => {

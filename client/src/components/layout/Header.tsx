@@ -20,12 +20,12 @@ const Header = observer(function Header() {
 
       <nav className="header__mode-switch" aria-label="生成模式">
         <NavLink to="/" end className={({ isActive }) => `header__mode${isActive ? ' header__mode--active' : ''}`}>
-          <Icon icon="mdi:music-box-multiple-outline" />
-          <span>完整 Beat</span>
-        </NavLink>
-        <NavLink to="/ideas" className={({ isActive }) => `header__mode${isActive ? ' header__mode--active' : ''}`}>
           <Icon icon="mdi:creation-outline" />
           <span>Beat 灵感</span>
+        </NavLink>
+        <NavLink to="/beat" className={({ isActive }) => `header__mode${isActive ? ' header__mode--active' : ''}`}>
+          <Icon icon="mdi:music-box-multiple-outline" />
+          <span>完整 Beat</span>
         </NavLink>
       </nav>
 

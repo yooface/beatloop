@@ -45,8 +45,9 @@ const App = observer(function App() {
           <div className="app-shell__main">
             <Suspense fallback={<PageLoader />}>
               <Routes>
-                <Route path="/" element={<Generator />} />
-                <Route path="/ideas" element={<MidiIdeas />} />
+                <Route path="/" element={<MidiIdeas />} />
+                <Route path="/beat" element={<Generator />} />
+                <Route path="/ideas" element={<Navigate to="/" replace />} />
                 <Route path="/history" element={<HistoryPage />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/register" element={<Register />} />
