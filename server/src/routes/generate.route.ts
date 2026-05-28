@@ -107,7 +107,7 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
     try {
       logGenerate(requestId, 'AI call start');
       const response = await provider.generate(prompts);
-      tokensUsed = response.tokensUsed;
+      tokensUsed = (tokensUsed || 0) + (response.tokensUsed || 0);
       logGenerate(requestId, 'AI call completed', {
         provider: provider.providerName,
         model: response.model,

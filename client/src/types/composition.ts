@@ -141,6 +141,50 @@ export interface GenerationResponse {
   meta: GenerationMeta;
 }
 
+export interface MidiIdeaGenerateRequest {
+  style: string;
+  subStyle: string;
+  key?: string;
+  bpm: number;
+  bars: number;
+  count?: number;
+  modelId: number;
+}
+
+export interface MidiIdea {
+  id: string;
+  title: string;
+  description: string;
+  type: 'melody';
+  key: string;
+  mode: string;
+  bpm: number;
+  bars: number;
+  instrument: {
+    program: number;
+    programName: string;
+  };
+  moodTags: string[];
+  chordProgression: ChordEntry[];
+  melodyNotes: NoteEvent[];
+  chordNotes?: NoteEvent[];
+  score?: number;
+  scoreNotes?: string[];
+  midiDataBase64?: string;
+  fileName?: string;
+}
+
+export interface MidiIdeaGenerateResponse {
+  batchId: string;
+  ideas: MidiIdea[];
+  meta: {
+    provider: string;
+    model: string;
+    tokensUsed?: number;
+    generationTimeMs: number;
+  };
+}
+
 // Style preset (from knowledge base)
 
 export interface SubStylePreset {

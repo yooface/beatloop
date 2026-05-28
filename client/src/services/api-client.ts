@@ -1,4 +1,11 @@
-import type { DiscoveryTag, GenerationRequest, GenerationResponse, StyleCategoryGroup } from '../types/composition';
+import type {
+  DiscoveryTag,
+  GenerationRequest,
+  GenerationResponse,
+  MidiIdeaGenerateRequest,
+  MidiIdeaGenerateResponse,
+  StyleCategoryGroup,
+} from '../types/composition';
 
 const BASE = '/api';
 
@@ -28,6 +35,17 @@ export function fetchDiscoveryTags(): Promise<{ tags: DiscoveryTag[] }> {
 
 export function generateBeat(params: GenerationRequest, authHeaders?: Record<string, string>): Promise<GenerationResponse> {
   return request('/generate', {
+    method: 'POST',
+    headers: { ...authHeaders },
+    body: JSON.stringify(params),
+  });
+}
+
+export function generateMidiIdeas(
+  params: MidiIdeaGenerateRequest,
+  authHeaders?: Record<string, string>,
+): Promise<MidiIdeaGenerateResponse> {
+  return request('/midi-ideas/generate', {
     method: 'POST',
     headers: { ...authHeaders },
     body: JSON.stringify(params),

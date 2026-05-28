@@ -12,6 +12,7 @@ import generateRouter from './routes/generate.route';
 import authRouter from './routes/auth.route';
 import historyRouter from './routes/history.route';
 import modelsRouter from './routes/models.route';
+import midiIdeasRouter from './routes/midi-ideas.route';
 import adminRouter from './routes/admin';
 
 const app = express();
@@ -67,6 +68,7 @@ app.use('/api/generate', generateRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/history', historyRouter);
 app.use('/api/models', modelsRouter);
+app.use('/api/midi-ideas', midiIdeasRouter);
 app.use('/api/admin', adminRouter);
 
 // Global error handler (must be last)

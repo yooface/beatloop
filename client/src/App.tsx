@@ -8,6 +8,7 @@ import { themeStore } from './stores';
 import './App.scss';
 
 const Generator = lazy(() => import('./pages/Generator'));
+const MidiIdeas = lazy(() => import('./pages/MidiIdeas'));
 const HistoryPage = lazy(() => import('./pages/History'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Register = lazy(() => import('./pages/Register'));
@@ -42,6 +43,7 @@ const App = observer(function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<Generator />} />
+            <Route path="/ideas" element={<MidiIdeas />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/register" element={<Register />} />

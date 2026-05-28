@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node scripts/copy-spessasynth-worklet.cjs"
   },
   "dependencies": {
     "@ant-design/icons": "^5.4.0",
@@ -21,7 +22,8 @@
     "react-dom": "^18.3.1",
     "react-konva": "^18.2.16",
     "react-router-dom": "^6",
-    "sass": "^1.99.0"
+    "sass": "^1.99.0",
+    "spessasynth_lib": "^4.2.15"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",

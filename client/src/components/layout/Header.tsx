@@ -20,8 +20,14 @@ const Header = observer(function Header() {
 
       <div style={{ flex: 1 }} />
 
+      <NavLink to="/ideas" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
+        <Icon icon="mdi:music-note-plus" className="header__icon" />
+        MIDI Ideas
+      </NavLink>
+
       <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
-        <Icon icon="mdi:archive-music-outline" className="header__icon" />生成历史
+        <Icon icon="mdi:archive-music-outline" className="header__icon" />
+        生成历史
       </NavLink>
 
       <button
