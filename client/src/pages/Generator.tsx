@@ -68,6 +68,9 @@ const Generator = observer(function Generator() {
   }, []);
 
   const handleSubStyleSelect = (subStyleId: SubStyle) => {
+    generationStore.reset();
+    setDetailPlan(null);
+    processedResultRef.current = null;
     setSelectedSubStyle(subStyleId);
     for (const category of categories) {
       const preset = category.subStyles.find(style => style.id === subStyleId);

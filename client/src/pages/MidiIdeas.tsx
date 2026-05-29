@@ -177,6 +177,8 @@ const MidiIdeas = observer(function MidiIdeas() {
   }, [selectedIdeaId]);
 
   const handleSubStyleSelect = (subStyleId: SubStyle) => {
+    midiIdeasStore.reset();
+    setSelectedIdeaId(null);
     setSelectedSubStyle(subStyleId);
     for (const category of categories) {
       const preset = category.subStyles.find(style => style.id === subStyleId);
