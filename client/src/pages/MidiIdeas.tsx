@@ -143,13 +143,14 @@ function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
 
 const MidiIdeas = observer(function MidiIdeas() {
   const [categories, setCategories] = useState<StyleCategoryGroup[]>([]);
-  const [activeCategory, setActiveCategory] = useState<StyleCategory>('boom-bap');
-  const [selectedSubStyle, setSelectedSubStyle] = useState<SubStyle | null>(null);
-  const [selectedKeyRoot, setSelectedKeyRoot] = useState('D');
-  const [selectedMode, setSelectedMode] = useState('minor');
-  const [bpm, setBpm] = useState(86);
-  const [bars, setBars] = useState(8);
-  const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
+  const savedContext = midiIdeasStore.context;
+  const [activeCategory, setActiveCategory] = useState<StyleCategory>(savedContext?.style || 'boom-bap');
+  const [selectedSubStyle, setSelectedSubStyle] = useState<SubStyle | null>(savedContext?.subStyle || null);
+  const [selectedKeyRoot, setSelectedKeyRoot] = useState(savedContext?.keyRoot || 'D');
+  const [selectedMode, setSelectedMode] = useState(savedContext?.mode || 'minor');
+  const [bpm, setBpm] = useState(savedContext?.bpm || 86);
+  const [bars, setBars] = useState(savedContext?.bars || 8);
+  const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
   const restoredFromHistoryRef = useRef(false);
 
@@ -170,7 +171,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   useEffect(() => {
     fetchStyles().then(data => {
       setCategories(data.categories);
-      if (!restoredFromHistoryRef.current && data.categories.length > 0) {
+      if (!restoredFromHistoryRef.current && !midiIdeasStore.context && data.categories.length > 0) {
         setActiveCategory(data.categories[0].id);
       }
     }).catch(() => {});
@@ -178,22 +179,42 @@ const MidiIdeas = observer(function MidiIdeas() {
 
   useEffect(() => {
     const group = takeIdeaHistoryGroup();
-    if (!group || group.length === 0) return;
+    if (!group || group.length === 0) {
+      if (midiIdeasStore.ideas.length > 0 && !midiIdeasStore.context?.subStyle) {
+        midiIdeasStore.reset();
+        setSelectedIdeaId(null);
+      }
+      return;
+    }
     restoredFromHistoryRef.current = true;
     const first = group[0];
+    const keyRoot = first.key.split(/\s+/)[0] || 'D';
+    const mode = first.key.toLowerCase().includes('major') ? 'major' : 'minor';
     setActiveCategory(first.style);
     setSelectedSubStyle(first.subStyle);
-    setSelectedKeyRoot(first.key.split(/\s+/)[0] || 'D');
-    setSelectedMode(first.key.toLowerCase().includes('major') ? 'major' : 'minor');
+    setSelectedKeyRoot(keyRoot);
+    setSelectedMode(mode);
     setBpm(first.bpm);
     setBars(first.bars);
     const restoredIdeas = group.map(historyItemToIdea);
-    midiIdeasStore.setIdeas(restoredIdeas);
-    setSelectedIdeaId(restoredIdeas[0]?.id || null);
+    const selectedId = restoredIdeas[0]?.id || null;
+    midiIdeasStore.setIdeas(restoredIdeas, undefined, {
+      style: first.style,
+      subStyle: first.subStyle,
+      keyRoot,
+      mode,
+      bpm: first.bpm,
+      bars: first.bars,
+      selectedIdeaId: selectedId,
+    });
+    setSelectedIdeaId(selectedId);
   }, []);
 
   useEffect(() => {
     setMidiView('overview');
+    if (midiIdeasStore.context && midiIdeasStore.context.selectedIdeaId !== selectedIdeaId) {
+      midiIdeasStore.setContext({ ...midiIdeasStore.context, selectedIdeaId });
+    }
   }, [selectedIdeaId]);
 
   const handleSubStyleSelect = (subStyleId: SubStyle) => {
@@ -245,8 +266,17 @@ const MidiIdeas = observer(function MidiIdeas() {
         count: DEFAULT_IDEA_COUNT,
         modelId: aiStore.selectedModelId,
       }, userStore.authHeaders);
-      midiIdeasStore.setSuccess(resp);
-      setSelectedIdeaId(resp.ideas[0]?.id || null);
+      const selectedId = resp.ideas[0]?.id || null;
+      midiIdeasStore.setSuccess(resp, {
+        style: activeCategory,
+        subStyle: selectedSubStyle,
+        keyRoot: selectedKeyRoot,
+        mode: selectedMode,
+        bpm,
+        bars,
+        selectedIdeaId: selectedId,
+      });
+      setSelectedIdeaId(selectedId);
       if (userStore.isLoggedIn) {
         historyStore.fetch().catch(() => {});
       } else {

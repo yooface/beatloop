@@ -1,11 +1,22 @@
 import { makeAutoObservable } from 'mobx';
-import type { MidiIdea, MidiIdeaGenerateResponse } from '../types/composition';
+import type { MidiIdea, MidiIdeaGenerateResponse, StyleCategory, SubStyle } from '../types/composition';
+
+export interface MidiIdeasContext {
+  style: StyleCategory;
+  subStyle: SubStyle;
+  keyRoot: string;
+  mode: string;
+  bpm: number;
+  bars: number;
+  selectedIdeaId?: string | null;
+}
 
 class MidiIdeasStore {
   loading = false;
   error: string | null = null;
   ideas: MidiIdea[] = [];
   batchId: string | null = null;
+  context: MidiIdeasContext | null = null;
 
   constructor() {
     makeAutoObservable(this);
@@ -16,16 +27,22 @@ class MidiIdeasStore {
     this.error = null;
   }
 
-  setSuccess(resp: MidiIdeaGenerateResponse) {
+  setSuccess(resp: MidiIdeaGenerateResponse, context?: MidiIdeasContext) {
     this.loading = false;
     this.ideas = resp.ideas;
     this.batchId = resp.batchId;
+    if (context) this.context = context;
   }
 
-  setIdeas(ideas: MidiIdea[], batchId?: string) {
+  setIdeas(ideas: MidiIdea[], batchId?: string, context?: MidiIdeasContext) {
     this.loading = false;
     this.ideas = ideas;
     if (batchId !== undefined) this.batchId = batchId;
+    if (context) this.context = context;
+  }
+
+  setContext(context: MidiIdeasContext | null) {
+    this.context = context;
   }
 
   setError(error: string) {
@@ -38,6 +55,7 @@ class MidiIdeasStore {
     this.error = null;
     this.ideas = [];
     this.batchId = null;
+    this.context = null;
   }
 }
 
