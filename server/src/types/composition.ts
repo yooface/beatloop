@@ -168,6 +168,7 @@ export interface SubStylePreset {
   };
   productionNotes: string[];
   instrumentGuidance?: string;
+  gmInstrumentPool?: GMInstrumentPool;
   isActive?: boolean;
   isFeatured?: boolean;
   featuredOrder?: number;
@@ -189,6 +190,23 @@ export interface StyleCategoryGroup {
   name: string;
   description: string;
   subStyles: SubStylePreset[];
+}
+
+export type GMInstrumentPoolRole = 'primary' | 'harmony' | 'texture';
+
+export interface GMInstrumentPoolItem {
+  program: number;
+  programName: string;
+  family: string;
+  weight: number;
+  enabled?: boolean;
+  hint?: string;
+}
+
+export interface GMInstrumentPool {
+  primary: GMInstrumentPoolItem[];
+  harmony: GMInstrumentPoolItem[];
+  texture: GMInstrumentPoolItem[];
 }
 
 export type DiscoveryTagType = 'mood' | 'sound';

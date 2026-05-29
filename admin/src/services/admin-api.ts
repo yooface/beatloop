@@ -31,10 +31,11 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 export interface StyleData {
   id: string; name: string; parent_style: string; description: string;
   bpm_default: number; bpm_min: number; bpm_max: number;
-  recommended_keys: string; swing: number;
+  recommended_keys: string[] | string; swing: number;
   harmonic_character: string; melodic_character: string;
   bass_character: string; drum_character: string;
   common_progressions: string; production_notes: string; instrument_guidance: string;
+  gm_instrument_pool?: GMInstrumentPool | string;
   is_active: number;
   is_featured: number;
   featured_order: number;
@@ -43,6 +44,23 @@ export interface StyleData {
   sound_tags: string[] | string;
   search_aliases: string[] | string;
   card_description: string;
+}
+
+export type GMInstrumentPoolRole = 'primary' | 'harmony' | 'texture';
+
+export interface GMInstrumentPoolItem {
+  program: number;
+  programName: string;
+  family: string;
+  weight: number;
+  enabled?: boolean;
+  hint?: string;
+}
+
+export interface GMInstrumentPool {
+  primary: GMInstrumentPoolItem[];
+  harmony: GMInstrumentPoolItem[];
+  texture: GMInstrumentPoolItem[];
 }
 
 export interface DrumTemplateData {

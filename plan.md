@@ -366,3 +366,72 @@ npm run typecheck -w admin
 6. 启动 Admin，修改风格、鼓模板、Prompt、one-shot 分配。
 7. 重新生成，确认 Admin 修改对生成和预览生效。
 8. 将下载的 MIDI 导入 FL Studio 或其他 DAW，确认多轨、音色、鼓轨和长度正常。
+# 2026-05-29 更新：Beat 灵感 GM 音色池与生成链路
+
+## 当前产品重心
+
+短期优先把首页 `MIDI Ideas / Beat 灵感` 做成核心能力：一次生成多条可直接试听、下载、拖进 DAW 的 melody/chord loop seed。完整 Beat 生成链路继续保留，但不作为本轮质量优化重点。
+
+## Beat 灵感新链路
+
+```text
+用户选择风格 / 调式 / BPM / bars / 模型
+  -> POST /api/midi-ideas/generate
+  -> 后端读取 style_presets.gm_instrument_pool
+  -> 按 primary / harmony / texture 权重抽取本次候选 GM 音色
+  -> Prompt 要求 AI 输出 compact pattern：
+       layout + primaryInstrument + optional contextInstrument
+       chords 使用 Roman degree
+       melody 使用 scale degree
+  -> 后端做乐理校正：
+       音阶修正
+       强拍贴合和弦音
+       bars 补齐
+       compact degree 转 MIDI note
+  -> 根据 layout 编译 CompositionPlan：
+       integrated：一个乐器同时包含 chordNotes + melodyNotes
+       melody_with_context：主旋律乐器 + 可变 context 和声音色
+       single_line：纯单线条旋律，不强制补和弦轨
+  -> compileCompositionToMidi
+  -> 登录用户按 batch_id 写入 generation_history
+```
+
+## GM 音色池配置
+
+`style_presets` 新增 `gm_instrument_pool JSON`。结构示例：
+
+```json
+{
+  "primary": [
+    { "program": 14, "programName": "Tubular Bells", "family": "bell", "weight": 80, "enabled": true, "hint": "dark hook" }
+  ],
+  "harmony": [
+    { "program": 5, "programName": "Electric Piano 2 (Rhodes)", "family": "keys", "weight": 70, "enabled": true, "hint": "chord bed" }
+  ],
+  "texture": [
+    { "program": 89, "programName": "Pad 2 (Warm)", "family": "pad", "weight": 60, "enabled": true, "hint": "atmosphere" }
+  ]
+}
+```
+
+Admin 风格管理的音乐特征页新增 GM 音色权重编辑区。旧的 `instrument_guidance` 继续用于完整 Beat 的文字提示，新字段用于 Beat 灵感的结构化音色控制。
+
+## 与完整 Beat 的差异
+
+完整 Beat：一次输出完整 `CompositionPlan`，Prompt 注入风格知识、鼓组模板、编曲弧线、低频、pad、fx、usageGuide，AI 直接输出 MIDI note。
+
+Beat 灵感：一次输出多条 melody/chord loop seed，AI 输出 compact degree pattern，后端负责乐理校正、MIDI note 编译和 layout 轨道组装。音色选择来自风格配置里的 GM 音色池权重，而不是硬编码小名单。
+
+---
+
+# 2026-05-29 更新：重点风格 GM 音色池预设
+
+已为下列重点风格补齐 Admin 可编辑的 GM 音色池默认配置：Trap、Dark Trap、Melodic Trap、Pain Rap、Cloud Rap、Ambient Trap、Rage、Plugg、PluggnB、Jerk、Drill、Jersey Club Rap、Boom Bap、Lo-Fi Hip-Hop、Emo Rap、Hyperpop Rap、Jazz Rap、Soul Sample、Memphis Rap、Phonk。
+
+每个风格按 `primary / harmony / texture` 三组配置：
+
+- `primary`：主旋律、hook、单线条 motif、和弦上层旋律。
+- `harmony`：和声铺底、和弦支撑、可与主旋律合并的键盘/吉他/Pad。
+- `texture`：氛围、点缀、FX、短音色装饰。
+
+后端启动时会把这些预设写入 `style_presets.gm_instrument_pool`，但只填充空配置；如果 Admin 已经手工编辑过某个风格，不会被默认预设覆盖。Beat 灵感生成链路会优先读取数据库配置，数据库缺失时再回落到静态预设。

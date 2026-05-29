@@ -601,3 +601,9 @@ CREATE TABLE `verification_codes`  (
 -- ----------------------------
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- Runtime migrations added after the original dump.
+-- Keep these after INSERT statements so old value-only INSERT rows still import.
+ALTER TABLE `style_presets` ADD COLUMN `gm_instrument_pool` json NULL AFTER `instrument_guidance`;
+ALTER TABLE `generation_history` ADD COLUMN `generation_type` varchar(16) NULL DEFAULT 'beat' AFTER `model_id`;
+ALTER TABLE `generation_history` ADD COLUMN `batch_id` varchar(64) NULL DEFAULT NULL AFTER `generation_type`;

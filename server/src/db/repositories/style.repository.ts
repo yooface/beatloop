@@ -19,6 +19,7 @@ export interface StyleRow extends RowDataPacket {
   common_progressions: string;
   production_notes: string;
   instrument_guidance: string;
+  gm_instrument_pool: string;
   is_active: number;
   is_featured: number;
   featured_order: number;
@@ -68,6 +69,7 @@ export function styleRowToPreset(row: StyleRow): SubStylePreset {
     recommendedInstruments: { chords: [], melody: [], bass: [], pads: [] },
     productionNotes: splitTextField(row.production_notes),
     instrumentGuidance: row.instrument_guidance || '',
+    gmInstrumentPool: parseJsonField(row.gm_instrument_pool),
     isActive: row.is_active !== 0,
     isFeatured: row.is_featured === 1,
     featuredOrder: row.featured_order || 0,

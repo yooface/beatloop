@@ -14,6 +14,7 @@ import historyRouter from './routes/history.route';
 import modelsRouter from './routes/models.route';
 import midiIdeasRouter from './routes/midi-ideas.route';
 import adminRouter from './routes/admin';
+import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
 
 const app = express();
 
@@ -112,6 +113,8 @@ async function start() {
   try { await pool.query(`ALTER TABLE generation_history ADD COLUMN generation_type VARCHAR(16) DEFAULT 'beat' AFTER model_id`); } catch {}
   try { await pool.query(`ALTER TABLE generation_history ADD COLUMN batch_id VARCHAR(64) DEFAULT NULL AFTER generation_type`); } catch {}
   try { await pool.query(`ALTER TABLE generation_history ADD COLUMN is_starred TINYINT(1) DEFAULT 0 AFTER composition_json`); } catch {}
+  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN gm_instrument_pool JSON AFTER instrument_guidance`); } catch {}
+  try { await seedStyleGmInstrumentPools(); } catch (error) { console.error('[DB] Failed to seed GM instrument pools:', error); }
 
   // Migration: add user status column
   try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}

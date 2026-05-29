@@ -28,41 +28,50 @@ const DEFAULT_IDEA_COUNT = 6;
 
 function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): CompositionPlan {
   const tracks: CompositionTrack[] = [];
+  const layout = idea.layout || 'melody_with_context';
 
-  if (idea.chordNotes && idea.chordNotes.length > 0) {
+  if (layout === 'melody_with_context' && idea.contextInstrument && idea.chordNotes && idea.chordNotes.length > 0) {
     tracks.push({
-      name: 'Chord Context',
+      name: `${idea.contextInstrument.programName} - Context`,
       type: 'chords',
       kind: 'melodic',
-      instrument: { name: 'Electric Piano 1', program: 4, programName: 'Electric Piano 1' },
+      instrument: {
+        name: idea.contextInstrument.programName,
+        family: idea.contextInstrument.family || 'harmony',
+        program: idea.contextInstrument.program,
+        programName: idea.contextInstrument.programName,
+      },
       role: 'chords',
       importance: 'support',
       density: 'sparse',
       behavior: 'Optional chord context for this melody idea.',
-      midiChannel: 0,
-      program: 4,
-      programName: 'Electric Piano 1',
+      midiChannel: 1,
+      program: idea.contextInstrument.program,
+      programName: idea.contextInstrument.programName,
       notes: idea.chordNotes,
     });
   }
 
   tracks.push({
     name: `${idea.instrument.programName} - ${idea.title}`,
-    type: 'melody',
+    type: layout === 'integrated' ? 'chords' : 'melody',
     kind: 'melodic',
     instrument: {
       name: idea.instrument.programName,
+      family: idea.instrument.family || 'melodic',
       program: idea.instrument.program,
       programName: idea.instrument.programName,
     },
-    role: 'lead',
+    role: layout === 'integrated' ? 'lead+harmony' : 'lead',
     importance: 'primary',
     density: idea.melodyNotes.length / Math.max(1, idea.bars) <= 4 ? 'sparse' : 'medium',
     behavior: idea.description || 'Standalone melody/chord beat idea.',
-    midiChannel: 1,
+    midiChannel: 0,
     program: idea.instrument.program,
     programName: idea.instrument.programName,
-    notes: idea.melodyNotes,
+    notes: layout === 'integrated'
+      ? [...(idea.chordNotes || []), ...idea.melodyNotes].sort((a, b) => a.beat - b.beat)
+      : idea.melodyNotes,
   });
 
   return {
@@ -101,6 +110,7 @@ function downloadIdea(idea: MidiIdea) {
 function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
   const plan = item.compositionPlan;
   const melodicTrack = plan.tracks.find(track => track.type === 'melody') || plan.tracks[0];
+  const contextTrack = plan.tracks.find(track => track.type === 'chords' && track !== melodicTrack);
   return {
     id: `history-${item.id || item.createdAt || index}`,
     title: melodicTrack?.name || `${item.subStyle} Idea ${index + 1}`,
@@ -110,10 +120,19 @@ function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
     mode: item.key.toLowerCase().includes('major') ? 'major' : 'minor',
     bpm: item.bpm,
     bars: item.bars,
+    layout: plan.tracks.some(track => track.type === 'chords') && plan.tracks.length === 1 ? 'integrated' : (plan.tracks.some(track => track.type === 'chords') ? 'melody_with_context' : 'single_line'),
     instrument: {
       program: melodicTrack?.program || melodicTrack?.instrument?.program || 0,
       programName: melodicTrack?.programName || melodicTrack?.instrument?.programName || melodicTrack?.instrument?.name || 'Instrument',
+      family: melodicTrack?.instrument?.family,
     },
+    contextInstrument: contextTrack?.instrument
+      ? {
+        program: contextTrack.program || contextTrack.instrument?.program || 5,
+        programName: contextTrack.programName || contextTrack.instrument?.programName || 'Electric Piano 2 (Rhodes)',
+        family: contextTrack.instrument?.family,
+      }
+      : undefined,
     moodTags: [item.subStyle],
     chordProgression: plan.chordProgression || [],
     melodyNotes: melodicTrack?.notes || [],

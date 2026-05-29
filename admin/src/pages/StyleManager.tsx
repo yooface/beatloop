@@ -29,6 +29,9 @@ import {
   updateStyleInstruments,
   type DiscoveryTag,
   type DrumTemplateData,
+  type GMInstrumentPool,
+  type GMInstrumentPoolItem,
+  type GMInstrumentPoolRole,
   type StyleData,
 } from '../services/admin-api';
 import { authStore } from '../stores';
@@ -39,6 +42,32 @@ import './StyleManager.scss';
 const { Text } = Typography;
 const DRUM_PREVIEW_STEPS = 64;
 const DRUM_SAMPLE_ROLES = ['kick', 'snare', 'clap', 'hihat', 'oh', 'crash', 'percussion', 'cowbell', 'tom'];
+const GM_POOL_ROLES: { key: GMInstrumentPoolRole; label: string; icon: string }[] = [
+  { key: 'primary', label: '主旋律 / 一体化音色', icon: 'mdi:music-note' },
+  { key: 'harmony', label: '和声 / 铺底音色', icon: 'mdi:piano' },
+  { key: 'texture', label: '氛围 / 点缀音色', icon: 'mdi:blur' },
+];
+
+const GM_OPTIONS = [
+  [0, 'Acoustic Grand Piano', 'piano'], [1, 'Bright Acoustic Piano', 'piano'], [4, 'Electric Piano 1 (Wurlitzer)', 'keys'], [5, 'Electric Piano 2 (Rhodes)', 'keys'],
+  [8, 'Celesta', 'bell'], [9, 'Glockenspiel', 'bell'], [10, 'Music Box', 'bell'], [11, 'Vibraphone', 'keys'], [12, 'Marimba', 'keys'], [14, 'Tubular Bells', 'bell'], [15, 'Dulcimer', 'strings'],
+  [16, 'Drawbar Organ', 'organ'], [17, 'Percussive Organ', 'organ'], [19, 'Church Organ', 'organ'],
+  [24, 'Acoustic Guitar (nylon)', 'guitar'], [25, 'Acoustic Guitar (steel)', 'guitar'], [26, 'Electric Guitar (jazz)', 'guitar'], [27, 'Electric Guitar (clean)', 'guitar'], [28, 'Electric Guitar (muted)', 'guitar'], [29, 'Overdriven Guitar', 'guitar'],
+  [48, 'String Ensemble', 'strings'], [49, 'Slow Strings', 'strings'], [50, 'Synth Strings 1', 'strings'], [52, 'Choir Aahs', 'choir'], [53, 'Voice Oohs', 'choir'],
+  [56, 'Trumpet', 'brass'], [57, 'Trombone', 'brass'], [60, 'French Horn', 'brass'], [61, 'Brass Section', 'brass'],
+  [64, 'Soprano Sax', 'reed'], [65, 'Alto Sax', 'reed'], [66, 'Tenor Sax', 'reed'], [71, 'Clarinet', 'reed'], [73, 'Flute', 'flute'], [75, 'Pan Flute', 'flute'], [76, 'Blown Bottle', 'flute'],
+  [80, 'Lead 1 (Square)', 'lead'], [81, 'Lead 2 (Sawtooth)', 'lead'], [82, 'Lead 3 (Calliope)', 'lead'], [84, 'Lead 5 (Charang)', 'lead'], [87, 'Lead 8 (Bass + Lead)', 'lead'],
+  [88, 'Pad 1 (New Age)', 'pad'], [89, 'Pad 2 (Warm)', 'pad'], [90, 'Pad 3 (Polysynth)', 'pad'], [91, 'Pad 4 (Choir)', 'pad'], [92, 'Pad 5 (Bowed)', 'pad'], [94, 'Pad 7 (Halo)', 'pad'], [95, 'Pad 8 (Sweep)', 'pad'],
+  [96, 'FX 1 (Rain)', 'fx'], [97, 'FX 2 (Soundtrack)', 'fx'], [98, 'FX 3 (Crystal)', 'fx'], [99, 'FX 4 (Atmosphere)', 'fx'], [100, 'FX 5 (Brightness)', 'fx'],
+  [104, 'Sitar', 'world'], [107, 'Koto', 'world'], [108, 'Kalimba', 'world'], [114, 'Steel Drums', 'world'],
+] as Array<[number, string, string]>;
+
+const GM_SELECT_OPTIONS = GM_OPTIONS.map(([program, name, family]) => ({
+  label: `${program} · ${name}`,
+  value: program,
+  family,
+  name,
+}));
 
 const CATEGORY_OPTIONS = [
   { label: 'Boom Bap / Sample', value: 'boom-bap' },
@@ -130,6 +159,33 @@ function parseArray(value: unknown): string[] {
   }
 }
 
+function parseGmPool(value: unknown): GMInstrumentPool {
+  const fallback: GMInstrumentPool = { primary: [], harmony: [], texture: [] };
+  const raw = typeof value === 'string' && value.trim()
+    ? (() => { try { return JSON.parse(value); } catch { return {}; } })()
+    : (value && typeof value === 'object' ? value as Partial<GMInstrumentPool> : {});
+  const normalizeItems = (items: unknown): GMInstrumentPoolItem[] => Array.isArray(items)
+    ? items.map((item): GMInstrumentPoolItem | null => {
+      const source = item && typeof item === 'object' ? item as Partial<GMInstrumentPoolItem> : {};
+      const option = GM_SELECT_OPTIONS.find(gm => gm.value === Number(source.program));
+      if (!option) return null;
+      return {
+        program: option.value,
+        programName: source.programName || option.name,
+        family: source.family || option.family,
+        weight: Math.max(1, Math.min(100, Number(source.weight || 50))),
+        enabled: source.enabled !== false,
+        hint: source.hint || '',
+      };
+    }).filter((item): item is GMInstrumentPoolItem => Boolean(item))
+    : [];
+  return {
+    primary: normalizeItems((raw as Partial<GMInstrumentPool>).primary || fallback.primary),
+    harmony: normalizeItems((raw as Partial<GMInstrumentPool>).harmony || fallback.harmony),
+    texture: normalizeItems((raw as Partial<GMInstrumentPool>).texture || fallback.texture),
+  };
+}
+
 function normalizeStyle(style: StyleData): StyleData {
   return {
     ...style,
@@ -138,6 +194,7 @@ function normalizeStyle(style: StyleData): StyleData {
     mood_tags: parseArray(style.mood_tags),
     sound_tags: parseArray(style.sound_tags),
     search_aliases: parseArray(style.search_aliases),
+    gm_instrument_pool: parseGmPool(style.gm_instrument_pool),
     is_active: Number(style.is_active ?? 1),
     is_featured: Number(style.is_featured ?? 0),
     featured_order: Number(style.featured_order ?? 0),
@@ -153,6 +210,7 @@ function toSavePayload(style: Partial<StyleData>) {
     mood_tags: parseArray(style.mood_tags),
     sound_tags: parseArray(style.sound_tags),
     search_aliases: parseArray(style.search_aliases),
+    gm_instrument_pool: parseGmPool(style.gm_instrument_pool),
     is_active: Number(style.is_active ?? 1),
     is_featured: Number(style.is_featured ?? 0),
     featured_order: Number(style.featured_order ?? 0),
@@ -720,6 +778,7 @@ function MusicTab({
   onTranslate: (field: keyof StyleData, label: string, source: string) => void;
 }) {
   return (
+    <>
     <FormGrid>
       <Field label="和声特征" full onTranslate={() => onTranslate('harmonic_character', '和声特征', draft.harmonic_character || '')}><Input.TextArea value={draft.harmonic_character || ''} onChange={e => updateDraft({ harmonic_character: e.target.value })} rows={5} /></Field>
       <Field label="旋律特征" full onTranslate={() => onTranslate('melodic_character', '旋律特征', draft.melodic_character || '')}><Input.TextArea value={draft.melodic_character || ''} onChange={e => updateDraft({ melodic_character: e.target.value })} rows={5} /></Field>
@@ -728,6 +787,80 @@ function MusicTab({
       <Field label="制作建议" full onTranslate={() => onTranslate('production_notes', '制作建议', draft.production_notes || '')}><Input.TextArea value={draft.production_notes || ''} onChange={e => updateDraft({ production_notes: e.target.value })} rows={5} /></Field>
       <Field label="乐器建议 / Instrument-first 指令" full onTranslate={() => onTranslate('instrument_guidance', '乐器建议 / Instrument-first 指令', draft.instrument_guidance || '')}><Input.TextArea value={draft.instrument_guidance || ''} onChange={e => updateDraft({ instrument_guidance: e.target.value })} rows={8} /></Field>
     </FormGrid>
+    <GmPoolTab draft={draft} updateDraft={updateDraft} />
+    </>
+  );
+}
+
+function GmPoolTab({
+  draft,
+  updateDraft,
+}: {
+  draft: StyleData;
+  updateDraft: (patch: Partial<StyleData>) => void;
+}) {
+  const pool = parseGmPool(draft.gm_instrument_pool);
+  const updatePool = (role: GMInstrumentPoolRole, items: GMInstrumentPoolItem[]) => {
+    updateDraft({ gm_instrument_pool: { ...pool, [role]: items } });
+  };
+  const addItem = (role: GMInstrumentPoolRole) => {
+    const option = GM_SELECT_OPTIONS.find(gm => !pool[role].some(item => item.program === gm.value)) || GM_SELECT_OPTIONS[0];
+    updatePool(role, [
+      ...pool[role],
+      {
+        program: option.value,
+        programName: option.name,
+        family: option.family,
+        weight: 50,
+        enabled: true,
+        hint: '',
+      },
+    ]);
+  };
+  const updateItem = (role: GMInstrumentPoolRole, index: number, patch: Partial<GMInstrumentPoolItem>) => {
+    updatePool(role, pool[role].map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      const next = { ...item, ...patch };
+      const option = GM_SELECT_OPTIONS.find(gm => gm.value === next.program);
+      return option
+        ? { ...next, programName: option.name, family: next.family || option.family }
+        : next;
+    }));
+  };
+  const removeItem = (role: GMInstrumentPoolRole, index: number) => {
+    updatePool(role, pool[role].filter((_, itemIndex) => itemIndex !== index));
+  };
+
+  return (
+    <div className="style-manager__gm-pool">
+      {GM_POOL_ROLES.map(role => (
+        <section key={role.key} className="style-manager__gm-pool-section">
+          <div className="style-manager__gm-pool-head">
+            <span><Icon icon={role.icon} />{role.label}</span>
+            <Button size="small" icon={<Icon icon="mdi:plus" />} onClick={() => addItem(role.key)}>添加</Button>
+          </div>
+          <div className="style-manager__gm-pool-list">
+            {pool[role.key].map((item, index) => (
+              <div key={`${role.key}-${item.program}-${index}`} className="style-manager__gm-pool-row">
+                <Select
+                  showSearch
+                  value={item.program}
+                  options={GM_SELECT_OPTIONS}
+                  optionFilterProp="label"
+                  onChange={program => updateItem(role.key, index, { program, programName: GM_SELECT_OPTIONS.find(gm => gm.value === program)?.name || item.programName, family: GM_SELECT_OPTIONS.find(gm => gm.value === program)?.family || item.family })}
+                />
+                <Input value={item.family} onChange={event => updateItem(role.key, index, { family: event.target.value })} placeholder="family" />
+                <InputNumber value={item.weight} min={1} max={100} onChange={value => updateItem(role.key, index, { weight: Number(value || 50) })} />
+                <Input value={item.hint} onChange={event => updateItem(role.key, index, { hint: event.target.value })} placeholder="生成提示，如 dark bell hook" />
+                <Switch checked={item.enabled !== false} onChange={checked => updateItem(role.key, index, { enabled: checked })} />
+                <Button danger size="small" icon={<Icon icon="mdi:trash-can-outline" />} onClick={() => removeItem(role.key, index)} />
+              </div>
+            ))}
+            {pool[role.key].length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未配置 GM 音色" />}
+          </div>
+        </section>
+      ))}
+    </div>
   );
 }
 

@@ -160,9 +160,19 @@ export interface MidiIdea {
   mode: string;
   bpm: number;
   bars: number;
+  layout?: 'integrated' | 'melody_with_context' | 'single_line';
+  voicingStyle?: string;
   instrument: {
     program: number;
     programName: string;
+    family?: string;
+    role?: string;
+  };
+  contextInstrument?: {
+    program: number;
+    programName: string;
+    family?: string;
+    role?: string;
   };
   moodTags: string[];
   chordProgression: ChordEntry[];
@@ -172,6 +182,23 @@ export interface MidiIdea {
   scoreNotes?: string[];
   midiDataBase64?: string;
   fileName?: string;
+}
+
+export type GMInstrumentPoolRole = 'primary' | 'harmony' | 'texture';
+
+export interface GMInstrumentPoolItem {
+  program: number;
+  programName: string;
+  family: string;
+  weight: number;
+  enabled?: boolean;
+  hint?: string;
+}
+
+export interface GMInstrumentPool {
+  primary: GMInstrumentPoolItem[];
+  harmony: GMInstrumentPoolItem[];
+  texture: GMInstrumentPoolItem[];
 }
 
 export interface MidiIdeaGenerateResponse {

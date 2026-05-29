@@ -13,6 +13,8 @@ export interface MidiIdeaGenerateRequest {
 export interface MidiIdeaInstrument {
   program: number;
   programName: string;
+  family?: string;
+  role?: string;
 }
 
 export interface MidiIdea {
@@ -24,7 +26,10 @@ export interface MidiIdea {
   mode: string;
   bpm: number;
   bars: number;
+  layout?: 'integrated' | 'melody_with_context' | 'single_line';
+  voicingStyle?: string;
   instrument: MidiIdeaInstrument;
+  contextInstrument?: MidiIdeaInstrument;
   moodTags: string[];
   chordProgression: ChordEntry[];
   melodyNotes: NoteEvent[];

@@ -1,9 +1,13 @@
-import type { ChordEntry, CompositionPlan, CompositionTrack, NoteEvent } from '../types/composition';
+import type { ChordEntry, CompositionPlan, CompositionTrack, GMInstrumentPool, GMInstrumentPoolItem, NoteEvent } from '../types/composition';
 import type { MidiIdea, MidiIdeaGenerateRequest } from '../types/midi-ideas';
 import type { IAIProvider, PromptPayload } from './ai';
 import { compileCompositionToMidi } from './midi-compiler.service';
+import { getStyleById, styleRowToPreset } from '../db/repositories';
+import { GM_MELODIC } from '../data/gm-instruments';
+import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-gm-instrument-pools';
 
 type ScaleName = 'natural_minor' | 'harmonic_minor' | 'minor_pentatonic' | 'blues_minor';
+type IdeaLayout = 'integrated' | 'melody_with_context' | 'single_line';
 
 interface CompactMelodyNote {
   degree: string;
@@ -33,10 +37,20 @@ interface CompactIdea {
   mode?: string;
   bpm?: number;
   bars?: number;
-  instrument?: { program?: number; programName?: string; role?: string };
+  layout?: IdeaLayout;
+  voicingStyle?: string;
+  instrument?: { program?: number; programName?: string; role?: string; family?: string };
+  primaryInstrument?: { program?: number; programName?: string; role?: string; family?: string };
+  contextInstrument?: { program?: number; programName?: string; role?: string; family?: string };
   moodTags?: string[];
   chords?: CompactChord[];
   melody?: CompactMelodyBar[];
+}
+
+interface IdeaPromptContext {
+  primary: GMInstrumentPoolItem[];
+  harmony: GMInstrumentPoolItem[];
+  texture: GMInstrumentPoolItem[];
 }
 
 const NOTE_PC: Record<string, number> = {
@@ -92,6 +106,68 @@ const DEFAULT_CHORDS: CompactChord[] = [
   { bar: 4, degree: 'VII' },
 ];
 
+const DEFAULT_GM_POOL: GMInstrumentPool = {
+  primary: [
+    { program: 0, programName: GM_MELODIC[0], family: 'piano', weight: 60, hint: 'complete piano loop or top-line motif' },
+    { program: 5, programName: GM_MELODIC[5], family: 'keys', weight: 70, hint: 'Rhodes chords with melody on top' },
+    { program: 14, programName: GM_MELODIC[14], family: 'bell', weight: 75, hint: 'dark bell hook' },
+    { program: 24, programName: GM_MELODIC[24], family: 'guitar', weight: 55, hint: 'nylon guitar arpeggio or melodic phrase' },
+    { program: 81, programName: GM_MELODIC[81], family: 'lead', weight: 55, hint: 'sparse saw lead motif' },
+    { program: 89, programName: GM_MELODIC[89], family: 'pad', weight: 45, hint: 'pad chords with upper melody movement' },
+  ],
+  harmony: [
+    { program: 0, programName: GM_MELODIC[0], family: 'piano', weight: 65, hint: 'light chord support' },
+    { program: 4, programName: GM_MELODIC[4], family: 'keys', weight: 55, hint: 'Wurlitzer chord bed' },
+    { program: 5, programName: GM_MELODIC[5], family: 'keys', weight: 70, hint: 'Rhodes chord bed' },
+    { program: 16, programName: GM_MELODIC[16], family: 'organ', weight: 35, hint: 'organ voicing or stabs' },
+    { program: 88, programName: GM_MELODIC[88], family: 'pad', weight: 55, hint: 'soft atmospheric harmony' },
+    { program: 89, programName: GM_MELODIC[89], family: 'pad', weight: 70, hint: 'warm pad support' },
+  ],
+  texture: [
+    { program: 48, programName: GM_MELODIC[48], family: 'strings', weight: 40, hint: 'string texture' },
+    { program: 52, programName: GM_MELODIC[52], family: 'choir', weight: 35, hint: 'choir pad color' },
+    { program: 75, programName: GM_MELODIC[75], family: 'flute', weight: 35, hint: 'airy motif' },
+    { program: 98, programName: GM_MELODIC[98], family: 'fx', weight: 45, hint: 'crystal accent' },
+    { program: 99, programName: GM_MELODIC[99], family: 'fx', weight: 35, hint: 'atmospheric bed' },
+  ],
+};
+
+function gm(program: number, family: string, weight: number, hint: string): GMInstrumentPoolItem {
+  return { program, programName: GM_MELODIC[program] || `GM ${program}`, family, weight, hint, enabled: true };
+}
+
+function fallbackPoolForStyle(parentStyle?: string, subStyle?: string): GMInstrumentPool {
+  if (subStyle) {
+    const sourceId = STYLE_GM_POOL_ALIASES[subStyle] || subStyle;
+    const presetPool = STYLE_GM_INSTRUMENT_POOLS[sourceId];
+    if (presetPool) return presetPool;
+  }
+
+  const styleText = `${parentStyle || ''} ${subStyle || ''}`.toLowerCase();
+  if (styleText.includes('boom-bap') || styleText.includes('east-coast')) {
+    return {
+      primary: [gm(5, 'keys', 85, 'Rhodes loop with top notes'), gm(0, 'piano', 75, 'dusty piano loop'), gm(11, 'keys', 60, 'vibraphone motif'), gm(16, 'organ', 55, 'organ stabs'), gm(26, 'guitar', 50, 'jazz guitar phrase'), gm(56, 'brass', 45, 'short horn stab')],
+      harmony: [gm(5, 'keys', 80, 'Rhodes chord bed'), gm(0, 'piano', 70, 'piano chord support'), gm(16, 'organ', 55, 'organ voicing'), gm(48, 'strings', 45, 'string support'), gm(61, 'brass', 35, 'brass color')],
+      texture: [gm(49, 'strings', 45, 'slow strings'), gm(73, 'flute', 35, 'flute color'), gm(98, 'fx', 25, 'light sparkle')],
+    };
+  }
+  if (styleText.includes('cloud') || styleText.includes('melodic') || styleText.includes('emo')) {
+    return {
+      primary: [gm(5, 'keys', 85, 'soft Rhodes melody and chords'), gm(89, 'pad', 80, 'warm pad chord melody'), gm(88, 'pad', 65, 'airy pad loop'), gm(24, 'guitar', 70, 'nylon guitar arpeggio'), gm(75, 'flute', 45, 'airy topline'), gm(10, 'bell', 45, 'music box hook')],
+      harmony: [gm(89, 'pad', 85, 'warm cloud bed'), gm(5, 'keys', 75, 'Rhodes harmony'), gm(0, 'piano', 55, 'soft piano chords'), gm(52, 'choir', 45, 'vocal pad harmony'), gm(94, 'pad', 50, 'halo pad support')],
+      texture: [gm(98, 'fx', 65, 'crystal accent'), gm(99, 'fx', 55, 'atmospheric wash'), gm(76, 'flute', 35, 'breathy color')],
+    };
+  }
+  if (styleText.includes('trap') || styleText.includes('type-beat')) {
+    return {
+      primary: [gm(14, 'bell', 90, 'dark bell hook'), gm(9, 'bell', 70, 'glock hook'), gm(81, 'lead', 70, 'saw lead stab'), gm(80, 'lead', 55, 'square lead motif'), gm(24, 'guitar', 55, 'minor guitar loop'), gm(89, 'pad', 45, 'dark pad chord melody')],
+      harmony: [gm(89, 'pad', 75, 'warm dark pad'), gm(92, 'pad', 70, 'bowed glass pad'), gm(4, 'keys', 55, 'gritty Wurlitzer'), gm(5, 'keys', 55, 'Rhodes chord bed'), gm(52, 'choir', 40, 'choir support')],
+      texture: [gm(98, 'fx', 65, 'crystal accent'), gm(99, 'fx', 45, 'dark atmosphere'), gm(48, 'strings', 35, 'string tension')],
+    };
+  }
+  return DEFAULT_GM_POOL;
+}
+
 function extractJsonObject(text: string): string | null {
   let source = text.trim();
   const fenceMatch = source.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
@@ -134,6 +210,82 @@ function extractJsonObject(text: string): string | null {
 
 function safeNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function normalizePoolItem(raw: unknown): GMInstrumentPoolItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Partial<GMInstrumentPoolItem>;
+  const program = Math.max(0, Math.min(127, Math.round(safeNumber(item.program, NaN))));
+  if (!Number.isFinite(program) || !GM_MELODIC[program]) return null;
+  return {
+    program,
+    programName: typeof item.programName === 'string' && item.programName.trim() ? item.programName : GM_MELODIC[program],
+    family: typeof item.family === 'string' && item.family.trim() ? item.family : 'melodic',
+    weight: Math.max(1, Math.min(100, Math.round(safeNumber(item.weight, 50)))),
+    enabled: item.enabled !== false,
+    hint: typeof item.hint === 'string' ? item.hint : '',
+  };
+}
+
+function normalizePool(pool: unknown, fallback: GMInstrumentPool = DEFAULT_GM_POOL): GMInstrumentPool {
+  const source = pool && typeof pool === 'object' ? pool as Partial<GMInstrumentPool> : {};
+  const normalizeList = (list: unknown, fallback: GMInstrumentPoolItem[]) => {
+    const parsed = Array.isArray(list) ? list.map(normalizePoolItem).filter((item): item is GMInstrumentPoolItem => Boolean(item && item.enabled !== false)) : [];
+    return parsed.length > 0 ? parsed : fallback;
+  };
+  return {
+    primary: normalizeList(source.primary, fallback.primary),
+    harmony: normalizeList(source.harmony, fallback.harmony),
+    texture: normalizeList(source.texture, fallback.texture),
+  };
+}
+
+function weightedSample(items: GMInstrumentPoolItem[], count: number, seed: string): GMInstrumentPoolItem[] {
+  const source = [...items];
+  const result: GMInstrumentPoolItem[] = [];
+  let state = [...seed].reduce((sum, ch) => sum + ch.charCodeAt(0), Date.now() % 9973);
+  const nextRand = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 0xffffffff;
+  };
+  while (source.length > 0 && result.length < count) {
+    const total = source.reduce((sum, item) => sum + Math.max(1, item.weight), 0);
+    let pick = nextRand() * total;
+    const index = source.findIndex(item => {
+      pick -= Math.max(1, item.weight);
+      return pick <= 0;
+    });
+    result.push(...source.splice(Math.max(0, index), 1));
+  }
+  return result;
+}
+
+async function buildIdeaPromptContext(req: MidiIdeaGenerateRequest): Promise<IdeaPromptContext> {
+  let pool = DEFAULT_GM_POOL;
+  try {
+    const row = await getStyleById(req.subStyle);
+    if (row) {
+      const preset = styleRowToPreset(row);
+      pool = normalizePool(preset.gmInstrumentPool, fallbackPoolForStyle(row.parent_style, req.subStyle));
+    } else {
+      pool = fallbackPoolForStyle(undefined, req.subStyle);
+    }
+  } catch {
+    pool = fallbackPoolForStyle(undefined, req.subStyle);
+  }
+  const seed = `${req.subStyle}:${req.key || ''}:${req.bpm}:${Date.now()}`;
+  return {
+    primary: weightedSample(pool.primary, 10, `${seed}:primary`),
+    harmony: weightedSample(pool.harmony, 7, `${seed}:harmony`),
+    texture: weightedSample(pool.texture, 5, `${seed}:texture`),
+  };
+}
+
+function formatInstrumentCandidates(label: string, items: GMInstrumentPoolItem[]): string {
+  return [
+    `${label}:`,
+    ...items.map(item => `- ${item.program} ${item.programName} | family=${item.family} | weight=${item.weight}${item.hint ? ` | ${item.hint}` : ''}`),
+  ].join('\n');
 }
 
 function parseRootPc(key: string): number {
@@ -346,10 +498,15 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
   const requestedBars = Math.max(1, Math.min(16, Math.round(req.bars)));
   const key = typeof raw.key === 'string' ? raw.key : (req.key || 'C minor');
   const scale: ScaleName = raw.scale && SCALE_DEGREES[raw.scale] ? raw.scale : 'natural_minor';
+  const layout: IdeaLayout = raw.layout === 'integrated' || raw.layout === 'single_line' || raw.layout === 'melody_with_context'
+    ? raw.layout
+    : 'melody_with_context';
   const chords = normalizeCompactChords(raw.chords, requestedBars);
   const melody = normalizeCompactMelody(raw.melody, requestedBars);
   const compiled = validateAndCompileMelody(melody, chords, scale, key);
   if (compiled.notes.length < Math.max(4, Math.ceil(requestedBars * 0.75))) return null;
+  const primary = raw.primaryInstrument || raw.instrument || {};
+  const context = raw.contextInstrument || {};
 
   const chordProgression: ChordEntry[] = Array.from({ length: requestedBars }, (_, barIndex) => {
     const chord = currentChord(chords, barIndex + 1);
@@ -368,10 +525,22 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
     mode: raw.mode || scale,
     bpm: Math.max(40, Math.min(200, Math.round(safeNumber(raw.bpm, req.bpm)))),
     bars: requestedBars,
+    layout,
+    voicingStyle: typeof raw.voicingStyle === 'string' ? raw.voicingStyle : '',
     instrument: {
-      program: Math.max(0, Math.min(127, Math.round(safeNumber(raw.instrument?.program, 14)))),
-      programName: typeof raw.instrument?.programName === 'string' ? raw.instrument.programName : 'Tubular Bells',
+      program: Math.max(0, Math.min(127, Math.round(safeNumber(primary.program, 14)))),
+      programName: typeof primary.programName === 'string' ? primary.programName : (GM_MELODIC[Math.round(safeNumber(primary.program, 14))] || 'Tubular Bells'),
+      family: typeof primary.family === 'string' ? primary.family : '',
+      role: typeof primary.role === 'string' ? primary.role : '',
     },
+    contextInstrument: layout === 'melody_with_context' || layout === 'integrated'
+      ? {
+        program: Math.max(0, Math.min(127, Math.round(safeNumber(context.program, 5)))),
+        programName: typeof context.programName === 'string' ? context.programName : (GM_MELODIC[Math.round(safeNumber(context.program, 5))] || 'Electric Piano 2 (Rhodes)'),
+        family: typeof context.family === 'string' ? context.family : '',
+        role: typeof context.role === 'string' ? context.role : 'harmony',
+      }
+      : undefined,
     moodTags: Array.isArray(raw.moodTags) ? raw.moodTags.filter((tag): tag is string => typeof tag === 'string').slice(0, 6) : [],
     chordProgression,
     melodyNotes: compiled.notes,
@@ -423,8 +592,9 @@ function parseIdeas(text: string, req: MidiIdeaGenerateRequest): MidiIdea[] {
     .sort((a: MidiIdea, b: MidiIdea) => (b.score || 0) - (a.score || 0));
 }
 
-function buildIdeasPrompt(req: MidiIdeaGenerateRequest): PromptPayload {
+async function buildIdeasPrompt(req: MidiIdeaGenerateRequest): Promise<PromptPayload> {
   const count = Math.max(4, Math.min(12, Math.round(req.count || 8)));
+  const instrumentContext = await buildIdeaPromptContext(req);
   return {
     maxTokens: 16384,
     temperature: 0.95,
@@ -446,11 +616,22 @@ Music theory rules:
 - Avoid random jumping. Use motifs, repetition, rests, and small variations.
 - A producer should be able to drag the compiled MIDI into a DAW and hear a coherent loop.
 
-Use one GM instrument family per idea. Pick from this General MIDI palette:
-- 8 Celesta, 9 Glockenspiel, 10 Music Box, 11 Vibraphone, 14 Tubular Bells, 15 Dulcimer
-- 4 Electric Piano 1, 5 Electric Piano 2, 24 Nylon Guitar, 27 Clean Guitar
-- 80 Square Lead, 81 Saw Lead, 88 New Age Pad, 89 Warm Pad, 98 Crystal FX
-The program number and programName must match the selected GM instrument.
+Use ONLY this request's weighted GM instrument pool. The pool is style-managed in Admin.
+Pick varied instruments across the batch; do not repeat the same family unless the musical idea is clearly different.
+
+${formatInstrumentCandidates('Primary / one-instrument idea candidates', instrumentContext.primary)}
+
+${formatInstrumentCandidates('Harmony / context candidates', instrumentContext.harmony)}
+
+${formatInstrumentCandidates('Texture / color candidates', instrumentContext.texture)}
+
+Layout rules:
+- integrated: one harmony-capable instrument carries both chord tones and melody. Use for piano, electric piano, guitar, organ, pad, strings, choir.
+- melody_with_context: a lead/bell/flute/synth line plus a light context instrument. Context must come from harmony candidates.
+- single_line: pure melody line; use only when the line stands alone. No forced chord bed.
+- Use a mix of layouts in the batch. Do not make every idea melody_with_context.
+- For integrated ideas, primaryInstrument should be harmony-capable and contextInstrument may be omitted.
+- For melody_with_context ideas, primaryInstrument should be the melodic color and contextInstrument should be subtle.
 
 Output shape:
 {
@@ -464,7 +645,10 @@ Output shape:
       "mode": "minor",
       "bpm": 140,
       "bars": 8,
-      "instrument": { "program": 14, "programName": "Tubular Bells", "role": "bell" },
+      "layout": "integrated",
+      "voicingStyle": "topline_over_chords",
+      "primaryInstrument": { "program": 5, "programName": "Electric Piano 2 (Rhodes)", "family": "keys", "role": "lead+harmony" },
+      "contextInstrument": { "program": 89, "programName": "Pad 2 (Warm)", "family": "pad", "role": "optional context" },
       "moodTags": ["dark", "sparse"],
       "chords": [{ "bar": 1, "degree": "i" }, { "bar": 2, "degree": "VI" }],
       "melody": [
@@ -482,44 +666,61 @@ Bars: ${req.bars}
 Hard requirements:
 - Every idea.bars must equal ${req.bars}.
 - Every idea.melody must contain bars 1 through ${req.bars}; do not return only one bar.
-- Each bar should have 2 to 6 melody notes, with rests.
+- Each bar should have 1 to 6 melody notes, with rests. Sparse sustained ideas are allowed when musical.
 - Use chord degrees such as i, VI, III, VII, iv, v, bVII.
 - Use scale-degree melody, never midiNote.
-- Make each idea a coherent beatmaker-style melody/chord loop, not random notes.`,
+- Make each idea a coherent beatmaker-style melody/chord loop, not random notes.
+- Return a balanced batch: some integrated chord/melody loops, some single melodic hooks, and some melody-with-context ideas.`,
   };
 }
 
 export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): CompositionPlan {
-  const tracks: CompositionTrack[] = [
-    {
-      name: 'Chord Context',
+  const layout = idea.layout || 'melody_with_context';
+  const tracks: CompositionTrack[] = [];
+  const primaryTrack: CompositionTrack = {
+    name: `${idea.instrument.programName} - ${idea.title}`,
+    type: layout === 'integrated' ? 'chords' : 'melody',
+    kind: 'melodic',
+    instrument: {
+      name: idea.instrument.programName,
+      family: idea.instrument.family || 'melodic',
+      program: idea.instrument.program,
+      programName: idea.instrument.programName,
+    },
+    role: layout === 'integrated' ? 'lead+harmony' : 'lead',
+    importance: 'primary',
+    density: idea.melodyNotes.length / Math.max(1, idea.bars) <= 4 ? 'sparse' : 'medium',
+    behavior: `${layout} ${idea.voicingStyle || 'loop'} generated from compact theory pattern.`,
+    midiChannel: 0,
+    program: idea.instrument.program,
+    programName: idea.instrument.programName,
+    notes: layout === 'integrated'
+      ? [...(idea.chordNotes || []), ...idea.melodyNotes].sort((a, b) => a.beat - b.beat)
+      : idea.melodyNotes,
+  };
+  tracks.push(primaryTrack);
+
+  if (layout === 'melody_with_context' && idea.contextInstrument && idea.chordNotes && idea.chordNotes.length > 0) {
+    tracks.unshift({
+      name: `${idea.contextInstrument.programName} - Context`,
       type: 'chords',
       kind: 'melodic',
-      instrument: { name: 'Electric Piano 1', program: 4, programName: 'Electric Piano 1' },
+      instrument: {
+        name: idea.contextInstrument.programName,
+        family: idea.contextInstrument.family || 'harmony',
+        program: idea.contextInstrument.program,
+        programName: idea.contextInstrument.programName,
+      },
       role: 'chords',
       importance: 'support',
       density: 'sparse',
-      behavior: 'Theory-checked chord context for the melody idea.',
-      midiChannel: 0,
-      program: 4,
-      programName: 'Electric Piano 1',
-      notes: idea.chordNotes || [],
-    },
-    {
-      name: `${idea.instrument.programName} - ${idea.title}`,
-      type: 'melody',
-      kind: 'melodic',
-      instrument: { name: idea.instrument.programName, program: idea.instrument.program, programName: idea.instrument.programName },
-      role: 'lead',
-      importance: 'primary',
-      density: idea.melodyNotes.length / Math.max(1, idea.bars) <= 4 ? 'sparse' : 'medium',
-      behavior: 'Standalone melody idea generated from compact theory pattern.',
+      behavior: 'Light theory-checked context for the melody idea.',
       midiChannel: 1,
-      program: idea.instrument.program,
-      programName: idea.instrument.programName,
-      notes: idea.melodyNotes,
-    },
-  ];
+      program: idea.contextInstrument.program,
+      programName: idea.contextInstrument.programName,
+      notes: idea.chordNotes,
+    });
+  }
 
   return {
     meta: {
@@ -536,7 +737,7 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): Co
     tracks,
     usageGuide: {
       perTrack: [],
-      overallNotes: `Beat idea: ${idea.title}. ${idea.description}`,
+      overallNotes: `Beat idea: ${idea.title}. Layout: ${layout}. ${idea.description}`,
     },
   };
 }
@@ -558,7 +759,7 @@ export async function generateMidiIdeas(
   provider: IAIProvider,
   req: MidiIdeaGenerateRequest,
 ): Promise<{ ideas: MidiIdea[]; tokensUsed?: number }> {
-  const prompt = buildIdeasPrompt(req);
+  const prompt = await buildIdeasPrompt(req);
   let response;
   try {
     response = await provider.generate(prompt);

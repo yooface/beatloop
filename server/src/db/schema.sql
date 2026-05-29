@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS style_presets (
   common_progressions JSON,
   production_notes TEXT,
   instrument_guidance TEXT,
+  gm_instrument_pool JSON,
   is_active TINYINT DEFAULT 1,
   is_featured TINYINT DEFAULT 0,
   featured_order INT DEFAULT 0,

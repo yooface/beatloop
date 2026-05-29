@@ -22,6 +22,18 @@ function parseArrayField(value: unknown): string[] {
   }
 }
 
+function parseJsonObjectField(value: unknown): Record<string, unknown> | undefined {
+  if (!value) return undefined;
+  if (typeof value === 'object') return value as Record<string, unknown>;
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function extractJsonObject(text: string): any {
   const trimmed = text.trim();
   try {
@@ -80,6 +92,7 @@ function normalizeDraft(raw: any) {
     common_progressions: normalizeProgressions(raw.common_progressions),
     production_notes: parseArrayField(raw.production_notes).slice(0, 6).join('\n'),
     instrument_guidance: String(raw.instrument_guidance || ''),
+    gm_instrument_pool: raw.gm_instrument_pool && typeof raw.gm_instrument_pool === 'object' ? raw.gm_instrument_pool : undefined,
     display_tags: parseArrayField(raw.display_tags).slice(0, 6),
     mood_tags: parseArrayField(raw.mood_tags).slice(0, 5),
     sound_tags: parseArrayField(raw.sound_tags).slice(0, 5),
@@ -126,6 +139,7 @@ router.post('/draft', async (req, res) => {
       drum_character: String(style.drum_character || '').split('\n').filter(Boolean),
       production_notes: String(style.production_notes || '').split('\n').filter(Boolean),
       instrument_guidance: style.instrument_guidance || '',
+      gm_instrument_pool: parseJsonObjectField(style.gm_instrument_pool),
       display_tags: parseArrayField(style.display_tags),
       mood_tags: parseArrayField(style.mood_tags),
       sound_tags: parseArrayField(style.sound_tags),
@@ -175,6 +189,11 @@ router.post('/draft', async (req, res) => {
           common_progressions: [['Am', 'F', 'C', 'G']],
           production_notes: ['English bullet sentence'],
           instrument_guidance: 'English paragraph',
+          gm_instrument_pool: {
+            primary: [{ program: 14, programName: 'Tubular Bells', family: 'bell', weight: 80, hint: 'dark hook' }],
+            harmony: [{ program: 5, programName: 'Electric Piano 2 (Rhodes)', family: 'keys', weight: 70, hint: 'chord bed' }],
+            texture: [{ program: 89, programName: 'Pad 2 (Warm)', family: 'pad', weight: 60, hint: 'atmosphere' }],
+          },
           display_tags: ['tag-id'],
           mood_tags: ['tag-id'],
           sound_tags: ['tag-id'],
@@ -232,9 +251,9 @@ router.post('/', async (req, res) => {
   await getPool().query(
     `INSERT INTO style_presets (id, name, parent_style, description, bpm_default, bpm_min, bpm_max,
      recommended_keys, harmonic_character, melodic_character, bass_character, drum_character,
-     common_progressions, production_notes, instrument_guidance)
-     VALUES (?, ?, ?, ?, 140, 70, 180, '[]', '', '', '', '', '[]', '', '')`,
-    [id, name, parent_style, req.body.description || ''],
+     common_progressions, production_notes, instrument_guidance, gm_instrument_pool)
+     VALUES (?, ?, ?, ?, 140, 70, 180, '[]', '', '', '', '', '[]', '', '', ?)`,
+    [id, name, parent_style, req.body.description || '', req.body.gm_instrument_pool ? JSON.stringify(req.body.gm_instrument_pool) : null],
   );
   const style = await getStyleById(id);
   res.status(201).json({ style });
