@@ -8,7 +8,7 @@ import ModelSelector from '../components/generator/ModelSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
 import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import { aiStore, historyStore, playerStore, userStore } from '../stores';
+import { aiStore, historyStore, midiIdeasStore, playerStore, userStore } from '../stores';
 import { fetchStyles, generateMidiIdeas } from '../services/api-client';
 import { takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
 import type {
@@ -129,14 +129,12 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [selectedMode, setSelectedMode] = useState('minor');
   const [bpm, setBpm] = useState(86);
   const [bars, setBars] = useState(8);
-  const [ideas, setIdeas] = useState<MidiIdea[]>([]);
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const restoredFromHistoryRef = useRef(false);
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
+  const ideas = midiIdeasStore.ideas;
   const selectedIdea = useMemo(
     () => ideas.find(idea => idea.id === selectedIdeaId) || ideas[0] || null,
     [ideas, selectedIdeaId],
@@ -170,7 +168,7 @@ const MidiIdeas = observer(function MidiIdeas() {
     setBpm(first.bpm);
     setBars(first.bars);
     const restoredIdeas = group.map(historyItemToIdea);
-    setIdeas(restoredIdeas);
+    midiIdeasStore.setIdeas(restoredIdeas);
     setSelectedIdeaId(restoredIdeas[0]?.id || null);
   }, []);
 
@@ -206,16 +204,12 @@ const MidiIdeas = observer(function MidiIdeas() {
       title: idea.title,
       subtitle: `${idea.instrument.programName} · ${idea.key} · ${idea.bpm} BPM`,
       fileName: idea.fileName,
-    }).catch(() => {
-      setError('播放失败');
-    });
+    }).catch(() => {});
   };
 
   const handleGenerate = async () => {
     if (!selectedSubStyle || !aiStore.selectedModelId) return;
-    setLoading(true);
-    setError(null);
-    setIdeas([]);
+    midiIdeasStore.setLoading();
     setSelectedIdeaId(null);
     setMidiView('overview');
 
@@ -229,7 +223,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         count: DEFAULT_IDEA_COUNT,
         modelId: aiStore.selectedModelId,
       }, userStore.authHeaders);
-      setIdeas(resp.ideas);
+      midiIdeasStore.setSuccess(resp);
       setSelectedIdeaId(resp.ideas[0]?.id || null);
       if (userStore.isLoggedIn) {
         historyStore.fetch().catch(() => {});
@@ -242,9 +236,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '生成失败');
-    } finally {
-      setLoading(false);
+      midiIdeasStore.setError(err instanceof Error ? err.message : '生成失败');
     }
   };
 
@@ -276,7 +268,7 @@ const MidiIdeas = observer(function MidiIdeas() {
           <Button
             type="primary"
             icon={<Icon icon="mdi:creation-outline" />}
-            loading={loading}
+            loading={midiIdeasStore.loading}
             disabled={!selectedSubStyle || !aiStore.selectedModelId}
             onClick={handleGenerate}
             block
@@ -288,16 +280,16 @@ const MidiIdeas = observer(function MidiIdeas() {
     >
       <main className="midi-ideas-page">
 
-        {error && <Alert type="error" showIcon message={error} />}
+        {midiIdeasStore.error && <Alert type="error" showIcon message={midiIdeasStore.error} />}
 
-        {loading && (
+        {midiIdeasStore.loading && (
           <LoadingSpinner
             message="AI 正在生成 Beat Ideas..."
             subMessage="只生成 melody/chord 核心灵感，不生成完整 beat"
           />
         )}
 
-        {!loading && ideas.length === 0 && !error && (
+        {!midiIdeasStore.loading && ideas.length === 0 && !midiIdeasStore.error && (
           <div className="midi-ideas-page__idle">
             <img src={logoUrl} alt="Beat Loop" className="midi-ideas-page__logo" />
             <div className="midi-ideas-page__idle-title">选择一种风格，获取旋律灵感</div>
@@ -305,7 +297,7 @@ const MidiIdeas = observer(function MidiIdeas() {
           </div>
         )}
 
-        {!loading && activePlan && selectedIdea && (
+        {!midiIdeasStore.loading && activePlan && selectedIdea && (
           <section className="midi-ideas-workbench">
             <div className="midi-ideas-workbench__top">
               <section className="midi-ideas-detail">
