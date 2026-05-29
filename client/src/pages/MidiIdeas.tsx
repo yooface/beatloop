@@ -6,6 +6,7 @@ import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
 import ModelSelector from '../components/generator/ModelSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
+import GenerateButton from '../components/generator/GenerateButton';
 import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import { aiStore, historyStore, midiIdeasStore, playerStore, userStore } from '../stores';
@@ -256,7 +257,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         </div>
       }
       rightSidebar={
-        <div className="sidebar-content midi-ideas-controls">
+        <div className="sidebar-content">
           <ModelSelector />
           <ParameterPanel
             keyRoot={selectedKeyRoot}
@@ -267,16 +268,12 @@ const MidiIdeas = observer(function MidiIdeas() {
             onBpmChange={setBpm}
             onBarsChange={setBars}
           />
-          <Button
-            type="primary"
-            icon={<Icon icon="mdi:creation-outline" />}
+          <GenerateButton
+            onClick={handleGenerate}
             loading={midiIdeasStore.loading}
             disabled={!selectedSubStyle || !aiStore.selectedModelId}
-            onClick={handleGenerate}
-            block
-          >
-            获取 Beat 灵感
-          </Button>
+            label="获取 Beat 灵感"
+          />
         </div>
       }
     >
