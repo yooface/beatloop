@@ -53,6 +53,16 @@ function newestTime(items: HistoryItem[]) {
   return items.reduce((latest, item) => item.createdAt > latest ? item.createdAt : latest, items[0]?.createdAt || '');
 }
 
+function dedupeBy<T>(items: T[], keyFn: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter(item => {
+    const key = keyFn(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function buildRows(items: HistoryItem[], view: HistoryView): HistoryRow[] {
   const filtered = items.filter(item => {
     if (view === 'beat') return item.generationType !== 'idea';
@@ -247,18 +257,19 @@ const HistoryPage = observer(function HistoryPage() {
             },
           },
           {
-            title: '类型 / 风格',
+            title: '风格',
             key: 'style',
-            width: 260,
+            width: 220,
             render: (_, record) => {
               const item = rowItem(record)!;
+              const isIdea = record.kind === 'idea-group' || record.kind === 'idea';
               return (
                 <span className="history-table__style">
-                  <Tag color={record.kind === 'idea-group' || record.kind === 'idea' ? 'purple' : categoryColor(item.style)}>
-                    {record.kind === 'idea-group' ? 'Beat 灵感组' : item.subStyle}
+                  <Tag color={isIdea ? categoryColor(item.style) : categoryColor(item.style)}>
+                    {item.subStyle}
                   </Tag>
                   <span className="history-table__style-cat">
-                    {record.kind === 'idea-group' ? `${record.groupItems?.length || 0} 条灵感` : categoryLabel(item.style)}
+                    {categoryLabel(item.style)}
                   </span>
                 </span>
               );
@@ -301,11 +312,21 @@ const HistoryPage = observer(function HistoryPage() {
             render: (_, record) => {
               const item = rowItem(record);
               if (record.kind === 'idea-group') {
-                return <span className="history-table__tracks">{record.groupItems?.map(child => <Tag key={child.id || child.createdAt}>{child.compositionPlan.tracks[0]?.instrument?.name || child.subStyle}</Tag>)}</span>;
+                const seen = new Set<string>();
+                const uniqueTracks = (record.groupItems || []).filter(child => {
+                  const inst = child.compositionPlan.tracks[0]?.instrument?.name || child.subStyle;
+                  if (seen.has(inst)) return false;
+                  seen.add(inst);
+                  return true;
+                });
+                return <span className="history-table__tracks">{uniqueTracks.map(child => {
+                  const inst = child.compositionPlan.tracks[0]?.instrument?.name || child.subStyle;
+                  return <Tag key={inst}>{inst}</Tag>;
+                })}</span>;
               }
               return (
                 <span className="history-table__tracks">
-                  {(item?.compositionPlan?.tracks || []).map((track: any) => (
+                  {dedupeBy((item?.compositionPlan?.tracks || []), (t: any) => t.instrument?.name || t.programName || t.type).map((track: any) => (
                     <Tag key={track.name} color={track.midiChannel === 9 ? 'orange' : 'blue'} style={{ margin: '1px 2px' }}>
                       {track.instrument?.name || track.programName || track.type}
                     </Tag>
