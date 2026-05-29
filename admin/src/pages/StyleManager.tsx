@@ -64,16 +64,8 @@ const STYLE_INSTRUMENT_SLOTS = [
   { role: 'clap', label: 'Clap', group: 'Drums' },
   { role: 'hihat', label: 'Hi-hat', group: 'Drums' },
   { role: 'percussion', label: 'Percussion', group: 'Drums' },
-  { role: '808 Sub', label: '808 Sub / Low End', group: 'Instrument-first' },
-  { role: 'Rhodes', label: 'Rhodes / Keys', group: 'Instrument-first' },
-  { role: 'Piano', label: 'Piano', group: 'Instrument-first' },
-  { role: 'Guitar', label: 'Guitar', group: 'Instrument-first' },
-  { role: 'Flute', label: 'Flute / Woodwind', group: 'Instrument-first' },
-  { role: 'Bell', label: 'Bell / Pluck', group: 'Instrument-first' },
-  { role: 'Pad', label: 'Pad / Atmosphere', group: 'Instrument-first' },
-  { role: 'Brass', label: 'Brass / Horn', group: 'Instrument-first' },
-  { role: 'Strings', label: 'Strings', group: 'Instrument-first' },
-  { role: 'FX', label: 'FX / Texture', group: 'Instrument-first' },
+  { role: '808 Sub', label: '808 Sub / Low End', group: 'Bass' },
+  { role: 'FX', label: 'FX / Texture', group: 'FX' },
 ];
 
 interface OneShotOption {
