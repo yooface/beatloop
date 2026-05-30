@@ -53,6 +53,13 @@ function newestTime(items: HistoryItem[]) {
   return items.reduce((latest, item) => item.createdAt > latest ? item.createdAt : latest, items[0]?.createdAt || '');
 }
 
+function originalIdeaOrder(a: HistoryItem, b: HistoryItem) {
+  if (typeof a.id === 'number' && typeof b.id === 'number') return a.id - b.id;
+  const timeCompare = a.createdAt.localeCompare(b.createdAt);
+  if (timeCompare !== 0) return timeCompare;
+  return String(a.id || '').localeCompare(String(b.id || ''));
+}
+
 function dedupeBy<T>(items: T[], keyFn: (item: T) => string): T[] {
   const seen = new Set<string>();
   return items.filter(item => {
@@ -82,7 +89,7 @@ function buildRows(items: HistoryItem[], view: HistoryView): HistoryRow[] {
   }
 
   for (const [batchId, groupItems] of ideaGroups) {
-    const sortedGroup = [...groupItems].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const sortedGroup = [...groupItems].sort(originalIdeaOrder);
     rows.push({
       key: `idea-group-${batchId}`,
       kind: 'idea-group',
