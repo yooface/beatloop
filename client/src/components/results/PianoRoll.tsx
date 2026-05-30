@@ -92,26 +92,37 @@ const PianoRollContent = observer(function PianoRollContent({
 }: Props & { fullscreen?: boolean; onCloseFull?: () => void }) {
   const colors = themeStore.isLight ? lightColors() : darkColors();
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const [containerWidth, setContainerWidth] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(window.innerWidth - KEY_WIDTH - 12);
   const [zoomPxBeat, setZoomPxBeat] = useState<number | null>(null);
 
-  const { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats } = useMemo(() => {
+  const { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats, realNoteMid } = useMemo(() => {
     const displayTracks = filterTrack ? tracks.filter(t => t.name === filterTrack) : tracks;
     const allNotes = displayTracks.flatMap(track =>
       track.notes.map(note => ({ ...note, type: track.type, trackName: track.name })),
     );
 
     if (allNotes.length === 0) {
-      return { displayTracks, allNotes, minNote: 60, maxNote: 72, noteSpan: 13, totalBeats: bars * 4 };
+      return { displayTracks, allNotes, minNote: 60, maxNote: 72, noteSpan: 13, totalBeats: bars * 4, realNoteMid: 66 };
     }
 
-    const minNote = Math.max(0, Math.min(...allNotes.map(note => note.midiNote)) - 5);
-    const maxNote = Math.min(127, Math.max(...allNotes.map(note => note.midiNote)) + 5);
+    const realMin = Math.max(0, Math.min(...allNotes.map(n => n.midiNote)));
+    const realMax = Math.min(127, Math.max(...allNotes.map(n => n.midiNote)));
+
+    if (fullscreen) {
+      const minNote = 24;  // C1
+      const maxNote = 108; // C8
+      const noteSpan = maxNote - minNote + 1;
+      const totalBeats = bars * 4;
+      return { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats, realNoteMid: Math.round((realMin + realMax) / 2) };
+    }
+
+    const minNote = Math.max(0, realMin - 5);
+    const maxNote = Math.min(127, realMax + 5);
     const noteSpan = maxNote - minNote + 1;
     const totalBeats = bars * 4;
 
-    return { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats };
-  }, [tracks, bars, filterTrack]);
+    return { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats, realNoteMid: 0 };
+  }, [tracks, bars, filterTrack, fullscreen]);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -125,17 +136,24 @@ const PianoRollContent = observer(function PianoRollContent({
     return () => observer.disconnect();
   }, []);
 
-  const rowH = fullscreen
-    ? Math.min(32, Math.max(22, Math.floor((window.innerHeight - 140) / noteSpan)))
-    : ROW_H;
+  useEffect(() => {
+    if (!fullscreen || realNoteMid === 0) return;
+    const element = scrollRef.current;
+    if (!element) return;
+    // Scroll to center on actual notes within the C1-C8 range
+    const noteY = (maxNote - realNoteMid) * rowH;
+    const targetScroll = noteY - element.clientHeight / 2;
+    element.scrollTo({ top: Math.max(0, targetScroll), behavior: 'instant' as ScrollBehavior });
+  }, [fullscreen]);
+
+  const rowH = ROW_H;
   const fittedPxBeat = Math.max(PX_PER_BEAT, Math.floor(Math.max(0, containerWidth - KEY_WIDTH) / totalBeats));
-  const fullscreenPxBeat = Math.max(38, Math.floor((window.innerWidth - KEY_WIDTH - 24) / totalBeats));
   const pxBeat = fullscreen
-    ? fullscreenPxBeat
+    ? fittedPxBeat
     : Math.min(MAX_PX_PER_BEAT, Math.max(fittedPxBeat, zoomPxBeat || fittedPxBeat));
   const gridWidth = totalBeats * pxBeat;
   const pianoHeight = noteSpan * rowH;
-  const scrollMaxH = fullscreen ? 'calc(100vh - 48px)' : '320px';
+  const scrollMaxH = fullscreen ? 'none' : '320px';
   const playheadX = typeof playheadBeat === 'number'
     ? Math.max(0, Math.min(totalBeats, playheadBeat)) * pxBeat
     : null;
