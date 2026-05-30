@@ -12,6 +12,10 @@
     z-index: 1000;
     border-radius: 0;
     border: none;
+    margin: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
 
   &__fs-btn {
@@ -42,19 +46,28 @@
     width: 100%;
 
     &--full {
-      height: 100%;
+      flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
+    }
+  }
 
-      .piano-roll__scroll {
-        flex: 1;
-        max-height: none !important;
-      }
+  &--fullscreen &__content--full {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 
-      .piano-roll__grid-area {
-        min-width: 0;
-        flex: 1;
-      }
+    .piano-roll__scroll {
+      flex: 1;
+      min-height: 0;
+      max-height: none !important;
+    }
+
+    .piano-roll__grid-area {
+      min-width: 0;
+      flex: 1;
     }
   }
 

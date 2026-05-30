@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Rect, Text, Line } from 'react-konva';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
@@ -124,7 +124,7 @@ const PianoRollContent = observer(function PianoRollContent({
     return { displayTracks, allNotes, minNote, maxNote, noteSpan, totalBeats, realNoteMid: 0 };
   }, [tracks, bars, filterTrack, fullscreen]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return undefined;
 
@@ -150,15 +150,15 @@ const PianoRollContent = observer(function PianoRollContent({
   const fittedPxBeat = Math.max(PX_PER_BEAT, Math.floor(Math.max(0, containerWidth - KEY_WIDTH) / totalBeats));
   const pxBeat = fullscreen
     ? fittedPxBeat
-    : Math.min(MAX_PX_PER_BEAT, Math.max(fittedPxBeat, zoomPxBeat || fittedPxBeat));
-  const gridWidth = totalBeats * pxBeat;
+    : Math.max(fittedPxBeat, zoomPxBeat || fittedPxBeat);
+  const gridWidth = Math.max(totalBeats * pxBeat, Math.max(0, containerWidth - KEY_WIDTH));
   const pianoHeight = noteSpan * rowH;
   const scrollMaxH = fullscreen ? 'none' : '320px';
   const playheadX = typeof playheadBeat === 'number'
     ? Math.max(0, Math.min(totalBeats, playheadBeat)) * pxBeat
     : null;
   const zoomMin = Math.round(fittedPxBeat);
-  const zoomMax = MAX_PX_PER_BEAT;
+  const zoomMax = Math.max(MAX_PX_PER_BEAT, fittedPxBeat);
   const zoomValue = Math.round(pxBeat);
 
   const pianoKeys = useMemo(() => {
