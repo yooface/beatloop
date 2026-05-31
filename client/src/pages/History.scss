@@ -244,10 +244,10 @@
     font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
   }
 
-  &__tracks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
+  &__metric {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   &__actions {

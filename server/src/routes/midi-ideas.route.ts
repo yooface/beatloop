@@ -60,7 +60,7 @@ router.post('/generate', authOptional, async (req, res, next) => {
       getModelById(request.modelId),
     ]);
     const generated = await generateMidiIdeas(provider, request);
-    const ideas = await attachMidiToIdeas(generated.ideas, request);
+    const ideas = attachMidiToIdeas(generated.ideas, request);
     const generationMeta: MidiIdeaGenerateResponse['meta'] = {
       provider: provider.providerName,
       model: provider.model,

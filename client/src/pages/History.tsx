@@ -49,6 +49,17 @@ function formatTime(value: string) {
   return `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
+function formatElapsed(ms?: number) {
+  if (!ms || !Number.isFinite(ms)) return '';
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+function formatTokens(tokens?: number) {
+  if (!tokens || !Number.isFinite(tokens)) return '';
+  return Math.round(tokens).toLocaleString();
+}
+
 function newestTime(items: HistoryItem[]) {
   return items.reduce((latest, item) => item.createdAt > latest ? item.createdAt : latest, items[0]?.createdAt || '');
 }
@@ -58,16 +69,6 @@ function originalIdeaOrder(a: HistoryItem, b: HistoryItem) {
   const timeCompare = a.createdAt.localeCompare(b.createdAt);
   if (timeCompare !== 0) return timeCompare;
   return String(a.id || '').localeCompare(String(b.id || ''));
-}
-
-function dedupeBy<T>(items: T[], keyFn: (item: T) => string): T[] {
-  const seen = new Set<string>();
-  return items.filter(item => {
-    const key = keyFn(item);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }
 
 function buildRows(items: HistoryItem[], view: HistoryView): HistoryRow[] {
@@ -329,33 +330,21 @@ const HistoryPage = observer(function HistoryPage() {
             },
           },
           {
-            title: '轨道',
-            key: 'tracks',
-            width: 260,
+            title: 'Tokens',
+            key: 'tokens',
+            width: 110,
             render: (_, record) => {
-              const item = rowItem(record);
-              if (record.kind === 'idea-group') {
-                const seen = new Set<string>();
-                const uniqueTracks = (record.groupItems || []).filter(child => {
-                  const inst = child.compositionPlan.tracks[0]?.instrument?.name || child.subStyle;
-                  if (seen.has(inst)) return false;
-                  seen.add(inst);
-                  return true;
-                });
-                return <span className="history-table__tracks">{uniqueTracks.map(child => {
-                  const inst = child.compositionPlan.tracks[0]?.instrument?.name || child.subStyle;
-                  return <Tag key={inst}>{inst}</Tag>;
-                })}</span>;
-              }
-              return (
-                <span className="history-table__tracks">
-                  {dedupeBy((item?.compositionPlan?.tracks || []), (t: any) => t.instrument?.name || t.programName || t.type).map((track: any) => (
-                    <Tag key={track.name} color={track.midiChannel === 9 ? 'orange' : 'blue'} style={{ margin: '1px 2px' }}>
-                      {track.instrument?.name || track.programName || track.type}
-                    </Tag>
-                  ))}
-                </span>
-              );
+              const value = formatTokens(rowItem(record)?.compositionPlan.generationMeta?.tokensUsed);
+              return <span className="history-table__metric">{value}</span>;
+            },
+          },
+          {
+            title: '耗时',
+            key: 'generationTime',
+            width: 100,
+            render: (_, record) => {
+              const value = formatElapsed(rowItem(record)?.compositionPlan.generationMeta?.generationTimeMs);
+              return <span className="history-table__metric">{value}</span>;
             },
           },
           {

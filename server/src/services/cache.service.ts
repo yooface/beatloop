@@ -5,7 +5,6 @@ import type { CompositionPlan } from '../types/composition';
 interface CacheEntry {
   compositionPlan: CompositionPlan;
   midiBuffer: Buffer;
-  midiDataBase64: string;
   fileName: string;
   meta: {
     provider: string;

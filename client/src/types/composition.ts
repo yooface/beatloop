@@ -160,7 +160,7 @@ export interface GenerationMeta {
 export interface GenerationResponse {
   id: string;
   compositionPlan: CompositionPlan;
-  midiDataBase64: string;
+  midiDataBase64?: string;
   fileName: string;
   meta: GenerationMeta;
 }

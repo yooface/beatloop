@@ -4,7 +4,6 @@ import type { IAIProvider, PromptPayload } from './ai';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import dayjs from 'dayjs';
-import { compileCompositionToMidi } from './midi-compiler.service';
 import { getStyleById, styleRowToPreset } from '../db/repositories';
 import { GM_MELODIC } from '../data/gm-instruments';
 import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-gm-instrument-pools';
@@ -1250,17 +1249,11 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest, gen
   };
 }
 
-export async function attachMidiToIdeas(ideas: MidiIdea[], req: MidiIdeaGenerateRequest): Promise<MidiIdea[]> {
-  const result: MidiIdea[] = [];
-  for (const idea of ideas) {
-    const compiled = await compileCompositionToMidi(midiIdeaToPlan(idea, req));
-    result.push({
-      ...idea,
-      midiDataBase64: compiled.midiBuffer.toString('base64'),
-      fileName: `${idea.title.replace(/[^a-z0-9]+/gi, '_')}_${idea.key.replace(/\s+/g, '_')}_${idea.bpm}bpm.mid`,
-    });
-  }
-  return result;
+export function attachMidiToIdeas(ideas: MidiIdea[], _req: MidiIdeaGenerateRequest): MidiIdea[] {
+  return ideas.map(idea => ({
+    ...idea,
+    fileName: `${idea.title.replace(/[^a-z0-9]+/gi, '_')}_${idea.key.replace(/\s+/g, '_')}_${idea.bpm}bpm.mid`,
+  }));
 }
 
 export async function generateMidiIdeas(

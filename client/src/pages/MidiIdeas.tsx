@@ -116,12 +116,16 @@ function ideaToPlan(idea: MidiIdea, style: string, subStyle: string, generationM
   };
 }
 
-function downloadIdea(idea: MidiIdea) {
-  if (!idea.midiDataBase64) return;
-  const binary = atob(idea.midiDataBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/midi' }));
+async function downloadIdea(idea: MidiIdea, plan: CompositionPlan, authHeaders?: Record<string, string>) {
+  const resp = await fetch('/api/generate/download-from-json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(authHeaders || {}) },
+    body: JSON.stringify({ compositionPlan: plan }),
+  });
+  if (!resp.ok) throw new Error('Download failed');
+
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = idea.fileName || `${idea.title}.mid`;
@@ -420,7 +424,7 @@ const MidiIdeas = observer(function MidiIdeas() {
                     <Button icon={<Icon icon="mdi:play-circle-outline" />} onClick={() => handlePlayIdea(selectedIdea)}>
                       试听
                     </Button>
-                    <Button icon={<Icon icon="mdi:download" />} onClick={() => downloadIdea(selectedIdea)}>
+                    <Button icon={<Icon icon="mdi:download" />} onClick={() => downloadIdea(selectedIdea, activePlan, userStore.authHeaders).catch(() => {})}>
                       下载 MIDI
                     </Button>
                   </div>

@@ -234,11 +234,11 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
       trackCount: compileResult.trackCount,
       totalNotes: compileResult.totalNotes,
     };
+    compositionPlan.generationMeta = generationMeta;
 
     cacheService.set(id, {
       compositionPlan,
       midiBuffer: compileResult.midiBuffer,
-      midiDataBase64: compileResult.midiBuffer.toString('base64'),
       fileName,
       meta: generationMeta,
       createdAt: Date.now(),
@@ -271,7 +271,6 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
     const response: GenerationResponse = {
       id,
       compositionPlan,
-      midiDataBase64: compileResult.midiBuffer.toString('base64'),
       fileName,
       meta: generationMeta,
     };
@@ -300,7 +299,6 @@ router.get('/:id', (req, res) => {
   res.json({
     id: req.params.id,
     compositionPlan: cached.compositionPlan,
-    midiDataBase64: cached.midiDataBase64,
     fileName: cached.fileName,
     meta: cached.meta,
   });
