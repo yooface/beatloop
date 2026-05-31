@@ -502,6 +502,7 @@ const MidiIdeas = observer(function MidiIdeas() {
                 filterTrack={midiView === 'overview' ? undefined : midiView}
                 playheadBeat={isSelectedIdeaInPlayer ? playerStore.currentBeat : 0}
                 showPlayhead={isSelectedIdeaInPlayer}
+                fillHeight
               />
             </section>
           </section>

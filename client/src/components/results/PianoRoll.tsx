@@ -13,6 +13,7 @@ interface Props {
   filterTrack?: string;
   playheadBeat?: number;
   showPlayhead?: boolean;
+  fillHeight?: boolean;
 }
 
 const KEY_WIDTH = 80;
@@ -87,6 +88,7 @@ const PianoRollContent = observer(function PianoRollContent({
   filterTrack,
   playheadBeat,
   showPlayhead,
+  fillHeight,
   fullscreen,
   onCloseFull,
 }: Props & { fullscreen?: boolean; onCloseFull?: () => void }) {
@@ -153,7 +155,7 @@ const PianoRollContent = observer(function PianoRollContent({
     : Math.max(fittedPxBeat, zoomPxBeat || fittedPxBeat);
   const gridWidth = Math.max(totalBeats * pxBeat, Math.max(0, containerWidth - KEY_WIDTH));
   const pianoHeight = noteSpan * rowH;
-  const scrollMaxH = fullscreen ? 'none' : '320px';
+  const scrollMaxH = fullscreen || fillHeight ? undefined : '320px';
   const playheadX = typeof playheadBeat === 'number'
     ? Math.max(0, Math.min(totalBeats, playheadBeat)) * pxBeat
     : null;
@@ -236,7 +238,7 @@ const PianoRollContent = observer(function PianoRollContent({
         </div>
       )}
 
-      <div ref={scrollRef} className="piano-roll__scroll" style={{ maxHeight: scrollMaxH }}>
+      <div ref={scrollRef} className="piano-roll__scroll" style={scrollMaxH ? { maxHeight: scrollMaxH } : undefined}>
         <div className="piano-roll__inner" style={{ minWidth: '100%' }}>
           <div className="piano-roll__piano-fixed">
             <div style={{ height: HEADER_H, background: colors.headerBg, borderBottom: `1px solid ${colors.separator}` }} />
@@ -399,7 +401,7 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
   }
 
   return (
-    <div className="piano-roll">
+    <div className={`piano-roll${props.fillHeight ? ' piano-roll--fill-height' : ''}`}>
       <button className="piano-roll__fs-btn" title="全屏" onClick={() => setFullscreen(true)}>
         <Icon icon="mdi:fullscreen" />
       </button>
