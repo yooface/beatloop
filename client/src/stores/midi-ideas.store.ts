@@ -17,6 +17,7 @@ class MidiIdeasStore {
   error: string | null = null;
   ideas: MidiIdea[] = [];
   batchId: string | null = null;
+  meta: MidiIdeaGenerateResponse['meta'] | null = null;
   context: MidiIdeasContext | null = null;
 
   constructor() {
@@ -32,6 +33,7 @@ class MidiIdeasStore {
     this.loading = false;
     this.ideas = resp.ideas;
     this.batchId = resp.batchId;
+    this.meta = resp.meta;
     if (context) this.context = context;
   }
 
@@ -39,6 +41,7 @@ class MidiIdeasStore {
     this.loading = false;
     this.ideas = ideas;
     if (batchId !== undefined) this.batchId = batchId;
+    this.meta = null;
     if (context) this.context = context;
   }
 
@@ -56,6 +59,7 @@ class MidiIdeasStore {
     this.error = null;
     this.ideas = [];
     this.batchId = null;
+    this.meta = null;
     this.context = null;
   }
 }

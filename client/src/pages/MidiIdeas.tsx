@@ -7,7 +7,7 @@ import StyleSelector from '../components/generator/StyleSelector';
 import ModelSelector from '../components/generator/ModelSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
 import GenerateButton from '../components/generator/GenerateButton';
-import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
+import PianoRoll from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import { aiStore, historyStore, midiIdeasStore, playerStore, userStore } from '../stores';
 import { fetchStyles, generateMidiIdeas } from '../services/api-client';
@@ -108,6 +108,20 @@ function downloadIdea(idea: MidiIdea) {
   URL.revokeObjectURL(url);
 }
 
+function formatGenerationTime(ms?: number): string {
+  if (!ms || !Number.isFinite(ms)) return '-';
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+function loopTypeLabel(value?: string): string {
+  if (value === 'chord_melody') return '和弦旋律';
+  if (value === 'mixed_batch') return '混合灵感';
+  if (value === 'arp_loop') return '分解和弦';
+  if (value === 'hook_melody') return '单线条旋律';
+  return '-';
+}
+
 function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
   const plan = item.compositionPlan;
   const melodicTrack = plan.tracks.find(track => track.type === 'melody') || plan.tracks[0];
@@ -151,13 +165,14 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [selectedMode, setSelectedMode] = useState(savedContext?.mode || 'minor');
   const [bpm, setBpm] = useState(savedContext?.bpm || 86);
   const [bars, setBars] = useState(savedContext?.bars || 8);
-  const [loopType, setLoopType] = useState<'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch'>(savedContext?.loopType || 'mixed_batch');
+  const [loopType, setLoopType] = useState<'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch'>(savedContext?.loopType || 'chord_melody');
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
   const restoredFromHistoryRef = useRef(false);
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
   const ideas = midiIdeasStore.ideas;
+  const generationMeta = midiIdeasStore.meta;
   const selectedIdea = useMemo(
     () => ideas.find(idea => idea.id === selectedIdeaId) || ideas[0] || null,
     [ideas, selectedIdeaId],
@@ -207,7 +222,7 @@ const MidiIdeas = observer(function MidiIdeas() {
       mode,
       bpm: first.bpm,
       bars: first.bars,
-      loopType: 'mixed_batch',
+      loopType: 'chord_melody',
       selectedIdeaId: selectedId,
     });
     setSelectedIdeaId(selectedId);
@@ -372,43 +387,46 @@ const MidiIdeas = observer(function MidiIdeas() {
                   </div>
                 </div>
 
-                <div className="midi-ideas-detail__tags">
-                  {selectedIdea.loopType && <Tag color="purple">{selectedIdea.loopType}</Tag>}
-                  {selectedIdea.layout && <Tag>{selectedIdea.layout}</Tag>}
-                  {selectedIdea.moodTags.map(tag => <Tag key={tag}>{tag}</Tag>)}
-                </div>
-
-                <p className="midi-ideas-detail__description">
-                  {selectedIdea.description || 'Melody/chord idea for DAW production.'}
-                </p>
-
-                {activePlan.chordProgression.length > 0 && (
-                  <div className="midi-ideas-detail__chords">
-                    <span>和声</span>
-                    <div>
-                      {activePlan.chordProgression.map((chord, index) => (
-                        <b key={`${chord.chord}-${index}`}>{chord.chord}</b>
-                      ))}
-                    </div>
+                {(selectedIdea.loopType || selectedIdea.layout || selectedIdea.moodTags.length > 0) && (
+                  <div className="midi-ideas-detail__tags">
+                    {selectedIdea.loopType && <Tag color="purple">{loopTypeLabel(selectedIdea.loopType)}</Tag>}
+                    {selectedIdea.layout && <Tag>{selectedIdea.layout}</Tag>}
+                    {selectedIdea.moodTags.map(tag => <Tag key={tag}>{tag}</Tag>)}
                   </div>
                 )}
 
-                <div className="midi-ideas-detail__tracks">
-                  {activePlan.tracks.map(track => (
-                    <button
-                      key={track.name}
-                      type="button"
-                      className={`midi-ideas-track${midiView === track.name ? ' midi-ideas-track--active' : ''}`}
-                      onClick={() => setMidiView(track.name)}
-                    >
-                      <span className="midi-ideas-track__dot" style={{ background: getTrackColor(track.type) }} />
-                      <span className="midi-ideas-track__body">
-                        <strong>{track.instrument?.name || track.programName || track.name}</strong>
-                        <small>{track.role || track.type} · Ch.{track.midiChannel + 1} · {track.notes.length} 音符</small>
-                        {track.behavior && <em>{track.behavior}</em>}
-                      </span>
-                    </button>
-                  ))}
+                {/* <p className="midi-ideas-detail__description">
+                  {selectedIdea.description || 'Melody/chord idea for DAW production.'}
+                </p> */}
+
+                <div className="midi-ideas-detail__notes-grid">
+                  <section>
+                    <span>制作备注</span>
+                    <p>{selectedIdea.productionNotes || ''}</p>
+                  </section>
+                  <section>
+                    <span>乐器类型选择</span>
+                    <p>{selectedIdea.instrumentChoice || ''}</p>
+                  </section>
+                  <section>
+                    <span>DAW 使用提示</span>
+                    <ul>
+                      {(selectedIdea.dawTips || []).slice(0, 3).map(item => <li key={item}>{item}</li>)}
+                    </ul>
+                  </section>
+                  <section>
+                    <span>VST 建议</span>
+                    <ul>
+                      {(selectedIdea.vstSuggestions || []).slice(0, 3).map(item => <li key={item}>{item}</li>)}
+                    </ul>
+                  </section>
+                </div>
+
+                <div className="midi-ideas-detail__stats">
+                  <div><span>耗时</span><strong>{formatGenerationTime(generationMeta?.generationTimeMs)}</strong></div>
+                  <div><span>Tokens</span><strong>{generationMeta?.tokensUsed ?? '-'}</strong></div>
+                  <div><span>Loop Type</span><strong>{loopTypeLabel(selectedIdea.loopType || loopType)}</strong></div>
+                  <div><span>音符</span><strong>{selectedIdea.melodyNotes.length}</strong></div>
                 </div>
               </section>
 
@@ -445,8 +463,17 @@ const MidiIdeas = observer(function MidiIdeas() {
             <section className="midi-ideas-midi">
               <div className="midi-ideas-midi__header">
                 <div>
-                  <span>MIDI 总览</span>
-                  <p>{midiView === 'overview' ? '全部轨道' : midiView}</p>
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    MIDI 总览
+                     <p>{midiView === 'overview' ? '全部轨道' : midiView}</p>
+                  </div>
+                  {activePlan.chordProgression.length > 0 && (
+                      <div className="midi-ideas-midi__chords">
+                        {activePlan.chordProgression.map((chord, index) => (
+                          <b key={`${chord.chord}-${index}`}>{chord.chord}</b>
+                        ))}
+                      </div>
+                  )}
                 </div>
                 <div className="midi-ideas-midi__tabs">
                   <button

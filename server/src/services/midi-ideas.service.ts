@@ -47,6 +47,10 @@ interface CompactIdea {
   loopType?: IdeaLoopType;
   layout?: IdeaLayout;
   voicingStyle?: string;
+  productionNotes?: string;
+  dawTips?: string[];
+  vstSuggestions?: string[];
+  instrumentChoice?: string;
   instrument?: { program?: number; programName?: string; role?: string; family?: string };
   primaryInstrument?: { program?: number; programName?: string; role?: string; family?: string };
   contextInstrument?: { program?: number; programName?: string; role?: string; family?: string };
@@ -697,6 +701,10 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
     id: typeof raw.id === 'string' ? raw.id : `idea-${index + 1}`,
     title: typeof raw.title === 'string' ? raw.title : `Melody Idea ${index + 1}`,
     description: typeof raw.description === 'string' ? raw.description : '',
+    productionNotes: typeof raw.productionNotes === 'string' ? raw.productionNotes : '',
+    dawTips: Array.isArray(raw.dawTips) ? raw.dawTips.filter((item): item is string => typeof item === 'string').slice(0, 4) : [],
+    vstSuggestions: Array.isArray(raw.vstSuggestions) ? raw.vstSuggestions.filter((item): item is string => typeof item === 'string').slice(0, 4) : [],
+    instrumentChoice: typeof raw.instrumentChoice === 'string' ? raw.instrumentChoice : '',
     type: 'melody',
     key,
     mode: raw.mode || scale,
@@ -836,6 +844,10 @@ function compactFromReferenceIdea(raw: any, index: number, req: MidiIdeaGenerate
       ? source.loopType
       : loopTypeFromLayoutValue(source.layout),
     layout: normalizeReferenceLayout(source.layout),
+    productionNotes: typeof source.productionNotes === 'string' ? source.productionNotes : '',
+    dawTips: Array.isArray(source.dawTips) ? source.dawTips : [],
+    vstSuggestions: Array.isArray(source.vstSuggestions) ? source.vstSuggestions : [],
+    instrumentChoice: typeof source.instrumentChoice === 'string' ? source.instrumentChoice : '',
     primaryInstrument: source.primaryInstrument && typeof source.primaryInstrument === 'object'
       ? source.primaryInstrument
       : source.instrument && typeof source.instrument === 'object'
@@ -909,7 +921,11 @@ Output shape:
     {
       "id": "A",
       "title": "Late Bell Motif",
-      "description": "short producer-facing description",
+      "description": "中文说明，2句话，约45-80个中文字符，说明这个loop的情绪、律动、适合怎么在beat里使用。",
+      "productionNotes": "中文制作备注，说明这个loop的核心处理思路，不要超过60个中文字符。",
+      "dawTips": ["中文DAW使用提示1", "中文DAW使用提示2"],
+      "vstSuggestions": ["中文VST建议1", "中文VST建议2"],
+      "instrumentChoice": "中文说明为什么选择这个乐器类型，以及可替换的同类音色。",
       "key": "F minor",
       "scale": "natural_minor",
       "mode": "minor",
@@ -936,6 +952,8 @@ Bars: ${req.bars}
 Hard requirements:
 - Every idea.bars must equal ${req.bars}.
 - Every idea.melody must contain bars 1 through ${req.bars}; do not return only one bar.
+- Every idea.description must be Chinese, 2 concise sentences, about 45-80 Chinese characters. Do not write English here.
+- Every idea.productionNotes, instrumentChoice, dawTips, and vstSuggestions must be Chinese and useful for beatmaking.
 - Each bar should have 1 to 6 melody notes, with rests. Sparse sustained ideas are allowed when musical.
 - Use chord degrees such as i, VI, III, VII, iv, v, bVII.
 - Use scale-degree melody, never midiNote.
@@ -1051,6 +1069,11 @@ Output ONLY JSON with this shape:
     {
       "id": "A",
       "title": "...",
+      "description": "中文说明，2句话，约45-80个中文字符，说明这个loop的情绪、律动、适合怎么在beat里使用。",
+      "productionNotes": "中文制作备注，说明这个loop的核心处理思路，不要超过60个中文字符。",
+      "dawTips": ["中文DAW使用提示1", "中文DAW使用提示2", "中文DAW使用提示3"],
+      "vstSuggestions": ["中文VST建议1", "中文VST建议2"],
+      "instrumentChoice": "中文说明为什么选择这个乐器类型，以及可替换的同类音色。",
       "loopType": "hook_melody | arp_loop | chord_melody",
       "key": "${req.key || 'F minor'}",
       "scale": "natural_minor",
@@ -1096,6 +1119,12 @@ Hard requirements:
 - Every idea.id must match its assigned label: ${assignments.map(assignment => assignment.label).join(', ')}.
 - Every idea.loopType must match its assigned targetLoopType.
 - Every idea.layout must match its assigned targetLayout.
+- Every idea.description must be Chinese, 2 concise sentences, about 45-80 Chinese characters. Do not write English here.
+- In description, explain the loop's mood, motion, and practical beat usage; do not repeat the instrument name/key/BPM/layout.
+- Every idea.productionNotes must be Chinese and practical, focused on arrangement or processing choices.
+- Every idea.dawTips must contain 2 to 3 short Chinese tips for how to place, duplicate, edit, or arrange this MIDI loop in a DAW.
+- Every idea.vstSuggestions must contain 2 to 3 Chinese VST or sound-design suggestions, such as instrument family, texture, effects, or preset direction.
+- Every idea.instrumentChoice must be Chinese and explain the chosen instrument type plus one possible alternative color.
 - Every idea.primaryInstrument must be chosen from that idea's instrumentCandidates.
 - Each idea must include noteDsl covering the requested loop shape.
 - If layout = single_line, use 1 to 6 topline notes per bar.

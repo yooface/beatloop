@@ -32,6 +32,10 @@ export interface MidiIdea {
   loopType?: Exclude<MidiIdeaLoopType, 'mixed_batch'>;
   layout?: 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
   voicingStyle?: string;
+  productionNotes?: string;
+  dawTips?: string[];
+  vstSuggestions?: string[];
+  instrumentChoice?: string;
   instrument: MidiIdeaInstrument;
   contextInstrument?: MidiIdeaInstrument;
   moodTags: string[];
