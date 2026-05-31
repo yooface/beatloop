@@ -11,7 +11,7 @@ import PianoRoll from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import { aiStore, historyStore, midiIdeasStore, playerStore, userStore } from '../stores';
 import { fetchStyles, generateMidiIdeas } from '../services/api-client';
-import { takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
+import { ideaIdFromHistoryItem, takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
 import type {
   CompositionPlan,
   CompositionTrack,
@@ -26,7 +26,14 @@ import './MidiIdeas.scss';
 
 const DEFAULT_IDEA_COUNT = 6;
 
-function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): CompositionPlan {
+type IdeaGenerationMeta = {
+  provider?: string;
+  model?: string;
+  tokensUsed?: number;
+  generationTimeMs?: number;
+};
+
+function ideaToPlan(idea: MidiIdea, style: string, subStyle: string, generationMeta?: IdeaGenerationMeta): CompositionPlan {
   const tracks: CompositionTrack[] = [];
   const layout = idea.layout || 'melody_with_context';
   const isIntegratedLayout = layout === 'integrated' || layout === 'integrated_chord_melody' || layout === 'arp_with_topline';
@@ -92,6 +99,20 @@ function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): Compositio
       perTrack: [],
       overallNotes: idea.description,
     },
+    ideaDetails: {
+      title: idea.title,
+      description: idea.description,
+      loopType: idea.loopType,
+      layout: idea.layout,
+      voicingStyle: idea.voicingStyle,
+      moodTags: idea.moodTags,
+      productionNotes: idea.productionNotes,
+      dawTips: idea.dawTips,
+      vstSuggestions: idea.vstSuggestions,
+      instrumentChoice: idea.instrumentChoice,
+      primaryInstrument: idea.instrument,
+    },
+    generationMeta,
   };
 }
 
@@ -124,22 +145,26 @@ function loopTypeLabel(value?: string): string {
 
 function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
   const plan = item.compositionPlan;
+  const details = plan.ideaDetails;
   const melodicTrack = plan.tracks.find(track => track.type === 'melody') || plan.tracks[0];
   const contextTrack = plan.tracks.find(track => track.type === 'chords' && track !== melodicTrack);
   return {
-    id: `history-${item.id || item.createdAt || index}`,
-    title: melodicTrack?.name || `${item.subStyle} Idea ${index + 1}`,
-    description: plan.usageGuide?.overallNotes || melodicTrack?.behavior || '历史 Beat 灵感记录。',
+    id: ideaIdFromHistoryItem(item, index),
+    title: details?.title || melodicTrack?.name || `${item.subStyle} Idea ${index + 1}`,
+    description: details?.description || plan.usageGuide?.overallNotes || melodicTrack?.behavior || '',
     type: 'melody',
     key: item.key,
     mode: item.key.toLowerCase().includes('major') ? 'major' : 'minor',
     bpm: item.bpm,
     bars: item.bars,
-    layout: plan.tracks.some(track => track.type === 'chords') && plan.tracks.length === 1 ? 'integrated' : (plan.tracks.some(track => track.type === 'chords') ? 'melody_with_context' : 'single_line'),
+    loopType: details?.loopType,
+    layout: details?.layout || (plan.tracks.some(track => track.type === 'chords') && plan.tracks.length === 1 ? 'integrated' : (plan.tracks.some(track => track.type === 'chords') ? 'melody_with_context' : 'single_line')),
+    voicingStyle: details?.voicingStyle,
     instrument: {
-      program: melodicTrack?.program || melodicTrack?.instrument?.program || 0,
-      programName: melodicTrack?.programName || melodicTrack?.instrument?.programName || melodicTrack?.instrument?.name || 'Instrument',
-      family: melodicTrack?.instrument?.family,
+      program: details?.primaryInstrument?.program || melodicTrack?.program || melodicTrack?.instrument?.program || 0,
+      programName: details?.primaryInstrument?.programName || melodicTrack?.programName || melodicTrack?.instrument?.programName || melodicTrack?.instrument?.name || 'Instrument',
+      family: details?.primaryInstrument?.family || melodicTrack?.instrument?.family,
+      role: details?.primaryInstrument?.role,
     },
     contextInstrument: contextTrack?.instrument
       ? {
@@ -148,10 +173,14 @@ function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
         family: contextTrack.instrument?.family,
       }
       : undefined,
-    moodTags: [item.subStyle],
+    moodTags: details?.moodTags || [item.subStyle],
+    productionNotes: details?.productionNotes,
+    dawTips: details?.dawTips,
+    vstSuggestions: details?.vstSuggestions,
+    instrumentChoice: details?.instrumentChoice,
     chordProgression: plan.chordProgression || [],
     melodyNotes: melodicTrack?.notes || [],
-    chordNotes: plan.tracks.find(track => track.type === 'chords')?.notes,
+    chordNotes: contextTrack?.notes,
     fileName: `${item.subStyle}_${item.key.replace(/\s+/g, '_')}_${item.bpm}bpm.mid`,
   };
 }
@@ -195,8 +224,9 @@ const MidiIdeas = observer(function MidiIdeas() {
   }, []);
 
   useEffect(() => {
-    const group = takeIdeaHistoryGroup();
-    if (!group || group.length === 0) {
+    const pendingGroup = takeIdeaHistoryGroup();
+    const group = pendingGroup?.items || [];
+    if (group.length === 0) {
       if (midiIdeasStore.ideas.length > 0 && !midiIdeasStore.context?.subStyle) {
         midiIdeasStore.reset();
         setSelectedIdeaId(null);
@@ -214,7 +244,11 @@ const MidiIdeas = observer(function MidiIdeas() {
     setBpm(first.bpm);
     setBars(first.bars);
     const restoredIdeas = group.map(historyItemToIdea);
-    const selectedId = restoredIdeas[0]?.id || null;
+    const selectedIndex = pendingGroup?.selectedHistoryKey
+      ? group.findIndex(item => String(item.id || item.createdAt) === pendingGroup.selectedHistoryKey)
+      : -1;
+    const selectedId = restoredIdeas[selectedIndex >= 0 ? selectedIndex : 0]?.id || null;
+    const restoredMeta = group[0]?.compositionPlan.generationMeta;
     midiIdeasStore.setIdeas(restoredIdeas, undefined, {
       style: first.style,
       subStyle: first.subStyle,
@@ -224,7 +258,12 @@ const MidiIdeas = observer(function MidiIdeas() {
       bars: first.bars,
       loopType: 'chord_melody',
       selectedIdeaId: selectedId,
-    });
+    }, restoredMeta ? {
+      provider: restoredMeta.provider || '',
+      model: restoredMeta.model || '',
+      tokensUsed: restoredMeta.tokensUsed,
+      generationTimeMs: restoredMeta.generationTimeMs || 0,
+    } : null);
     setSelectedIdeaId(selectedId);
   }, []);
 
@@ -301,7 +340,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         historyStore.fetch().catch(() => {});
       } else {
         for (const idea of resp.ideas) {
-          await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle), {
+          await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle, resp.meta), {
             generationType: 'idea',
             batchId: resp.batchId,
           });
@@ -445,8 +484,8 @@ const MidiIdeas = observer(function MidiIdeas() {
                     >
                       <span className="midi-ideas-list__index">{index + 1}</span>
                       <span className="midi-ideas-list__body">
-                        <strong>{idea.title}</strong>
-                        <small>{idea.instrument.programName} · {idea.key} · {idea.bpm} BPM</small>
+                        <strong>{idea.instrument.programName}</strong>
+                        <small>{idea.key} · {idea.bpm} BPM · {loopTypeLabel(idea.loopType || loopType)}</small>
                       </span>
                       <span
                         className="midi-ideas-list__play"

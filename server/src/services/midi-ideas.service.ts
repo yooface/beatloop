@@ -688,6 +688,10 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
   if (compiled.notes.length < Math.max(4, Math.ceil(requestedBars * 0.75))) return null;
   const primary = raw.primaryInstrument || raw.instrument || {};
   const context = raw.contextInstrument || {};
+  const primaryProgram = Math.max(0, Math.min(127, Math.round(safeNumber(primary.program, 14))));
+  const primaryProgramName = typeof primary.programName === 'string'
+    ? primary.programName
+    : (GM_MELODIC[primaryProgram] || 'Tubular Bells');
 
   const chordProgression: ChordEntry[] = Array.from({ length: requestedBars }, (_, barIndex) => {
     const chord = currentChord(chords, barIndex + 1);
@@ -699,7 +703,7 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
   });
   const idea: MidiIdea = {
     id: typeof raw.id === 'string' ? raw.id : `idea-${index + 1}`,
-    title: typeof raw.title === 'string' ? raw.title : `Melody Idea ${index + 1}`,
+    title: cleanIdeaTitle(raw.title, primaryProgramName),
     description: typeof raw.description === 'string' ? raw.description : '',
     productionNotes: typeof raw.productionNotes === 'string' ? raw.productionNotes : '',
     dawTips: Array.isArray(raw.dawTips) ? raw.dawTips.filter((item): item is string => typeof item === 'string').slice(0, 4) : [],
@@ -714,8 +718,8 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
     layout,
     voicingStyle: typeof raw.voicingStyle === 'string' ? raw.voicingStyle : '',
     instrument: {
-      program: Math.max(0, Math.min(127, Math.round(safeNumber(primary.program, 14)))),
-      programName: typeof primary.programName === 'string' ? primary.programName : (GM_MELODIC[Math.round(safeNumber(primary.program, 14))] || 'Tubular Bells'),
+      program: primaryProgram,
+      programName: primaryProgramName,
       family: typeof primary.family === 'string' ? primary.family : '',
       role: typeof primary.role === 'string' ? primary.role : '',
     },
@@ -826,12 +830,27 @@ function normalizeReferenceLayout(layout: unknown): IdeaLayout {
   return 'arp_with_topline';
 }
 
+function cleanIdeaTitle(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const title = value.trim();
+  if (!title || /[\u3400-\u9fff]/.test(title)) return fallback;
+  return title.replace(/[^\x20-\x7e]/g, '').slice(0, 48).trim() || fallback;
+}
+
 function compactFromReferenceIdea(raw: any, index: number, req: MidiIdeaGenerateRequest): CompactIdea {
   const source = raw && typeof raw === 'object' ? raw : {};
   const bars = Math.max(1, Math.min(16, Math.round(safeNumber(source.bars, req.bars))));
+  const primaryInstrument = source.primaryInstrument && typeof source.primaryInstrument === 'object'
+    ? source.primaryInstrument
+    : source.instrument && typeof source.instrument === 'object'
+      ? source.instrument
+      : { program: 24, programName: GM_MELODIC[24], family: 'guitar', role: 'arp+topline' };
+  const fallbackTitle = typeof primaryInstrument.programName === 'string'
+    ? primaryInstrument.programName
+    : `Reference Melody ${index + 1}`;
   return {
     id: typeof source.id === 'string' ? source.id : `reference-idea-${index + 1}`,
-    title: typeof source.title === 'string' ? source.title : `Reference Melody ${index + 1}`,
+    title: cleanIdeaTitle(source.title, fallbackTitle),
     description: typeof source.patternCard === 'string' ? source.patternCard : 'Reference-guided melody loop idea.',
     key: typeof source.key === 'string' ? source.key : (req.key || 'F minor'),
     scale: source.scale === 'harmonic_minor' || source.scale === 'minor_pentatonic' || source.scale === 'blues_minor'
@@ -848,11 +867,7 @@ function compactFromReferenceIdea(raw: any, index: number, req: MidiIdeaGenerate
     dawTips: Array.isArray(source.dawTips) ? source.dawTips : [],
     vstSuggestions: Array.isArray(source.vstSuggestions) ? source.vstSuggestions : [],
     instrumentChoice: typeof source.instrumentChoice === 'string' ? source.instrumentChoice : '',
-    primaryInstrument: source.primaryInstrument && typeof source.primaryInstrument === 'object'
-      ? source.primaryInstrument
-      : source.instrument && typeof source.instrument === 'object'
-        ? source.instrument
-        : { program: 24, programName: GM_MELODIC[24], family: 'guitar', role: 'arp+topline' },
+    primaryInstrument,
     moodTags: ['reference-guided', req.subStyle],
     chords: Array.isArray(source.chords) ? source.chords : DEFAULT_CHORDS.map((chord, chordIndex) => ({ bar: chordIndex + 1, degree: chord.degree })),
     melody: parseNoteDsl(source.noteDsl || source.loopDsl || source.melodyDsl, bars),
@@ -952,6 +967,7 @@ Bars: ${req.bars}
 Hard requirements:
 - Every idea.bars must equal ${req.bars}.
 - Every idea.melody must contain bars 1 through ${req.bars}; do not return only one bar.
+- Every idea.title must be English only, 2 to 5 words, like "Late Bell Motif" or "Rhodes Chord Loop". Do not use Chinese in title.
 - Every idea.description must be Chinese, 2 concise sentences, about 45-80 Chinese characters. Do not write English here.
 - Every idea.productionNotes, instrumentChoice, dawTips, and vstSuggestions must be Chinese and useful for beatmaking.
 - Each bar should have 1 to 6 melody notes, with rests. Sparse sustained ideas are allowed when musical.
@@ -1068,7 +1084,7 @@ Output ONLY JSON with this shape:
   "ideas": [
     {
       "id": "A",
-      "title": "...",
+      "title": "Nylon Arp Loop",
       "description": "中文说明，2句话，约45-80个中文字符，说明这个loop的情绪、律动、适合怎么在beat里使用。",
       "productionNotes": "中文制作备注，说明这个loop的核心处理思路，不要超过60个中文字符。",
       "dawTips": ["中文DAW使用提示1", "中文DAW使用提示2", "中文DAW使用提示3"],
@@ -1117,6 +1133,7 @@ ${referenceText}
 Hard requirements:
 - Return exactly ${count} ideas.
 - Every idea.id must match its assigned label: ${assignments.map(assignment => assignment.label).join(', ')}.
+- Every idea.title must be English only, 2 to 5 words, like "Nylon Arp Loop", "Rhodes Chord Hook", or "Muted Pluck Topline". Do not use Chinese in title.
 - Every idea.loopType must match its assigned targetLoopType.
 - Every idea.layout must match its assigned targetLayout.
 - Every idea.description must be Chinese, 2 concise sentences, about 45-80 Chinese characters. Do not write English here.
@@ -1143,7 +1160,14 @@ Hard requirements:
   };
 }
 
-export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): CompositionPlan {
+type IdeaGenerationMeta = {
+  provider?: string;
+  model?: string;
+  tokensUsed?: number;
+  generationTimeMs?: number;
+};
+
+export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest, generationMeta?: IdeaGenerationMeta): CompositionPlan {
   const layout = idea.layout || 'melody_with_context';
   const isIntegratedLayout = layout === 'integrated' || layout === 'integrated_chord_melody' || layout === 'arp_with_topline';
   const tracks: CompositionTrack[] = [];
@@ -1209,6 +1233,20 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): Co
       perTrack: [],
       overallNotes: `Beat idea: ${idea.title}. Request loop type: ${normalizeLoopType(req.loopType)}. Idea loop type: ${idea.loopType || loopTypeFromLayoutValue(layout)}. Layout: ${layout}. ${idea.description}`,
     },
+    ideaDetails: {
+      title: idea.title,
+      description: idea.description,
+      loopType: idea.loopType,
+      layout: idea.layout,
+      voicingStyle: idea.voicingStyle,
+      moodTags: idea.moodTags,
+      productionNotes: idea.productionNotes,
+      dawTips: idea.dawTips,
+      vstSuggestions: idea.vstSuggestions,
+      instrumentChoice: idea.instrumentChoice,
+      primaryInstrument: idea.instrument,
+    },
+    generationMeta,
   };
 }
 

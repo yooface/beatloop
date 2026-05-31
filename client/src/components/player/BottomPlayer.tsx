@@ -5,6 +5,8 @@ import { Icon } from '@iconify/react';
 import { Slider } from 'antd';
 import { generationStore, historyStore, playerStore, userStore } from '../../stores';
 import { getDownloadUrl } from '../../services/api-client';
+import type { HistoryItem } from '../../stores/history.store';
+import { setIdeaHistoryGroup } from '../../services/midi-ideas-bridge';
 import { setPreviewPlan } from '../../services/preview-bridge';
 import './BottomPlayer.scss';
 
@@ -30,6 +32,13 @@ function buildFileName() {
   const style = plan.meta.subStyle || plan.meta.style || 'beat';
   const key = plan.meta.key.replace(/\s+/g, '_');
   return `${style}_${key}_${plan.meta.bpm}bpm.mid`;
+}
+
+function originalIdeaOrder(a: HistoryItem, b: HistoryItem) {
+  if (typeof a.id === 'number' && typeof b.id === 'number') return a.id - b.id;
+  const timeCompare = a.createdAt.localeCompare(b.createdAt);
+  if (timeCompare !== 0) return timeCompare;
+  return String(a.id || '').localeCompare(String(b.id || ''));
 }
 
 async function downloadCurrentPlan() {
@@ -80,6 +89,23 @@ const BottomPlayer = observer(function BottomPlayer() {
 
   const handleDetails = () => {
     if (!playerStore.currentPlan) return;
+    if (playerStore.source === 'idea') {
+      if (playerStore.historyId) {
+        const selectedItem = historyStore.items.find(item => item.id === playerStore.historyId);
+        if (selectedItem) {
+          const groupItems = historyStore.items
+            .filter(item => item.generationType === 'idea' && (
+              selectedItem.batchId
+                ? item.batchId === selectedItem.batchId
+                : item.id === selectedItem.id || item.createdAt === selectedItem.createdAt
+            ))
+            .sort(originalIdeaOrder);
+          setIdeaHistoryGroup(groupItems.length ? groupItems : [selectedItem], selectedItem);
+        }
+      }
+      navigate('/');
+      return;
+    }
     generationStore.reset();
     setPreviewPlan(playerStore.currentPlan);
     navigate('/beat');

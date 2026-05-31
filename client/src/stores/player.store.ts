@@ -1,6 +1,9 @@
-import { makeAutoObservable } from 'mobx';
+import { makeAutoObservable, runInAction } from 'mobx';
 import type { CompositionPlan } from '../types/composition';
 import { SamplePreviewEngine } from '../services/sample-preview-engine';
+
+const PLAYER_VOLUME_KEY = 'beat-inspiration-player-volume';
+const DEFAULT_VOLUME = 0.78;
 
 type KitMap = Record<string, { filePath: string; keyRootMidi: number }>;
 
@@ -34,6 +37,17 @@ function totalBeatsFromPlan(plan: CompositionPlan) {
   return Math.max(metaBeats, Math.ceil(trackEnd));
 }
 
+function clampVolume(value: number) {
+  return Math.max(0, Math.min(1, value));
+}
+
+function readSavedVolume() {
+  const raw = localStorage.getItem(PLAYER_VOLUME_KEY);
+  if (!raw) return DEFAULT_VOLUME;
+  const volume = Number(raw);
+  return Number.isFinite(volume) ? clampVolume(volume) : DEFAULT_VOLUME;
+}
+
 class PlayerStore {
   status: PlayerStatus = 'idle';
   currentPlan: CompositionPlan | null = null;
@@ -47,7 +61,7 @@ class PlayerStore {
   currentBeat = 0;
   totalBeats = 0;
   loop = false;
-  volume = 0.78;
+  volume = readSavedVolume();
   error: string | null = null;
   soloTracks = new Set<string>();
   muteTracks = new Set<string>();
@@ -59,14 +73,17 @@ class PlayerStore {
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
+    this.engine.setVolume(this.volume);
     this.engine.onStep((beat) => {
-      if (beat >= 0) {
-        this.currentBeat = beat;
-        if (this.status !== 'playing') this.status = 'playing';
-        return;
-      }
-      this.currentBeat = 0;
-      this.status = this.currentPlan ? 'ready' : 'idle';
+      runInAction(() => {
+        if (beat >= 0) {
+          this.currentBeat = beat;
+          if (this.status !== 'playing') this.status = 'playing';
+          return;
+        }
+        this.currentBeat = 0;
+        this.status = this.currentPlan ? 'ready' : 'idle';
+      });
     });
     void this.ensureReady();
   }
@@ -186,8 +203,9 @@ class PlayerStore {
   }
 
   setVolume(value: number) {
-    this.volume = Math.max(0, Math.min(1, value));
+    this.volume = clampVolume(value);
     this.engine.setVolume(this.volume);
+    localStorage.setItem(PLAYER_VOLUME_KEY, String(this.volume));
   }
 
   toggleSolo(trackName: string) {

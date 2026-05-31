@@ -110,7 +110,7 @@ function buildRows(items: HistoryItem[], view: HistoryView): HistoryRow[] {
 
 const HistoryPage = observer(function HistoryPage() {
   const navigate = useNavigate();
-  const [view, setView] = useState<HistoryView>('beat');
+  const [view, setView] = useState<HistoryView>('idea');
   const visibleItems = historyStore.visibleItems;
   const rows = useMemo(() => buildRows(visibleItems, view), [visibleItems, view]);
   const beatCount = historyStore.items.filter(item => item.generationType !== 'idea').length;
@@ -132,14 +132,30 @@ const HistoryPage = observer(function HistoryPage() {
     });
   };
 
+  const ideaGroupForItem = (item: HistoryItem) => {
+    if (item.generationType !== 'idea') return [];
+    const items = historyStore.items.filter(candidate => {
+      if (candidate.generationType !== 'idea') return false;
+      if (item.batchId) return candidate.batchId === item.batchId;
+      return candidate.id === item.id || candidate.createdAt === item.createdAt;
+    });
+    return items.sort(originalIdeaOrder);
+  };
+
   const handleDetail = (item: HistoryItem) => {
+    if (item.generationType === 'idea') {
+      const items = ideaGroupForItem(item);
+      setIdeaHistoryGroup(items.length ? items : [item], item);
+      navigate('/');
+      return;
+    }
     generationStore.reset();
     setPreviewPlan(item.compositionPlan);
     navigate('/beat');
   };
 
-  const handleIdeaGroupDetail = (items: HistoryItem[]) => {
-    setIdeaHistoryGroup(items);
+  const handleIdeaGroupDetail = (items: HistoryItem[], selectedItem?: HistoryItem) => {
+    setIdeaHistoryGroup(items, selectedItem);
     navigate('/');
   };
 
@@ -198,8 +214,8 @@ const HistoryPage = observer(function HistoryPage() {
           <div className="history-page__filters">
             <div className="history-page__view-switch" role="group" aria-label="历史记录类型">
               {[
-                { value: 'beat' as const, icon: 'mdi:music-box-multiple-outline', label: '完整 Beat', count: beatCount },
                 { value: 'idea' as const, icon: 'mdi:creation-outline', label: 'Beat 灵感', count: ideaGroupCount },
+                { value: 'beat' as const, icon: 'mdi:music-box-multiple-outline', label: '完整 Beat', count: beatCount },
               ].map(option => (
                 <button
                   key={option.value}

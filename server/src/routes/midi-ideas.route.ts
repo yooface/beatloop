@@ -61,12 +61,18 @@ router.post('/generate', authOptional, async (req, res, next) => {
     ]);
     const generated = await generateMidiIdeas(provider, request);
     const ideas = await attachMidiToIdeas(generated.ideas, request);
+    const generationMeta: MidiIdeaGenerateResponse['meta'] = {
+      provider: provider.providerName,
+      model: provider.model,
+      tokensUsed: generated.tokensUsed,
+      generationTimeMs: Date.now() - startTime,
+    };
 
     if (req.user) {
       try {
         const pool = getPool();
         for (const idea of ideas) {
-          const plan = midiIdeaToPlan(idea, request);
+          const plan = midiIdeaToPlan(idea, request, generationMeta);
           await pool.query(
             `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, generation_type, batch_id, composition_json)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -94,12 +100,7 @@ router.post('/generate', authOptional, async (req, res, next) => {
     const response: MidiIdeaGenerateResponse = {
       batchId,
       ideas,
-      meta: {
-        provider: provider.providerName,
-        model: provider.model,
-        tokensUsed: generated.tokensUsed,
-        generationTimeMs: Date.now() - startTime,
-      },
+      meta: generationMeta,
     };
 
     console.log(`[MidiIdeas:${batchId}] Completed`, {

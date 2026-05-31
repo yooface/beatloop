@@ -111,6 +111,30 @@ export interface CompositionPlan {
   chordProgression: ChordEntry[];
   tracks: CompositionTrack[];
   usageGuide: UsageGuide;
+  ideaDetails?: {
+    title?: string;
+    description?: string;
+    loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody';
+    layout?: 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
+    voicingStyle?: string;
+    moodTags?: string[];
+    productionNotes?: string;
+    dawTips?: string[];
+    vstSuggestions?: string[];
+    instrumentChoice?: string;
+    primaryInstrument?: {
+      program: number;
+      programName: string;
+      family?: string;
+      role?: string;
+    };
+  };
+  generationMeta?: {
+    provider?: string;
+    model?: string;
+    tokensUsed?: number;
+    generationTimeMs?: number;
+  };
 }
 
 // Generation request (client → server)

@@ -37,11 +37,16 @@ class MidiIdeasStore {
     if (context) this.context = context;
   }
 
-  setIdeas(ideas: MidiIdea[], batchId?: string, context?: MidiIdeasContext) {
+  setIdeas(
+    ideas: MidiIdea[],
+    batchId?: string,
+    context?: MidiIdeasContext,
+    meta?: MidiIdeaGenerateResponse['meta'] | null,
+  ) {
     this.loading = false;
     this.ideas = ideas;
     if (batchId !== undefined) this.batchId = batchId;
-    this.meta = null;
+    this.meta = meta || null;
     if (context) this.context = context;
   }
 
