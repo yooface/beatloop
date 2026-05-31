@@ -69,6 +69,26 @@ export interface DrumTemplateData {
   steps: string; description: string;
 }
 
+export interface MidiReferenceData {
+  id: string;
+  styleId: string;
+  subStyleId: string;
+  title: string;
+  originalFileName: string;
+  filePath: string;
+  key: string;
+  bpm: number;
+  bars: number;
+  quality: 'curated' | 'dev-placeholder';
+  enabled: boolean;
+  patternCard: string;
+  melodyDsl: string[];
+  analysisJson: any;
+  warnings: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface PromptTemplateData {
   id: string; name: string; content: string; version: number;
 }
@@ -90,6 +110,28 @@ export const generateStyleDraft = (data: Pick<StyleData, 'id' | 'name' | 'parent
     method: 'POST',
     body: JSON.stringify(data),
   });
+
+export const fetchMidiReferences = (styleId = 'trap', subStyleId = 'trap') =>
+  request<{ references: MidiReferenceData[] }>(`/midi-references?styleId=${encodeURIComponent(styleId)}&subStyleId=${encodeURIComponent(subStyleId)}`);
+
+export async function uploadMidiReference(form: FormData): Promise<{ reference: MidiReferenceData }> {
+  const resp = await fetch(`${BASE}/midi-references`, {
+    method: 'POST',
+    headers: { 'x-admin-key': authStore.getKey() },
+    body: form,
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ error: resp.statusText }));
+    throw new Error(err.error || `Request failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+export const updateMidiReference = (id: string, data: Partial<Pick<MidiReferenceData, 'enabled' | 'title' | 'quality'>>) =>
+  request<{ reference: MidiReferenceData }>(`/midi-references/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+
+export const deleteMidiReference = (id: string) =>
+  request<{ ok: boolean }>(`/midi-references/${id}`, { method: 'DELETE' });
 
 export const fetchDrums = (styleId: string) =>
   request<{ drums: DrumTemplateData[] }>(`/drums/${styleId}`);

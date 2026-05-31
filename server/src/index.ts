@@ -15,6 +15,7 @@ import modelsRouter from './routes/models.route';
 import midiIdeasRouter from './routes/midi-ideas.route';
 import adminRouter from './routes/admin';
 import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
+import { ensureMidiReferencesTable } from './services/midi-reference.service';
 
 const app = express();
 
@@ -118,6 +119,7 @@ async function start() {
 
   // Migration: add user status column
   try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}
+  try { await ensureMidiReferencesTable(); } catch (error) { console.error('[DB] Failed to ensure MIDI references table:', error); }
 
   // Migration: add client discovery metadata for style browser/admin
   try { await pool.query(`ALTER TABLE style_presets ADD COLUMN is_featured TINYINT(1) DEFAULT 0 AFTER is_active`); } catch {}

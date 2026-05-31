@@ -9,6 +9,7 @@ import modelsRouter from './models.route';
 import usersRouter from './users.route';
 import historyRouter from './history.route';
 import translateRouter from './translate.route';
+import midiReferencesRouter from './midi-references.route';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/models', modelsRouter);
 router.use('/users', usersRouter);
 router.use('/history', historyRouter);
 router.use('/translate', translateRouter);
+router.use('/midi-references', midiReferencesRouter);
 
 export default router;

@@ -93,6 +93,27 @@ CREATE TABLE IF NOT EXISTS style_instruments (
   PRIMARY KEY (style_id, role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS style_midi_references (
+  id VARCHAR(64) PRIMARY KEY,
+  style_id VARCHAR(32) NOT NULL,
+  sub_style_id VARCHAR(32) NOT NULL,
+  title VARCHAR(128) NOT NULL,
+  original_file_name VARCHAR(255) NOT NULL,
+  file_path VARCHAR(255) NOT NULL,
+  `key` VARCHAR(32) NOT NULL,
+  bpm INT NOT NULL,
+  bars INT NOT NULL,
+  quality ENUM('curated','dev-placeholder') NOT NULL DEFAULT 'curated',
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  pattern_card MEDIUMTEXT NOT NULL,
+  melody_dsl JSON NOT NULL,
+  analysis_json JSON NOT NULL,
+  warnings JSON NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_reference_style (style_id, sub_style_id, enabled, quality)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS discovery_tags (
   id VARCHAR(32) PRIMARY KEY,
   type ENUM('mood','sound') NOT NULL,

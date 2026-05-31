@@ -1,13 +1,18 @@
 import type { ChordEntry, CompositionPlan, CompositionTrack, GMInstrumentPool, GMInstrumentPoolItem, NoteEvent } from '../types/composition';
 import type { MidiIdea, MidiIdeaGenerateRequest } from '../types/midi-ideas';
 import type { IAIProvider, PromptPayload } from './ai';
+import { mkdirSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import dayjs from 'dayjs';
 import { compileCompositionToMidi } from './midi-compiler.service';
 import { getStyleById, styleRowToPreset } from '../db/repositories';
 import { GM_MELODIC } from '../data/gm-instruments';
 import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-gm-instrument-pools';
+import { config } from '../config';
+import { findCuratedMidiReferences, formatReferencesForPrompt } from './midi-reference.service';
 
 type ScaleName = 'natural_minor' | 'harmonic_minor' | 'minor_pentatonic' | 'blues_minor';
-type IdeaLayout = 'integrated' | 'melody_with_context' | 'single_line';
+type IdeaLayout = 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
 
 interface CompactMelodyNote {
   degree: string;
@@ -15,6 +20,7 @@ interface CompactMelodyNote {
   duration: number;
   octave?: number;
   velocity?: number;
+  role?: string;
 }
 
 interface CompactMelodyBar {
@@ -288,6 +294,42 @@ function formatInstrumentCandidates(label: string, items: GMInstrumentPoolItem[]
   ].join('\n');
 }
 
+function saveAiPromptDebug(req: MidiIdeaGenerateRequest, prompt: PromptPayload, mode: 'standard' | 'reference'): void {
+  if (!config.debugSavePrompts) return;
+  try {
+    const promptDir = join(__dirname, '../../../debug/prompts');
+    mkdirSync(promptDir, { recursive: true });
+    const ts = dayjs().format('MM-DD_HH-mm-ss_SSS');
+    const fileName = `midi-ideas_${mode}_${req.subStyle}_${(req.key || 'no-key').replace(/\s+/g, '-')}_${req.bpm}bpm_${ts}.txt`;
+    const content = [
+      '='.repeat(60),
+      'MIDI Ideas Prompt',
+      `Mode: ${mode}`,
+      `Style: ${req.style} > ${req.subStyle}`,
+      `Key: ${req.key || '-'}`,
+      `BPM: ${req.bpm}`,
+      `Bars: ${req.bars}`,
+      `Count: ${req.count || '-'}`,
+      `Model ID: ${req.modelId}`,
+      `Max Tokens: ${prompt.maxTokens}`,
+      `Temperature: ${prompt.temperature}`,
+      '='.repeat(60),
+      '',
+      '--- SYSTEM PROMPT ---',
+      '',
+      prompt.systemPrompt,
+      '',
+      '--- USER PROMPT ---',
+      '',
+      prompt.userPrompt,
+    ].join('\n');
+    writeFileSync(join(promptDir, fileName), content, 'utf-8');
+    console.log(`[MidiIdeas] Prompt saved: debug/prompts/${fileName}`);
+  } catch (error) {
+    console.error('[MidiIdeas] Failed to save debug prompt:', error);
+  }
+}
+
 function parseRootPc(key: string): number {
   const token = key.trim().split(/\s+/)[0] || 'C';
   return NOTE_PC[token] ?? 0;
@@ -498,7 +540,11 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
   const requestedBars = Math.max(1, Math.min(16, Math.round(req.bars)));
   const key = typeof raw.key === 'string' ? raw.key : (req.key || 'C minor');
   const scale: ScaleName = raw.scale && SCALE_DEGREES[raw.scale] ? raw.scale : 'natural_minor';
-  const layout: IdeaLayout = raw.layout === 'integrated' || raw.layout === 'single_line' || raw.layout === 'melody_with_context'
+  const layout: IdeaLayout = raw.layout === 'integrated'
+    || raw.layout === 'single_line'
+    || raw.layout === 'melody_with_context'
+    || raw.layout === 'arp_with_topline'
+    || raw.layout === 'integrated_chord_melody'
     ? raw.layout
     : 'melody_with_context';
   const chords = normalizeCompactChords(raw.chords, requestedBars);
@@ -592,6 +638,95 @@ function parseIdeas(text: string, req: MidiIdeaGenerateRequest): MidiIdea[] {
     .sort((a: MidiIdea, b: MidiIdea) => (b.score || 0) - (a.score || 0));
 }
 
+function parseNoteDsl(noteDsl: unknown, bars: number): CompactMelodyBar[] {
+  const lines = Array.isArray(noteDsl) ? noteDsl.filter((line): line is string => typeof line === 'string') : [];
+  const byBar = new Map<number, CompactMelodyNote[]>();
+  const allowedDegrees = new Set(Object.keys(DEGREE_PC));
+  const allowedRoles = new Set(['topline', 'hook', 'arp', 'harmony', 'low_harmony', 'ornament', 'landing', 'repeat', 'resolve']);
+
+  for (const line of lines) {
+    const parts = line.trim().split(':');
+    if (parts.length < 4) continue;
+    const [position, degreeOctave, durationText, velocityText, role] = parts;
+    const dot = position.indexOf('.');
+    if (dot < 1) continue;
+    const bar = Math.round(Number(position.slice(0, dot)));
+    const beat = Number(position.slice(dot + 1));
+    const degreeMatch = degreeOctave.match(/^([b#]?\d)@(-?\d+)$/);
+    if (!degreeMatch) continue;
+    const degree = degreeMatch[1];
+    if (!allowedDegrees.has(degree)) continue;
+    if (!Number.isFinite(bar) || bar < 1 || bar > bars || !Number.isFinite(beat) || beat < 0 || beat >= 4) continue;
+    const duration = Math.max(0.125, Math.min(4 - beat, safeNumber(Number(durationText), 0.5)));
+    const octave = Math.max(3, Math.min(6, Math.round(safeNumber(Number(degreeMatch[2]), 5))));
+    const velocity = Math.max(1, Math.min(127, Math.round(safeNumber(Number(velocityText), 82))));
+    if (!byBar.has(bar)) byBar.set(bar, []);
+    byBar.get(bar)!.push({
+      degree,
+      beat: Math.round(beat * 1000) / 1000,
+      duration: Math.round(duration * 1000) / 1000,
+      octave,
+      velocity,
+      role: typeof role === 'string' && allowedRoles.has(role) ? role : undefined,
+    });
+  }
+
+  return [...byBar.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([bar, notes]) => ({
+      bar,
+      notes: notes.sort((a, b) => a.beat - b.beat),
+    }));
+}
+
+function normalizeReferenceLayout(layout: unknown): IdeaLayout {
+  if (layout === 'single_line' || layout === 'arp_with_topline' || layout === 'integrated_chord_melody') return layout;
+  if (layout === 'integrated') return 'integrated_chord_melody';
+  if (layout === 'melody_with_context') return 'arp_with_topline';
+  return 'arp_with_topline';
+}
+
+function compactFromReferenceIdea(raw: any, index: number, req: MidiIdeaGenerateRequest): CompactIdea {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const bars = Math.max(1, Math.min(16, Math.round(safeNumber(source.bars, req.bars))));
+  return {
+    id: typeof source.id === 'string' ? source.id : `reference-idea-${index + 1}`,
+    title: typeof source.title === 'string' ? source.title : `Reference Melody ${index + 1}`,
+    description: typeof source.patternCard === 'string' ? source.patternCard : 'Reference-guided melody loop idea.',
+    key: typeof source.key === 'string' ? source.key : (req.key || 'F minor'),
+    scale: source.scale === 'harmonic_minor' || source.scale === 'minor_pentatonic' || source.scale === 'blues_minor'
+      ? source.scale
+      : 'natural_minor',
+    mode: typeof source.mode === 'string' ? source.mode : 'minor',
+    bpm: safeNumber(source.bpm, req.bpm),
+    bars,
+    layout: normalizeReferenceLayout(source.layout),
+    primaryInstrument: source.primaryInstrument && typeof source.primaryInstrument === 'object'
+      ? source.primaryInstrument
+      : source.instrument && typeof source.instrument === 'object'
+        ? source.instrument
+        : { program: 24, programName: GM_MELODIC[24], family: 'guitar', role: 'arp+topline' },
+    moodTags: ['reference-guided', req.subStyle],
+    chords: Array.isArray(source.chords) ? source.chords : DEFAULT_CHORDS.map((chord, chordIndex) => ({ bar: chordIndex + 1, degree: chord.degree })),
+    melody: parseNoteDsl(source.noteDsl || source.loopDsl || source.melodyDsl, bars),
+  };
+}
+
+function parseReferenceBasedIdeas(text: string, req: MidiIdeaGenerateRequest): MidiIdea[] {
+  const jsonText = extractJsonObject(text);
+  if (!jsonText) return [];
+  const parsed = JSON.parse(jsonText);
+  const rawIdeas = Array.isArray(parsed?.ideas)
+    ? parsed.ideas
+    : parsed?.idea
+      ? [parsed.idea]
+      : [];
+  return rawIdeas
+    .map((raw: any, index: number) => compactToIdea(compactFromReferenceIdea(raw, index, req), index, req))
+    .filter((idea: MidiIdea | null): idea is MidiIdea => Boolean(idea))
+    .sort((a: MidiIdea, b: MidiIdea) => (b.score || 0) - (a.score || 0));
+}
+
 async function buildIdeasPrompt(req: MidiIdeaGenerateRequest): Promise<PromptPayload> {
   const count = Math.max(4, Math.min(12, Math.round(req.count || 8)));
   const instrumentContext = await buildIdeaPromptContext(req);
@@ -674,12 +809,129 @@ Hard requirements:
   };
 }
 
+async function buildReferenceIdeasPrompt(req: MidiIdeaGenerateRequest): Promise<PromptPayload | null> {
+  if (!config.useMelodyDslReferences) return null;
+
+  const references = await findCuratedMidiReferences({
+    styleId: req.style,
+    subStyleId: req.subStyle,
+    bpm: req.bpm,
+    bars: req.bars,
+    limit: 3,
+  });
+  if (references.length === 0) return null;
+
+  const count = Math.max(1, Math.min(6, Math.round(req.count || 3)));
+  const referenceText = formatReferencesForPrompt(references);
+
+  return {
+    maxTokens: 16384,
+    temperature: 0.85,
+    systemPrompt: `You are a hip-hop MIDI loop producer.
+
+Your task is to generate new style-aware melody ideas for beatmaker inspiration.
+
+Do not create a full song.
+Do not generate drums.
+Do not generate bass.
+Do not generate usage guide.
+Focus only on good loop melodies.
+
+Study the reference Pattern Cards and Note DSL examples.
+Do not copy them exactly.
+Learn their phrase logic, rhythm placement, density, rests, motif reuse, landing notes, and variation style.
+
+Rules:
+- Generate new melodies, not copies of the references.
+- Focus on ${req.style} / ${req.subStyle} melodic loops, including single-line hooks, arpeggiated chord loops, and integrated chord-melody loops when the references support them.
+- Do not always generate single-line bell melodies.
+- Choose layout based on the references.
+- If references contain stacked notes, long chord tones, or arpeggios, generate noteDsl with harmony/arp/topline roles.
+- Use simple but catchy minor-key motifs, repeated with small variations.
+- Keep enough space for drums and 808.
+- Avoid filling every beat, but do not remove sustained harmony tones when the layout needs them.
+- Avoid random scale runs.
+- Avoid overly complex jazz harmony.
+- Avoid classical-sounding melody.
+- Avoid melody changing completely every bar.
+- Avoid constant 8th-note movement.
+- Phrase endings should land on chord tones such as 1, b3, 5, or b7.
+- Final bar should loop naturally back to bar 1.
+- Prefer producer-like simplicity over musical complexity.
+- Use Note DSL only for note content.
+- Supported note roles: topline, hook, arp, harmony, low_harmony, ornament, landing, repeat, resolve.
+
+Instrument selection:
+- arp_with_topline: choose guitar, piano, Rhodes, pluck, or mallet.
+- integrated_chord_melody: choose piano, guitar, Rhodes, or pad.
+- single_line: choose bell, flute, lead, or pluck.
+- Do not use bell/music box for every idea.
+
+Output ONLY JSON with this shape:
+{
+  "ideas": [
+    {
+      "title": "...",
+      "key": "${req.key || 'F minor'}",
+      "scale": "natural_minor",
+      "bpm": ${req.bpm},
+      "bars": ${req.bars},
+      "layout": "single_line | arp_with_topline | integrated_chord_melody",
+      "primaryInstrument": {
+        "program": 24,
+        "programName": "Acoustic Guitar (nylon)",
+        "family": "guitar",
+        "role": "arp+topline"
+      },
+      "patternCard": "...",
+      "chords": [{ "bar": 1, "degree": "i" }],
+      "noteDsl": [
+        "1.0.00:1@4:2.0:76:harmony",
+        "1.0.00:b3@4:2.0:72:harmony",
+        "1.0.50:5@5:0.5:84:arp",
+        "1.2.50:1@6:0.5:86:topline"
+      ]
+    }
+  ]
+}`,
+    userPrompt: `Generate ${count} different reference-guided melodic loop ideas.
+
+Target:
+Style: ${req.style}
+SubStyle: ${req.subStyle}
+Key: ${req.key || 'F minor'}
+BPM: ${req.bpm}
+Bars: ${req.bars}
+
+Reference Examples:
+${referenceText}
+
+Hard requirements:
+- Return exactly ${count} ideas.
+- Each idea must include noteDsl covering the requested loop shape.
+- If layout = single_line, use 1 to 6 topline notes per bar.
+- If layout = arp_with_topline or integrated_chord_melody, allow harmony/arp notes in addition to topline notes.
+- Do not count sustained harmony notes as melody density.
+- Do not force every output to be sparse single-line melody.
+- Use degree values: 1, b2, 2, b3, 3, 4, b5, 5, b6, 6, b7, 7.
+- Use roles only from: topline, hook, arp, harmony, low_harmony, ornament, landing, repeat, resolve.
+- Beat is bar-local and must be 0 to 3.999.
+- Duration is in beats and must be at least 0.125.
+- Choose one primaryInstrument based on layout.
+- Do not use bell/music box for every idea.
+- Keep enough space for drums and 808.
+- Do not include MIDI note numbers.
+- Do not include drums, bass, or full beat tracks.`,
+  };
+}
+
 export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): CompositionPlan {
   const layout = idea.layout || 'melody_with_context';
+  const isIntegratedLayout = layout === 'integrated' || layout === 'integrated_chord_melody' || layout === 'arp_with_topline';
   const tracks: CompositionTrack[] = [];
   const primaryTrack: CompositionTrack = {
     name: `${idea.instrument.programName} - ${idea.title}`,
-    type: layout === 'integrated' ? 'chords' : 'melody',
+    type: isIntegratedLayout ? 'chords' : 'melody',
     kind: 'melodic',
     instrument: {
       name: idea.instrument.programName,
@@ -687,14 +939,14 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): Co
       program: idea.instrument.program,
       programName: idea.instrument.programName,
     },
-    role: layout === 'integrated' ? 'lead+harmony' : 'lead',
+    role: isIntegratedLayout ? 'lead+harmony' : 'lead',
     importance: 'primary',
     density: idea.melodyNotes.length / Math.max(1, idea.bars) <= 4 ? 'sparse' : 'medium',
     behavior: `${layout} ${idea.voicingStyle || 'loop'} generated from compact theory pattern.`,
     midiChannel: 0,
     program: idea.instrument.program,
     programName: idea.instrument.programName,
-    notes: layout === 'integrated'
+    notes: layout === 'integrated' || layout === 'integrated_chord_melody'
       ? [...(idea.chordNotes || []), ...idea.melodyNotes].sort((a, b) => a.beat - b.beat)
       : idea.melodyNotes,
   };
@@ -759,7 +1011,9 @@ export async function generateMidiIdeas(
   provider: IAIProvider,
   req: MidiIdeaGenerateRequest,
 ): Promise<{ ideas: MidiIdea[]; tokensUsed?: number }> {
-  const prompt = await buildIdeasPrompt(req);
+  const referencePrompt = await buildReferenceIdeasPrompt(req);
+  const prompt = referencePrompt || await buildIdeasPrompt(req);
+  saveAiPromptDebug(req, prompt, referencePrompt ? 'reference' : 'standard');
   let response;
   try {
     response = await provider.generate(prompt);
@@ -769,9 +1023,13 @@ export async function generateMidiIdeas(
     response = await provider.generate({ ...prompt, maxTokens: 32768 });
   }
 
-  const ideas = parseIdeas(response.text, req);
+  const ideas = referencePrompt
+    ? parseReferenceBasedIdeas(response.text, req)
+    : parseIdeas(response.text, req);
   if (ideas.length === 0) {
-    throw new Error('AI did not return valid compact melody ideas');
+    throw new Error(referencePrompt
+      ? 'AI did not return valid Melody DSL ideas'
+      : 'AI did not return valid compact melody ideas');
   }
   return {
     ideas,

@@ -11,6 +11,8 @@ export const config = {
   generateTimeoutMs: 120_000, // 2 minutes max for AI generation
   debugSavePrompts: process.env.DEBUG_SAVE_PROMPTS !== 'false', // 是否保存 debug prompt/MIDI 到磁盘，默认开
 
+  useMelodyDslReferences: process.env.USE_MELODY_DSL_REFERENCES === 'true',
+
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '3306', 10),

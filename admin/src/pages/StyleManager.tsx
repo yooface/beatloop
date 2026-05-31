@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Button,
+  Collapse,
+  Drawer,
   Empty,
   Input,
   InputNumber,
@@ -9,29 +12,36 @@ import {
   Select,
   Space,
   Switch,
+  Table,
   Tabs,
   Tag,
   Typography,
+  Upload,
   message,
 } from 'antd';
 import { Icon } from '@iconify/react';
 import Fuse from 'fuse.js';
 import {
   createStyle,
+  deleteMidiReference,
   deleteStyle,
   fetchDiscoveryTags,
   fetchAllStyles,
   fetchDrums,
+  fetchMidiReferences,
   fetchStyleInstruments,
   generateStyleDraft,
   translateText,
+  updateMidiReference,
   updateStyle,
   updateStyleInstruments,
+  uploadMidiReference,
   type DiscoveryTag,
   type DrumTemplateData,
   type GMInstrumentPool,
   type GMInstrumentPoolItem,
   type GMInstrumentPoolRole,
+  type MidiReferenceData,
   type StyleData,
 } from '../services/admin-api';
 import { authStore } from '../stores';
@@ -102,6 +112,116 @@ interface OneShotOption {
   name: string;
   role: string;
   instrument_type: string;
+}
+
+interface MidiReferenceNote {
+  startBeat?: number;
+  midiNote?: number;
+  duration?: number;
+  velocity?: number;
+  role?: string;
+}
+
+class MidiReferencePreviewPlayer {
+  private ctx: AudioContext | null = null;
+  private synth: any = null;
+  private ready: Promise<boolean> | null = null;
+  private timers: number[] = [];
+  private sources: AudioScheduledSourceNode[] = [];
+
+  private getCtx(): AudioContext {
+    if (!this.ctx) this.ctx = new AudioContext();
+    return this.ctx;
+  }
+
+  private async loadSoundFont(ctx: AudioContext): Promise<boolean> {
+    if (this.ready) return this.ready;
+    this.ready = (async () => {
+      try {
+        const fontResp = await fetch('/soundfonts/default.sf3');
+        if (!fontResp.ok) return false;
+        await ctx.audioWorklet.addModule('/spessasynth/spessasynth_processor.js');
+        const { WorkletSynthesizer } = await import('spessasynth_lib');
+        const synth = new WorkletSynthesizer(ctx, {
+          initializeReverbProcessor: true,
+          initializeChorusProcessor: true,
+          enableEventSystem: false,
+        });
+        synth.connect(ctx.destination);
+        await synth.soundBankManager.addSoundBank(await fontResp.arrayBuffer(), 'main');
+        await synth.isReady;
+        this.synth = synth;
+        return true;
+      } catch {
+        this.synth = null;
+        return false;
+      }
+    })();
+    return this.ready;
+  }
+
+  private scheduleFallback(note: MidiReferenceNote, start: number, end: number) {
+    const ctx = this.getCtx();
+    const midi = Math.max(0, Math.min(127, Math.round(Number(note.midiNote || 60))));
+    const velocity = Math.max(0.08, Math.min(0.5, Number(note.velocity || 80) / 220));
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = note.role === 'low_harmony' || note.role === 'harmony' ? 'triangle' : 'sine';
+    osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(velocity, start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, Math.max(start + 0.04, end));
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(end + 0.03);
+    this.sources.push(osc);
+  }
+
+  async play(reference: MidiReferenceData, onEnded?: () => void) {
+    this.stop();
+    const ctx = this.getCtx();
+    await ctx.resume();
+    const notes = Array.isArray(reference.analysisJson?.notes) ? reference.analysisJson.notes as MidiReferenceNote[] : [];
+    if (!notes.length) return;
+    const bpm = Math.max(40, Number(reference.bpm || reference.analysisJson?.bpm || 120));
+    const beatSeconds = 60 / bpm;
+    const startAt = ctx.currentTime + 0.08;
+    const useGm = await this.loadSoundFont(ctx);
+    if (useGm && this.synth?.programChange) {
+      try { this.synth.programChange(0, 0); } catch { /* noop */ }
+    }
+
+    let maxEnd = 0;
+    for (const note of notes) {
+      const noteStart = startAt + Math.max(0, Number(note.startBeat || 0)) * beatSeconds;
+      const noteEnd = noteStart + Math.max(0.06, Number(note.duration || 0.25) * beatSeconds);
+      maxEnd = Math.max(maxEnd, noteEnd);
+      const midi = Math.max(0, Math.min(127, Math.round(Number(note.midiNote || 60))));
+      const velocity = Math.max(1, Math.min(127, Math.round(Number(note.velocity || 80))));
+      if (useGm && this.synth?.noteOn) {
+        const startDelay = Math.max(0, (noteStart - ctx.currentTime) * 1000);
+        const endDelay = Math.max(startDelay + 30, (noteEnd - ctx.currentTime) * 1000);
+        this.timers.push(window.setTimeout(() => { try { this.synth?.noteOn(0, midi, velocity); } catch { /* noop */ } }, startDelay));
+        this.timers.push(window.setTimeout(() => { try { this.synth?.noteOff(0, midi); } catch { /* noop */ } }, endDelay));
+      } else {
+        this.scheduleFallback(note, noteStart, noteEnd);
+      }
+    }
+    this.timers.push(window.setTimeout(() => {
+      this.stop();
+      onEnded?.();
+    }, Math.max(120, (maxEnd - ctx.currentTime) * 1000 + 80)));
+  }
+
+  stop() {
+    for (const timer of this.timers) window.clearTimeout(timer);
+    this.timers = [];
+    for (const source of this.sources) {
+      try { source.stop(); } catch { /* noop */ }
+    }
+    this.sources = [];
+    try { this.synth?.stopAllChannels?.(); } catch { /* noop */ }
+  }
 }
 
 function categoryLabel(id: string): string {
@@ -256,6 +376,11 @@ export default function StyleManager() {
   const [drumTemplates, setDrumTemplates] = useState<DrumTemplateData[]>([]);
   const [drumsLoading, setDrumsLoading] = useState(false);
   const [drumEditorOpen, setDrumEditorOpen] = useState(false);
+  const [midiReferences, setMidiReferences] = useState<MidiReferenceData[]>([]);
+  const [midiReferencesLoading, setMidiReferencesLoading] = useState(false);
+  const [midiReferenceUploading, setMidiReferenceUploading] = useState(false);
+  const [midiReferenceFile, setMidiReferenceFile] = useState<File | null>(null);
+  const [midiReferenceForm, setMidiReferenceForm] = useState({ title: '', key: '', bpm: undefined as number | undefined, bars: undefined as number | undefined });
   const [discoveryTags, setDiscoveryTags] = useState<DiscoveryTag[]>([]);
   const [translation, setTranslation] = useState<{
     field: keyof StyleData;
@@ -330,6 +455,27 @@ export default function StyleManager() {
       .catch(() => setDrumTemplates([]))
       .finally(() => setDrumsLoading(false));
   }, [selectedId]);
+
+  const loadMidiReferences = async (styleId: string, subStyleId: string) => {
+    setMidiReferencesLoading(true);
+    try {
+      const data = await fetchMidiReferences(styleId, subStyleId);
+      setMidiReferences(data.references);
+    } catch {
+      setMidiReferences([]);
+    } finally {
+      setMidiReferencesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const selected = styles.find(style => style.id === selectedId);
+    if (selected) {
+      loadMidiReferences(selected.parent_style, selected.id);
+    } else {
+      setMidiReferences([]);
+    }
+  }, [selectedId, styles]);
 
   const filteredStyles = useMemo(() => {
     const base = styles.filter(style => {
@@ -493,6 +639,60 @@ export default function StyleManager() {
       .finally(() => setDrumsLoading(false));
   };
 
+  const handleUploadMidiReference = async () => {
+    if (!midiReferenceFile) {
+      message.warning('请先选择 MIDI 文件');
+      return;
+    }
+    if (!draft?.id || !draft.parent_style) {
+      message.warning('请先选择风格');
+      return;
+    }
+
+    const form = new FormData();
+    form.append('file', midiReferenceFile);
+    form.append('styleId', draft.parent_style);
+    form.append('subStyleId', draft.id);
+    if (midiReferenceForm.title.trim()) form.append('title', midiReferenceForm.title.trim());
+    if (midiReferenceForm.key.trim()) form.append('key', midiReferenceForm.key.trim());
+    if (midiReferenceForm.bpm) form.append('bpm', String(midiReferenceForm.bpm));
+    if (midiReferenceForm.bars) form.append('bars', String(midiReferenceForm.bars));
+    form.append('quality', 'curated');
+    form.append('enabled', 'true');
+
+    setMidiReferenceUploading(true);
+    try {
+      await uploadMidiReference(form);
+      message.success('参考 MIDI 已解析并保存');
+      setMidiReferenceFile(null);
+      setMidiReferenceForm({ title: '', key: '', bpm: undefined, bars: undefined });
+      await loadMidiReferences(draft.parent_style, draft.id);
+    } catch (error: any) {
+      message.error(error.message || '上传参考 MIDI 失败');
+    } finally {
+      setMidiReferenceUploading(false);
+    }
+  };
+
+  const handleToggleMidiReference = async (reference: MidiReferenceData, enabled: boolean) => {
+    try {
+      const data = await updateMidiReference(reference.id, { enabled });
+      setMidiReferences(prev => prev.map(item => item.id === reference.id ? data.reference : item));
+    } catch (error: any) {
+      message.error(error.message || '更新参考 MIDI 失败');
+    }
+  };
+
+  const handleDeleteMidiReference = async (reference: MidiReferenceData) => {
+    try {
+      await deleteMidiReference(reference.id);
+      setMidiReferences(prev => prev.filter(item => item.id !== reference.id));
+      message.success('已删除参考 MIDI');
+    } catch (error: any) {
+      message.error(error.message || '删除参考 MIDI 失败');
+    }
+  };
+
   return (
     <div className="style-manager">
       <aside className="style-manager__sidebar">
@@ -582,12 +782,11 @@ export default function StyleManager() {
             <Tabs
               className="style-manager__tabs"
               items={[
-                { key: 'basic', label: '基础信息', children: <BasicTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
-                { key: 'params', label: '参数', children: <ParamsTab draft={draft} updateDraft={updateDraft} /> },
+                { key: 'basic', label: '基础信息与参数', children: <BasicParamsTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
                 { key: 'music', label: '音乐特征', children: <MusicTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
                 { key: 'discovery', label: '前台展示', children: <DiscoveryTab draft={draft} updateDraft={updateDraft} discoveryTags={discoveryTags} /> },
-                { key: 'instruments', label: '音色池', children: <InstrumentTab instruments={instruments} setInstruments={setInstruments} allShots={allShots} /> },
-                { key: 'drums', label: '鼓组编排', children: <DrumSummaryTab draft={draft} drums={drumTemplates} loading={drumsLoading} onOpen={() => setDrumEditorOpen(true)} /> },
+                { key: 'sound', label: '音色池与鼓组', children: <SoundTab draft={draft} instruments={instruments} setInstruments={setInstruments} allShots={allShots} drums={drumTemplates} drumsLoading={drumsLoading} onOpenDrums={() => setDrumEditorOpen(true)} /> },
+                { key: 'midi-references', label: '参考 MIDI', children: <MidiReferenceTab draft={draft} references={midiReferences} loading={midiReferencesLoading} uploading={midiReferenceUploading} form={midiReferenceForm} setForm={setMidiReferenceForm} file={midiReferenceFile} setFile={setMidiReferenceFile} onUpload={handleUploadMidiReference} onToggle={handleToggleMidiReference} onDelete={handleDeleteMidiReference} /> },
                 { key: 'prompt', label: 'Prompt 预览', children: <PromptPreview draft={draft} /> },
               ]}
             />
@@ -768,6 +967,23 @@ function ParamsTab({ draft, updateDraft }: { draft: StyleData; updateDraft: (pat
   );
 }
 
+function BasicParamsTab({
+  draft,
+  updateDraft,
+  onTranslate,
+}: {
+  draft: StyleData;
+  updateDraft: (patch: Partial<StyleData>) => void;
+  onTranslate: (field: keyof StyleData, label: string, source: string) => void;
+}) {
+  return (
+    <div className="style-manager__stack">
+      <BasicTab draft={draft} updateDraft={updateDraft} onTranslate={onTranslate} />
+      <ParamsTab draft={draft} updateDraft={updateDraft} />
+    </div>
+  );
+}
+
 function MusicTab({
   draft,
   updateDraft,
@@ -934,6 +1150,237 @@ function InstrumentTab({
           </Field>
         );
       })}
+    </div>
+  );
+}
+
+function SoundTab({
+  draft,
+  instruments,
+  setInstruments,
+  allShots,
+  drums,
+  drumsLoading,
+  onOpenDrums,
+}: {
+  draft: StyleData;
+  instruments: Record<string, number | null>;
+  setInstruments: React.Dispatch<React.SetStateAction<Record<string, number | null>>>;
+  allShots: OneShotOption[];
+  drums: DrumTemplateData[];
+  drumsLoading: boolean;
+  onOpenDrums: () => void;
+}) {
+  return (
+    <div className="style-manager__stack">
+      <InstrumentTab instruments={instruments} setInstruments={setInstruments} allShots={allShots} />
+      <DrumSummaryTab draft={draft} drums={drums} loading={drumsLoading} onOpen={onOpenDrums} />
+    </div>
+  );
+}
+
+function referenceRoleSummary(reference: MidiReferenceData): string {
+  const notes = Array.isArray(reference.analysisJson?.notes) ? reference.analysisJson.notes as MidiReferenceNote[] : [];
+  const counts = new Map<string, number>();
+  for (const note of notes) {
+    if (!note.role) continue;
+    counts.set(note.role, (counts.get(note.role) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([role, count]) => `${role} ${count}`)
+    .join(' / ') || '-';
+}
+
+function referenceNoteCount(reference: MidiReferenceData): number {
+  return Number(reference.analysisJson?.noteCount || reference.melodyDsl.length || 0);
+}
+
+function referenceLayout(reference: MidiReferenceData): string {
+  return String(reference.analysisJson?.layout || '-');
+}
+
+function MidiReferenceTab({
+  draft,
+  references,
+  loading,
+  uploading,
+  form,
+  setForm,
+  file,
+  setFile,
+  onUpload,
+  onToggle,
+  onDelete,
+}: {
+  draft: StyleData;
+  references: MidiReferenceData[];
+  loading: boolean;
+  uploading: boolean;
+  form: { title: string; key: string; bpm: number | undefined; bars: number | undefined };
+  setForm: React.Dispatch<React.SetStateAction<{ title: string; key: string; bpm: number | undefined; bars: number | undefined }>>;
+  file: File | null;
+  setFile: React.Dispatch<React.SetStateAction<File | null>>;
+  onUpload: () => void;
+  onToggle: (reference: MidiReferenceData, enabled: boolean) => void;
+  onDelete: (reference: MidiReferenceData) => void;
+}) {
+  const playerRef = useRef<MidiReferencePreviewPlayer | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<MidiReferenceData | null>(null);
+
+  useEffect(() => () => {
+    playerRef.current?.stop();
+  }, []);
+
+  useEffect(() => {
+    playerRef.current?.stop();
+    setPlayingId(null);
+  }, [draft.id]);
+
+  const handlePreview = async (reference: MidiReferenceData) => {
+    const player = playerRef.current || new MidiReferencePreviewPlayer();
+    playerRef.current = player;
+    if (playingId === reference.id) {
+      player.stop();
+      setPlayingId(null);
+      return;
+    }
+    setPlayingId(reference.id);
+    try {
+      await player.play(reference, () => setPlayingId(current => current === reference.id ? null : current));
+    } catch {
+      setPlayingId(null);
+      message.error('参考 MIDI 试听失败');
+    }
+  };
+
+  return (
+    <div className="style-manager__reference-panel" aria-busy={loading}>
+      <Alert
+        type="info"
+        showIcon
+        message={`当前风格：${draft.parent_style} / ${draft.id}`}
+        description="上传后会自动识别标题、Key、BPM、bar 数和 noteDsl。只有 enabled=true 且 quality=curated 的参考 MIDI 会进入 Beat 灵感的 reference prompt。"
+      />
+
+      <Upload.Dragger
+        accept=".mid,.midi"
+        maxCount={1}
+        fileList={file ? [{ uid: '-1', name: file.name, status: 'done' as const }] : []}
+        beforeUpload={nextFile => {
+          setFile(nextFile as File);
+          if (!form.title.trim()) {
+            setForm(prev => ({ ...prev, title: (nextFile as File).name.replace(/\.(mid|midi)$/i, '') }));
+          }
+          return false;
+        }}
+        onRemove={() => {
+          setFile(null);
+        }}
+      >
+        <p className="ant-upload-drag-icon"><Icon icon="mdi:file-music-outline" /></p>
+        <p className="ant-upload-text">点击或拖拽 MIDI 文件到这里</p>
+        <p className="ant-upload-hint">Key / BPM / bar 数会优先自动识别；需要覆盖时再展开高级选项。</p>
+      </Upload.Dragger>
+
+      <Collapse
+        size="small"
+        ghost
+        items={[{
+          key: 'advanced',
+          label: '高级覆盖项',
+          children: (
+            <FormGrid>
+              <Field label="标题"><Input value={form.title} onChange={event => setForm(prev => ({ ...prev, title: event.target.value }))} placeholder="留空则使用文件名" /></Field>
+              <Field label="Key"><Input value={form.key} onChange={event => setForm(prev => ({ ...prev, key: event.target.value }))} placeholder="自动识别失败时填写，例如 F minor" /></Field>
+              <Field label="BPM"><InputNumber value={form.bpm} onChange={value => setForm(prev => ({ ...prev, bpm: value ? Number(value) : undefined }))} min={40} max={240} /></Field>
+              <Field label="Bars"><InputNumber value={form.bars} onChange={value => setForm(prev => ({ ...prev, bars: value ? Number(value) : undefined }))} min={1} max={32} /></Field>
+            </FormGrid>
+          ),
+        }]}
+      />
+
+      <Space wrap>
+        <Button type="primary" icon={<Icon icon="mdi:upload" />} loading={uploading} disabled={!file} onClick={onUpload}>
+          上传并解析
+        </Button>
+        <Tag color="blue">{references.length} 条参考 MIDI</Tag>
+        <Tag color="green">{references.filter(reference => reference.enabled && reference.quality === 'curated').length} 条会进入 Prompt</Tag>
+      </Space>
+
+      <Table
+        rowKey="id"
+        size="middle"
+        loading={loading}
+        dataSource={references}
+        pagination={{ pageSize: 8, hideOnSinglePage: true }}
+        columns={[
+          {
+            title: '',
+            width: 48,
+            render: (_, reference) => (
+              <Button
+                size="small"
+                icon={<Icon icon={playingId === reference.id ? 'mdi:pause' : 'mdi:play'} />}
+                onClick={() => handlePreview(reference)}
+              />
+            ),
+          },
+          { title: '标题', dataIndex: 'title', render: (value, reference) => <Button type="link" onClick={() => setDetail(reference)}>{value}</Button> },
+          { title: 'Key', dataIndex: 'key', width: 100 },
+          { title: 'BPM', dataIndex: 'bpm', width: 80 },
+          { title: 'Bars', dataIndex: 'bars', width: 80 },
+          { title: '音符', width: 80, render: (_, reference) => referenceNoteCount(reference) },
+          { title: 'Layout', width: 190, render: (_, reference) => <Tag>{referenceLayout(reference)}</Tag> },
+          { title: 'Roles', width: 220, render: (_, reference) => referenceRoleSummary(reference) },
+          {
+            title: '启用',
+            width: 80,
+            render: (_, reference) => <Switch checked={reference.enabled} onChange={checked => onToggle(reference, checked)} />,
+          },
+          {
+            title: '',
+            width: 64,
+            render: (_, reference) => (
+              <Popconfirm title="删除这条参考 MIDI？" onConfirm={() => onDelete(reference)} okText="删除" cancelText="取消">
+                <Button danger size="small" icon={<Icon icon="mdi:trash-can-outline" />} />
+              </Popconfirm>
+            ),
+          },
+        ]}
+        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有参考 MIDI" /> }}
+      />
+
+      <Drawer
+        title={detail?.title || '参考 MIDI 详情'}
+        open={!!detail}
+        onClose={() => setDetail(null)}
+        width={720}
+      >
+        {detail && (
+          <div className="style-manager__reference-detail">
+            <Space wrap>
+              <Tag>{detail.key}</Tag>
+              <Tag>{detail.bpm} BPM</Tag>
+              <Tag>{detail.bars} bars</Tag>
+              <Tag>{referenceNoteCount(detail)} notes</Tag>
+              <Tag>{referenceLayout(detail)}</Tag>
+              <Tag>{referenceRoleSummary(detail)}</Tag>
+            </Space>
+            {detail.warnings.length > 0 && (
+              <div className="style-manager__reference-warnings">
+                {detail.warnings.map(warning => <Tag key={warning} color="orange">{warning}</Tag>)}
+              </div>
+            )}
+            <h3>Pattern Card</h3>
+            <pre>{detail.patternCard}</pre>
+            <h3>Note DSL</h3>
+            <pre>{detail.melodyDsl.slice(0, 120).join('\n')}</pre>
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }

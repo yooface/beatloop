@@ -26,7 +26,7 @@ export interface MidiIdea {
   mode: string;
   bpm: number;
   bars: number;
-  layout?: 'integrated' | 'melody_with_context' | 'single_line';
+  layout?: 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
   voicingStyle?: string;
   instrument: MidiIdeaInstrument;
   contextInstrument?: MidiIdeaInstrument;

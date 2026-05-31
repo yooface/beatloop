@@ -29,6 +29,7 @@ const DEFAULT_IDEA_COUNT = 6;
 function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): CompositionPlan {
   const tracks: CompositionTrack[] = [];
   const layout = idea.layout || 'melody_with_context';
+  const isIntegratedLayout = layout === 'integrated' || layout === 'integrated_chord_melody' || layout === 'arp_with_topline';
 
   if (layout === 'melody_with_context' && idea.contextInstrument && idea.chordNotes && idea.chordNotes.length > 0) {
     tracks.push({
@@ -54,7 +55,7 @@ function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): Compositio
 
   tracks.push({
     name: `${idea.instrument.programName} - ${idea.title}`,
-    type: layout === 'integrated' ? 'chords' : 'melody',
+    type: isIntegratedLayout ? 'chords' : 'melody',
     kind: 'melodic',
     instrument: {
       name: idea.instrument.programName,
@@ -62,14 +63,14 @@ function ideaToPlan(idea: MidiIdea, style: string, subStyle: string): Compositio
       program: idea.instrument.program,
       programName: idea.instrument.programName,
     },
-    role: layout === 'integrated' ? 'lead+harmony' : 'lead',
+    role: isIntegratedLayout ? 'lead+harmony' : 'lead',
     importance: 'primary',
     density: idea.melodyNotes.length / Math.max(1, idea.bars) <= 4 ? 'sparse' : 'medium',
     behavior: idea.description || 'Standalone melody/chord beat idea.',
     midiChannel: 0,
     program: idea.instrument.program,
     programName: idea.instrument.programName,
-    notes: layout === 'integrated'
+    notes: layout === 'integrated' || layout === 'integrated_chord_melody'
       ? [...(idea.chordNotes || []), ...idea.melodyNotes].sort((a, b) => a.beat - b.beat)
       : idea.melodyNotes,
   });
