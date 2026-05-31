@@ -195,7 +195,8 @@ export function usePreview() {
     setMuteTracks(next);
   }, []);
 
-  const setVolume = useCallback((_vol: number) => {
+  const setVolume = useCallback((vol: number) => {
+    engineRef.current?.setVolume(vol);
   }, []);
 
   const setLoop = useCallback((v: boolean) => {

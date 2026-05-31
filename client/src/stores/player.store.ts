@@ -47,6 +47,7 @@ class PlayerStore {
   currentBeat = 0;
   totalBeats = 0;
   loop = false;
+  volume = 0.78;
   error: string | null = null;
   soloTracks = new Set<string>();
   muteTracks = new Set<string>();
@@ -182,6 +183,11 @@ class PlayerStore {
   setLoop(value: boolean) {
     this.loop = value;
     this.engine.setLoop(value);
+  }
+
+  setVolume(value: number) {
+    this.volume = Math.max(0, Math.min(1, value));
+    this.engine.setVolume(this.volume);
   }
 
   toggleSolo(trackName: string) {

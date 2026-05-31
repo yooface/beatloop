@@ -26,12 +26,14 @@ export class SamplePreviewEngine {
   private activeOscillators: OscillatorNode[] = [];
   private activeGmTimers: ReturnType<typeof setTimeout>[] = [];
   private masterGain: GainNode | null = null;
+  private volumeGain: GainNode | null = null;
   private reverbGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private reverb: ConvolverNode | null = null;
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private posTimerId: ReturnType<typeof setInterval> | null = null;
   private playing = false;
+  private volume = 0.78;
   private totalBeats = 0;
   private onTick: ((beat: number) => void) | null = null;
   private loop = false;
@@ -88,6 +90,24 @@ export class SamplePreviewEngine {
   }
 
   setLoop(loop: boolean) { this.loop = loop; }
+
+  private ensureVolumeGain(): GainNode {
+    if (!this.volumeGain) {
+      const ctx = this.getCtx();
+      this.volumeGain = ctx.createGain();
+      this.volumeGain.gain.value = this.volume;
+      this.volumeGain.connect(ctx.destination);
+    }
+    return this.volumeGain;
+  }
+
+  setVolume(volume: number) {
+    this.volume = Math.max(0, Math.min(1, volume));
+    if (this.volumeGain) {
+      this.volumeGain.gain.value = this.volume;
+    }
+  }
+
   onStep(cb: (beat: number) => void) { this.onTick = cb; }
 
   private clearTimers() {
@@ -132,17 +152,20 @@ export class SamplePreviewEngine {
     this.compressor.release.value = 0.18;
 
     this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = 0.78;
+    this.masterGain.gain.value = 0.78; // 内部混音固定电平
+
     this.reverbGain = ctx.createGain();
     this.reverbGain.gain.value = 0.16;
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this.buildImpulse(ctx);
 
+    const volumeGain = this.ensureVolumeGain();
+
     this.masterGain.connect(this.compressor);
     this.masterGain.connect(this.reverbGain);
     this.reverbGain.connect(this.reverb);
     this.reverb.connect(this.compressor);
-    this.compressor.connect(ctx.destination);
+    this.compressor.connect(volumeGain);
 
     const secPerBeat = 60 / bpm;
     const startTime = ctx.currentTime + 0.05;
@@ -220,7 +243,8 @@ export class SamplePreviewEngine {
           initializeChorusProcessor: true,
           enableEventSystem: false,
         });
-        synth.connect(ctx.destination);
+        const volumeGain = this.ensureVolumeGain();
+        synth.connect(volumeGain);
         await synth.soundBankManager.addSoundBank(await fontResp.arrayBuffer(), 'main');
         await synth.isReady;
         this.gmSynth = synth;

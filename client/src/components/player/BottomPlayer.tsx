@@ -1,3 +1,4 @@
+import { useState, useRef, useCallback } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
@@ -13,6 +14,13 @@ function formatTime(beat: number, bpm: number) {
   const min = Math.floor(totalSec / 60);
   const sec = Math.floor(totalSec % 60);
   return `${min}:${sec.toString().padStart(2, '0')}`;
+}
+
+function volumeIcon(vol: number) {
+  if (vol <= 0) return 'mdi:volume-off';
+  if (vol < 0.33) return 'mdi:volume-low';
+  if (vol < 0.66) return 'mdi:volume-medium';
+  return 'mdi:volume-high';
 }
 
 function buildFileName() {
@@ -56,6 +64,19 @@ const BottomPlayer = observer(function BottomPlayer() {
   const navigate = useNavigate();
   const hasPlan = Boolean(playerStore.currentPlan);
   const statusLabel = playerStore.isLoading ? '加载中' : playerStore.error || playerStore.subtitle || '暂无播放内容';
+
+  // 音量气泡状态（JS 控制，避免 CSS hover 间隙问题）
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const volumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleVolumeEnter = useCallback(() => {
+    if (volumeTimerRef.current) { clearTimeout(volumeTimerRef.current); volumeTimerRef.current = null; }
+    setVolumeOpen(true);
+  }, []);
+
+  const handleVolumeLeave = useCallback(() => {
+    volumeTimerRef.current = setTimeout(() => setVolumeOpen(false), 250);
+  }, []);
 
   const handleDetails = () => {
     if (!playerStore.currentPlan) return;
@@ -147,6 +168,34 @@ const BottomPlayer = observer(function BottomPlayer() {
       </div>
 
       <div className="bottom-player__actions">
+        <div
+          className={`bottom-player__volume${volumeOpen ? ' bottom-player__volume--open' : ''}`}
+          onMouseEnter={handleVolumeEnter}
+          onMouseLeave={handleVolumeLeave}
+        >
+          <button
+            type="button"
+            className="bottom-player__volume-btn"
+            title={`音量 ${Math.round(playerStore.volume * 100)}%`}
+            aria-label={`音量 ${Math.round(playerStore.volume * 100)}%`}
+          >
+            <Icon icon={volumeIcon(playerStore.volume)} />
+          </button>
+          <div className="bottom-player__volume-popover">
+            <div className="bottom-player__volume-popover-inner">
+              <Slider
+                vertical
+                className="bottom-player__volume-slider"
+                min={0}
+                max={1}
+                step={0.01}
+                value={playerStore.volume}
+                onChange={value => playerStore.setVolume(value ?? 0.78)}
+                tooltip={{ formatter: value => `${Math.round((value ?? 0.78) * 100)}` }}
+              />
+            </div>
+          </div>
+        </div>
         {playerStore.historyId != null && (
           <button
             type="button"
