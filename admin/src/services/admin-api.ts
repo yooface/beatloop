@@ -81,6 +81,12 @@ export interface MidiReferenceData {
   bars: number;
   quality: 'curated' | 'dev-placeholder';
   enabled: boolean;
+  loopType: 'hook_melody' | 'arp_loop' | 'chord_melody' | 'unknown';
+  layout: 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
+  rating: number;
+  approved: boolean;
+  tags: string[];
+  notes?: string;
   patternCard: string;
   melodyDsl: string[];
   analysisJson: any;
@@ -127,7 +133,7 @@ export async function uploadMidiReference(form: FormData): Promise<{ reference: 
   return resp.json();
 }
 
-export const updateMidiReference = (id: string, data: Partial<Pick<MidiReferenceData, 'enabled' | 'title' | 'quality'>>) =>
+export const updateMidiReference = (id: string, data: Partial<Pick<MidiReferenceData, 'enabled' | 'title' | 'quality' | 'loopType' | 'layout' | 'rating' | 'approved' | 'tags' | 'notes'>>) =>
   request<{ reference: MidiReferenceData }>(`/midi-references/${id}`, { method: 'PUT', body: JSON.stringify(data) });
 
 export const deleteMidiReference = (id: string) =>

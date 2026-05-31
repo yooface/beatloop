@@ -7,6 +7,7 @@ import { getStyleById, styleRowToPreset } from '../db/repositories';
 import { getSubStylePreset } from '../data/style-presets';
 
 export type MidiReferenceQuality = 'curated' | 'dev-placeholder';
+export type ReferenceLoopType = 'hook_melody' | 'arp_loop' | 'chord_melody' | 'unknown';
 
 export interface MidiReference {
   id: string;
@@ -20,6 +21,12 @@ export interface MidiReference {
   bars: number;
   quality: MidiReferenceQuality;
   enabled: boolean;
+  loopType: ReferenceLoopType;
+  layout: ReferenceLayout;
+  rating: number;
+  approved: boolean;
+  tags: string[];
+  notes?: string;
   patternCard: string;
   melodyDsl: string[];
   analysisJson: MidiReferenceAnalysis;
@@ -35,6 +42,7 @@ export interface MidiReferenceAnalysis {
   bpm: number;
   bars: number;
   key: string;
+  loopType: ReferenceLoopType;
   range: string;
   layout: ReferenceLayout;
   densities: ReferenceDensities;
@@ -55,6 +63,20 @@ export type NoteDslRole =
   | 'resolve';
 
 export type ReferenceLayout = 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
+
+export function loopTypeFromLayout(layout: ReferenceLayout | string | undefined): ReferenceLoopType {
+  if (layout === 'single_line') return 'hook_melody';
+  if (layout === 'arp_with_topline') return 'arp_loop';
+  if (layout === 'integrated_chord_melody') return 'chord_melody';
+  return 'unknown';
+}
+
+export function layoutFromLoopType(loopType: ReferenceLoopType | string | undefined): ReferenceLayout | null {
+  if (loopType === 'hook_melody') return 'single_line';
+  if (loopType === 'arp_loop') return 'arp_with_topline';
+  if (loopType === 'chord_melody') return 'integrated_chord_melody';
+  return null;
+}
 
 export interface ReferenceDensities {
   topline: number;
@@ -458,6 +480,8 @@ export async function analyzeMidiReference(filePath: string, options: AnalyzeOpt
   const chords = (defaults.chords.length ? defaults.chords : DEFAULT_CHORDS).slice(0, bars);
   while (chords.length < bars) chords.push(chords[chords.length % Math.max(1, chords.length)] || 'i');
   const melodyDsl = buildNoteDsl(notes);
+  const layout = detectLayout(notes, bars);
+  const loopType = loopTypeFromLayout(layout);
   const patternCard = buildPatternCard({
     styleId: options.styleId,
     subStyleId: options.subStyleId,
@@ -476,8 +500,9 @@ export async function analyzeMidiReference(filePath: string, options: AnalyzeOpt
     bpm,
     bars,
     key,
+    loopType,
     range: pitches.length ? `${midiToNoteName(Math.min(...pitches))}-${midiToNoteName(Math.max(...pitches))}` : 'C4-C6',
-    layout: detectLayout(notes, bars),
+    layout,
     densities: computeDensities(notes, bars),
     chords,
     notes,
@@ -500,6 +525,12 @@ export async function ensureMidiReferencesTable(): Promise<void> {
     bars INT NOT NULL,
     quality ENUM('curated','dev-placeholder') NOT NULL DEFAULT 'curated',
     enabled TINYINT(1) NOT NULL DEFAULT 1,
+    loop_type ENUM('hook_melody','arp_loop','chord_melody','unknown') NOT NULL DEFAULT 'unknown',
+    layout ENUM('single_line','arp_with_topline','integrated_chord_melody') NOT NULL DEFAULT 'single_line',
+    rating TINYINT NOT NULL DEFAULT 4,
+    approved TINYINT(1) NOT NULL DEFAULT 1,
+    tags JSON NULL,
+    notes TEXT NULL,
     pattern_card MEDIUMTEXT NOT NULL,
     melody_dsl JSON NOT NULL,
     analysis_json JSON NOT NULL,
@@ -511,6 +542,32 @@ export async function ensureMidiReferencesTable(): Promise<void> {
   await getPool().query(
     `UPDATE style_midi_references SET sub_style_id = 'trap' WHERE style_id = 'trap' AND sub_style_id = 'tarp'`,
   );
+  const migrations = [
+    `ALTER TABLE style_midi_references ADD COLUMN loop_type ENUM('hook_melody','arp_loop','chord_melody','unknown') NOT NULL DEFAULT 'unknown' AFTER enabled`,
+    `ALTER TABLE style_midi_references ADD COLUMN layout ENUM('single_line','arp_with_topline','integrated_chord_melody') NOT NULL DEFAULT 'single_line' AFTER loop_type`,
+    `ALTER TABLE style_midi_references ADD COLUMN rating TINYINT NOT NULL DEFAULT 4 AFTER layout`,
+    `ALTER TABLE style_midi_references ADD COLUMN approved TINYINT(1) NOT NULL DEFAULT 1 AFTER rating`,
+    `ALTER TABLE style_midi_references ADD COLUMN tags JSON NULL AFTER approved`,
+    `ALTER TABLE style_midi_references ADD COLUMN notes TEXT NULL AFTER tags`,
+  ];
+  for (const sql of migrations) {
+    try { await getPool().query(sql); } catch { /* column already exists */ }
+  }
+  await getPool().query(
+    `UPDATE style_midi_references
+     SET layout = JSON_UNQUOTE(JSON_EXTRACT(analysis_json, '$.layout'))
+     WHERE JSON_UNQUOTE(JSON_EXTRACT(analysis_json, '$.layout')) IN ('single_line','arp_with_topline','integrated_chord_melody')`,
+  );
+  await getPool().query(
+    `UPDATE style_midi_references
+     SET loop_type = CASE layout
+       WHEN 'single_line' THEN 'hook_melody'
+       WHEN 'arp_with_topline' THEN 'arp_loop'
+       WHEN 'integrated_chord_melody' THEN 'chord_melody'
+       ELSE 'unknown'
+     END
+     WHERE loop_type = 'unknown'`,
+  );
 }
 
 function rowToReference(row: any): MidiReference {
@@ -519,6 +576,9 @@ function rowToReference(row: any): MidiReference {
     if (typeof value !== 'string' || !value.trim()) return fallback;
     try { return JSON.parse(value); } catch { return fallback; }
   };
+  const analysisJson = parseJson(row.analysis_json, {});
+  const layout = (row.layout || analysisJson.layout || 'single_line') as ReferenceLayout;
+  const loopType = (row.loop_type || analysisJson.loopType || loopTypeFromLayout(layout)) as ReferenceLoopType;
   return {
     id: row.id,
     styleId: row.style_id,
@@ -531,9 +591,15 @@ function rowToReference(row: any): MidiReference {
     bars: Number(row.bars),
     quality: row.quality,
     enabled: row.enabled === 1 || row.enabled === true,
+    loopType,
+    layout,
+    rating: Number(row.rating ?? 4),
+    approved: row.approved === undefined || row.approved === null ? true : (row.approved === 1 || row.approved === true),
+    tags: parseJson(row.tags, []),
+    notes: row.notes || '',
     patternCard: row.pattern_card,
     melodyDsl: parseJson(row.melody_dsl, []),
-    analysisJson: parseJson(row.analysis_json, {}),
+    analysisJson,
     warnings: parseJson(row.warnings, []),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -558,15 +624,23 @@ export async function findCuratedMidiReferences(input: {
   subStyleId: string;
   bpm: number;
   bars: number;
+  targetLayout?: ReferenceLayout;
   limit?: number;
 }): Promise<MidiReference[]> {
   await ensureMidiReferencesTable();
+  const targetLoopType = input.targetLayout ? loopTypeFromLayout(input.targetLayout) : undefined;
   const [rows] = await getPool().query(
     `SELECT * FROM style_midi_references
      WHERE style_id = ? AND sub_style_id = ? AND enabled = 1 AND quality = 'curated'
-     ORDER BY ABS(bars - ?) ASC, ABS(bpm - ?) ASC, created_at DESC
+       AND approved = 1 AND rating >= 4
+     ORDER BY
+       CASE WHEN ? IS NOT NULL AND (layout = ? OR loop_type = ?) THEN 0 ELSE 1 END ASC,
+       rating DESC,
+       ABS(bars - ?) ASC,
+       ABS(bpm - ?) ASC,
+       created_at DESC
      LIMIT ?`,
-    [input.styleId, input.subStyleId, input.bars, input.bpm, input.limit || 3],
+    [input.styleId, input.subStyleId, input.targetLayout || null, input.targetLayout || '', targetLoopType || '', input.bars, input.bpm, input.limit || 3],
   ) as any;
   return rows.map(rowToReference);
 }
@@ -590,8 +664,8 @@ export async function createMidiReference(input: {
   const title = input.title?.trim() || path.basename(input.originalFileName, path.extname(input.originalFileName));
   await getPool().query(
     `INSERT INTO style_midi_references
-     (id, style_id, sub_style_id, title, original_file_name, file_path, \`key\`, bpm, bars, quality, enabled, pattern_card, melody_dsl, analysis_json, warnings)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     (id, style_id, sub_style_id, title, original_file_name, file_path, \`key\`, bpm, bars, quality, enabled, loop_type, layout, rating, approved, tags, pattern_card, melody_dsl, analysis_json, warnings)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       input.styleId,
@@ -604,6 +678,11 @@ export async function createMidiReference(input: {
       analysis.bars,
       input.quality || 'curated',
       input.enabled === false ? 0 : 1,
+      analysis.loopType,
+      analysis.layout,
+      4,
+      1,
+      JSON.stringify([]),
       patternCard,
       JSON.stringify(melodyDsl),
       JSON.stringify(analysis),
@@ -614,13 +693,29 @@ export async function createMidiReference(input: {
   return rowToReference(rows[0]);
 }
 
-export async function updateMidiReference(id: string, patch: { enabled?: boolean; title?: string; quality?: MidiReferenceQuality }): Promise<MidiReference | null> {
+export async function updateMidiReference(id: string, patch: {
+  enabled?: boolean;
+  title?: string;
+  quality?: MidiReferenceQuality;
+  loopType?: ReferenceLoopType;
+  layout?: ReferenceLayout;
+  rating?: number;
+  approved?: boolean;
+  tags?: string[];
+  notes?: string;
+}): Promise<MidiReference | null> {
   await ensureMidiReferencesTable();
   const fields: string[] = [];
   const values: unknown[] = [];
   if (patch.enabled !== undefined) { fields.push('enabled = ?'); values.push(patch.enabled ? 1 : 0); }
   if (patch.title !== undefined) { fields.push('title = ?'); values.push(patch.title); }
   if (patch.quality !== undefined) { fields.push('quality = ?'); values.push(patch.quality); }
+  if (patch.loopType !== undefined) { fields.push('loop_type = ?'); values.push(patch.loopType); }
+  if (patch.layout !== undefined) { fields.push('layout = ?'); values.push(patch.layout); }
+  if (patch.rating !== undefined) { fields.push('rating = ?'); values.push(clamp(Math.round(Number(patch.rating)), 1, 5)); }
+  if (patch.approved !== undefined) { fields.push('approved = ?'); values.push(patch.approved ? 1 : 0); }
+  if (patch.tags !== undefined) { fields.push('tags = ?'); values.push(JSON.stringify(patch.tags.filter(tag => typeof tag === 'string').slice(0, 12))); }
+  if (patch.notes !== undefined) { fields.push('notes = ?'); values.push(patch.notes); }
   if (fields.length > 0) {
     await getPool().query(`UPDATE style_midi_references SET ${fields.join(', ')} WHERE id = ?`, [...values, id]);
   }

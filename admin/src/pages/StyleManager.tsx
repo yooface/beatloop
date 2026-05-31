@@ -683,6 +683,15 @@ export default function StyleManager() {
     }
   };
 
+  const handleUpdateMidiReference = async (reference: MidiReferenceData, patch: Partial<MidiReferenceData>) => {
+    try {
+      const data = await updateMidiReference(reference.id, patch);
+      setMidiReferences(prev => prev.map(item => item.id === reference.id ? data.reference : item));
+    } catch (error: any) {
+      message.error(error.message || '更新参考 MIDI 失败');
+    }
+  };
+
   const handleDeleteMidiReference = async (reference: MidiReferenceData) => {
     try {
       await deleteMidiReference(reference.id);
@@ -786,7 +795,7 @@ export default function StyleManager() {
                 { key: 'music', label: '音乐特征', children: <MusicTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
                 { key: 'discovery', label: '前台展示', children: <DiscoveryTab draft={draft} updateDraft={updateDraft} discoveryTags={discoveryTags} /> },
                 { key: 'sound', label: '音色池与鼓组', children: <SoundTab draft={draft} instruments={instruments} setInstruments={setInstruments} allShots={allShots} drums={drumTemplates} drumsLoading={drumsLoading} onOpenDrums={() => setDrumEditorOpen(true)} /> },
-                { key: 'midi-references', label: '参考 MIDI', children: <MidiReferenceTab draft={draft} references={midiReferences} loading={midiReferencesLoading} uploading={midiReferenceUploading} form={midiReferenceForm} setForm={setMidiReferenceForm} file={midiReferenceFile} setFile={setMidiReferenceFile} onUpload={handleUploadMidiReference} onToggle={handleToggleMidiReference} onDelete={handleDeleteMidiReference} /> },
+                { key: 'midi-references', label: '参考 MIDI', children: <MidiReferenceTab draft={draft} references={midiReferences} loading={midiReferencesLoading} uploading={midiReferenceUploading} form={midiReferenceForm} setForm={setMidiReferenceForm} file={midiReferenceFile} setFile={setMidiReferenceFile} onUpload={handleUploadMidiReference} onToggle={handleToggleMidiReference} onUpdate={handleUpdateMidiReference} onDelete={handleDeleteMidiReference} /> },
                 { key: 'prompt', label: 'Prompt 预览', children: <PromptPreview draft={draft} /> },
               ]}
             />
@@ -1198,7 +1207,7 @@ function referenceNoteCount(reference: MidiReferenceData): number {
 }
 
 function referenceLayout(reference: MidiReferenceData): string {
-  return String(reference.analysisJson?.layout || '-');
+  return String(reference.layout || reference.analysisJson?.layout || '-');
 }
 
 function MidiReferenceTab({
@@ -1212,6 +1221,7 @@ function MidiReferenceTab({
   setFile,
   onUpload,
   onToggle,
+  onUpdate,
   onDelete,
 }: {
   draft: StyleData;
@@ -1224,6 +1234,7 @@ function MidiReferenceTab({
   setFile: React.Dispatch<React.SetStateAction<File | null>>;
   onUpload: () => void;
   onToggle: (reference: MidiReferenceData, enabled: boolean) => void;
+  onUpdate: (reference: MidiReferenceData, patch: Partial<MidiReferenceData>) => void;
   onDelete: (reference: MidiReferenceData) => void;
 }) {
   const playerRef = useRef<MidiReferencePreviewPlayer | null>(null);
@@ -1238,6 +1249,12 @@ function MidiReferenceTab({
     playerRef.current?.stop();
     setPlayingId(null);
   }, [draft.id]);
+
+  useEffect(() => {
+    if (!detail) return;
+    const next = references.find(reference => reference.id === detail.id);
+    if (next && next !== detail) setDetail(next);
+  }, [detail, references]);
 
   const handlePreview = async (reference: MidiReferenceData) => {
     const player = playerRef.current || new MidiReferencePreviewPlayer();
@@ -1307,7 +1324,7 @@ function MidiReferenceTab({
           上传并解析
         </Button>
         <Tag color="blue">{references.length} 条参考 MIDI</Tag>
-        <Tag color="green">{references.filter(reference => reference.enabled && reference.quality === 'curated').length} 条会进入 Prompt</Tag>
+        <Tag color="green">{references.filter(reference => reference.enabled && reference.quality === 'curated' && reference.approved !== false && (reference.rating || 4) >= 4).length} 条会进入 Prompt</Tag>
       </Space>
 
       <Table
@@ -1333,8 +1350,15 @@ function MidiReferenceTab({
           { title: 'BPM', dataIndex: 'bpm', width: 80 },
           { title: 'Bars', dataIndex: 'bars', width: 80 },
           { title: '音符', width: 80, render: (_, reference) => referenceNoteCount(reference) },
+          { title: 'Loop Type', width: 150, render: (_, reference) => <Tag color="purple">{reference.loopType || 'unknown'}</Tag> },
           { title: 'Layout', width: 190, render: (_, reference) => <Tag>{referenceLayout(reference)}</Tag> },
+          { title: 'Rating', width: 90, render: (_, reference) => reference.rating || 4 },
           { title: 'Roles', width: 220, render: (_, reference) => referenceRoleSummary(reference) },
+          {
+            title: 'Approved',
+            width: 95,
+            render: (_, reference) => <Switch checked={reference.approved !== false} onChange={checked => onUpdate(reference, { approved: checked })} />,
+          },
           {
             title: '启用',
             width: 80,
@@ -1366,9 +1390,50 @@ function MidiReferenceTab({
               <Tag>{detail.bpm} BPM</Tag>
               <Tag>{detail.bars} bars</Tag>
               <Tag>{referenceNoteCount(detail)} notes</Tag>
+              <Tag>{detail.loopType || 'unknown'}</Tag>
               <Tag>{referenceLayout(detail)}</Tag>
               <Tag>{referenceRoleSummary(detail)}</Tag>
             </Space>
+            <FormGrid>
+              <Field label="Loop Type">
+                <Select
+                  value={detail.loopType || 'unknown'}
+                  onChange={value => onUpdate(detail, { loopType: value })}
+                  options={[
+                    { label: 'Hook Melody', value: 'hook_melody' },
+                    { label: 'Arp Loop', value: 'arp_loop' },
+                    { label: 'Chord Melody', value: 'chord_melody' },
+                    { label: 'Unknown', value: 'unknown' },
+                  ]}
+                />
+              </Field>
+              <Field label="Layout">
+                <Select
+                  value={detail.layout || referenceLayout(detail)}
+                  onChange={value => onUpdate(detail, { layout: value })}
+                  options={[
+                    { label: 'single_line', value: 'single_line' },
+                    { label: 'arp_with_topline', value: 'arp_with_topline' },
+                    { label: 'integrated_chord_melody', value: 'integrated_chord_melody' },
+                  ]}
+                />
+              </Field>
+              <Field label="Rating">
+                <InputNumber value={detail.rating || 4} min={1} max={5} onChange={value => onUpdate(detail, { rating: Number(value || 4) })} />
+              </Field>
+              <Field label="Approved"><Switch checked={detail.approved !== false} onChange={checked => onUpdate(detail, { approved: checked })} /></Field>
+              <Field label="Tags" full>
+                <Select
+                  mode="tags"
+                  value={detail.tags || []}
+                  onChange={tags => onUpdate(detail, { tags })}
+                  options={[]}
+                />
+              </Field>
+              <Field label="Notes" full>
+                <Input.TextArea value={detail.notes || ''} onChange={event => onUpdate(detail, { notes: event.target.value })} rows={3} />
+              </Field>
+            </FormGrid>
             {detail.warnings.length > 0 && (
               <div className="style-manager__reference-warnings">
                 {detail.warnings.map(warning => <Tag key={warning} color="orange">{warning}</Tag>)}

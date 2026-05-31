@@ -1,5 +1,7 @@
 import type { ChordEntry, NoteEvent } from './composition';
 
+export type MidiIdeaLoopType = 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
+
 export interface MidiIdeaGenerateRequest {
   style: string;
   subStyle: string;
@@ -7,6 +9,7 @@ export interface MidiIdeaGenerateRequest {
   bpm: number;
   bars: number;
   count?: number;
+  loopType?: MidiIdeaLoopType;
   modelId: number;
 }
 
@@ -26,6 +29,7 @@ export interface MidiIdea {
   mode: string;
   bpm: number;
   bars: number;
+  loopType?: Exclude<MidiIdeaLoopType, 'mixed_batch'>;
   layout?: 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
   voicingStyle?: string;
   instrument: MidiIdeaInstrument;

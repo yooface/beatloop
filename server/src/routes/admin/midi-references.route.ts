@@ -88,6 +88,12 @@ router.put('/:id', async (req, res, next) => {
       enabled: req.body.enabled,
       title: req.body.title,
       quality: req.body.quality,
+      loopType: req.body.loopType,
+      layout: req.body.layout,
+      rating: req.body.rating,
+      approved: req.body.approved,
+      tags: req.body.tags,
+      notes: req.body.notes,
     });
     if (!updated) {
       res.status(404).json({ error: 'MIDI reference not found' });

@@ -20,6 +20,12 @@
     color: var(--text-secondary);
   }
 
+  &__hint {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-tertiary);
+  }
+
   &__select {
     width: 100%;
   }

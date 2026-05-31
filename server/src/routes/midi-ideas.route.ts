@@ -16,6 +16,7 @@ function validateRequest(body: Partial<MidiIdeaGenerateRequest>): string[] {
   if (!body.bpm || typeof body.bpm !== 'number' || body.bpm < 40 || body.bpm > 200) errors.push('bpm must be 40-200');
   if (!body.bars || typeof body.bars !== 'number' || body.bars < 1 || body.bars > 16) errors.push('bars must be 1-16');
   if (body.count !== undefined && (typeof body.count !== 'number' || body.count < 1 || body.count > 12)) errors.push('count must be 1-12');
+  if (body.loopType !== undefined && !['hook_melody', 'arp_loop', 'chord_melody', 'mixed_batch'].includes(body.loopType)) errors.push('loopType is invalid');
   if (!body.modelId || typeof body.modelId !== 'number') errors.push('modelId is required');
   return errors;
 }
@@ -38,6 +39,7 @@ router.post('/generate', authOptional, async (req, res, next) => {
     bpm: body.bpm!,
     bars: body.bars!,
     count: body.count,
+    loopType: body.loopType || 'mixed_batch',
     modelId: body.modelId!,
   };
 
@@ -49,6 +51,7 @@ router.post('/generate', authOptional, async (req, res, next) => {
       bpm: request.bpm,
       bars: request.bars,
       count: request.count || 8,
+      loopType: request.loopType,
       modelId: request.modelId,
     });
 

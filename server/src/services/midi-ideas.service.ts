@@ -1,5 +1,5 @@
 import type { ChordEntry, CompositionPlan, CompositionTrack, GMInstrumentPool, GMInstrumentPoolItem, NoteEvent } from '../types/composition';
-import type { MidiIdea, MidiIdeaGenerateRequest } from '../types/midi-ideas';
+import type { MidiIdea, MidiIdeaGenerateRequest, MidiIdeaLoopType } from '../types/midi-ideas';
 import type { IAIProvider, PromptPayload } from './ai';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -9,10 +9,11 @@ import { getStyleById, styleRowToPreset } from '../db/repositories';
 import { GM_MELODIC } from '../data/gm-instruments';
 import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-gm-instrument-pools';
 import { config } from '../config';
-import { findCuratedMidiReferences, formatReferencesForPrompt } from './midi-reference.service';
+import { findCuratedMidiReferences, formatReferencesForPrompt, type ReferenceLayout } from './midi-reference.service';
 
 type ScaleName = 'natural_minor' | 'harmonic_minor' | 'minor_pentatonic' | 'blues_minor';
 type IdeaLayout = 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
+type IdeaLoopType = Exclude<MidiIdeaLoopType, 'mixed_batch'>;
 
 interface CompactMelodyNote {
   degree: string;
@@ -43,6 +44,7 @@ interface CompactIdea {
   mode?: string;
   bpm?: number;
   bars?: number;
+  loopType?: IdeaLoopType;
   layout?: IdeaLayout;
   voicingStyle?: string;
   instrument?: { program?: number; programName?: string; role?: string; family?: string };
@@ -57,6 +59,14 @@ interface IdeaPromptContext {
   primary: GMInstrumentPoolItem[];
   harmony: GMInstrumentPoolItem[];
   texture: GMInstrumentPoolItem[];
+}
+
+interface TargetAssignment {
+  index: number;
+  label: string;
+  loopType: IdeaLoopType;
+  layout: ReferenceLayout;
+  candidates: GMInstrumentPoolItem[];
 }
 
 const NOTE_PC: Record<string, number> = {
@@ -136,6 +146,31 @@ const DEFAULT_GM_POOL: GMInstrumentPool = {
     { program: 98, programName: GM_MELODIC[98], family: 'fx', weight: 45, hint: 'crystal accent' },
     { program: 99, programName: GM_MELODIC[99], family: 'fx', weight: 35, hint: 'atmospheric bed' },
   ],
+};
+
+const LOOP_TYPE_LABELS: Record<IdeaLoopType | 'mixed_batch', string> = {
+  hook_melody: 'Hook Melody',
+  arp_loop: 'Arp Loop',
+  chord_melody: 'Chord Melody',
+  mixed_batch: 'Mixed Batch',
+};
+
+const LOOP_TYPE_LAYOUT: Record<IdeaLoopType, ReferenceLayout> = {
+  hook_melody: 'single_line',
+  arp_loop: 'arp_with_topline',
+  chord_melody: 'integrated_chord_melody',
+};
+
+const LAYOUT_LOOP_TYPE: Record<ReferenceLayout, IdeaLoopType> = {
+  single_line: 'hook_melody',
+  arp_with_topline: 'arp_loop',
+  integrated_chord_melody: 'chord_melody',
+};
+
+const LOOP_TYPE_FAMILIES: Record<IdeaLoopType, string[]> = {
+  hook_melody: ['bell', 'flute', 'lead', 'pluck', 'mallet', 'keys'],
+  arp_loop: ['guitar', 'keys', 'piano', 'pluck', 'mallet', 'rhodes'],
+  chord_melody: ['piano', 'keys', 'guitar', 'pad', 'strings', 'rhodes'],
 };
 
 function gm(program: number, family: string, weight: number, hint: string): GMInstrumentPoolItem {
@@ -294,6 +329,98 @@ function formatInstrumentCandidates(label: string, items: GMInstrumentPoolItem[]
   ].join('\n');
 }
 
+function normalizeLoopType(loopType: unknown): MidiIdeaLoopType {
+  return loopType === 'hook_melody'
+    || loopType === 'arp_loop'
+    || loopType === 'chord_melody'
+    || loopType === 'mixed_batch'
+    ? loopType
+    : 'mixed_batch';
+}
+
+function loopTypeFromLayoutValue(layout: unknown): IdeaLoopType {
+  if (layout === 'single_line') return 'hook_melody';
+  if (layout === 'arp_with_topline') return 'arp_loop';
+  if (layout === 'integrated_chord_melody' || layout === 'integrated') return 'chord_melody';
+  return 'arp_loop';
+}
+
+function buildTargetAssignments(loopTypeInput: MidiIdeaLoopType | undefined, count: number, pool?: GMInstrumentPool): TargetAssignment[] {
+  const loopType = normalizeLoopType(loopTypeInput);
+  const concrete: IdeaLoopType[] = loopType === 'mixed_batch'
+    ? Array.from({ length: count }, (_, index) => {
+        const fixed: Record<number, IdeaLoopType[]> = {
+          1: ['arp_loop'],
+          2: ['hook_melody', 'arp_loop'],
+          3: ['hook_melody', 'arp_loop', 'chord_melody'],
+          4: ['hook_melody', 'arp_loop', 'chord_melody', 'arp_loop'],
+          5: ['hook_melody', 'arp_loop', 'chord_melody', 'hook_melody', 'arp_loop'],
+          6: ['hook_melody', 'arp_loop', 'chord_melody', 'hook_melody', 'arp_loop', 'chord_melody'],
+        };
+        const cycle = fixed[count] || ['hook_melody', 'arp_loop', 'chord_melody'];
+        return cycle[index % cycle.length];
+      })
+    : Array.from({ length: count }, () => loopType as IdeaLoopType);
+
+  const usedFamilies = new Map<string, number>();
+  const usedPrograms = new Set<number>();
+  return concrete.map((targetLoopType, index) => {
+    const candidates = pool ? selectInstrumentCandidatesForLoopType(pool, targetLoopType, usedFamilies, usedPrograms) : [];
+    for (const candidate of candidates.slice(0, 1)) {
+      if (candidate.family) usedFamilies.set(candidate.family.toLowerCase(), (usedFamilies.get(candidate.family.toLowerCase()) || 0) + 1);
+      usedPrograms.add(candidate.program);
+    }
+    return {
+      index,
+      label: String.fromCharCode(65 + index),
+      loopType: targetLoopType,
+      layout: LOOP_TYPE_LAYOUT[targetLoopType],
+      candidates,
+    };
+  });
+}
+
+function selectInstrumentCandidatesForLoopType(
+  pool: GMInstrumentPool,
+  loopType: IdeaLoopType,
+  usedFamilies = new Map<string, number>(),
+  usedPrograms = new Set<number>(),
+): GMInstrumentPoolItem[] {
+  const preferred = new Set(LOOP_TYPE_FAMILIES[loopType]);
+  const source = [...pool.primary, ...pool.harmony, ...pool.texture]
+    .filter(item => item.enabled !== false)
+    .map(item => {
+      const family = (item.family || '').toLowerCase();
+      const name = `${item.programName} ${item.hint || ''}`.toLowerCase();
+      const matchesPreferred = preferred.has(family)
+        || (preferred.has('rhodes') && name.includes('rhodes'))
+        || (preferred.has('mallet') && /marimba|vibra|glock|celesta|music box/.test(name))
+        || (preferred.has('pluck') && /pluck|muted|guitar/.test(name));
+      const familyPenalty = (usedFamilies.get(family) || 0) * 18;
+      const programPenalty = usedPrograms.has(item.program) ? 30 : 0;
+      return {
+        item,
+        score: Math.max(1, item.weight + (matchesPreferred ? 28 : 0) - familyPenalty - programPenalty),
+      };
+    })
+    .sort((a, b) => b.score - a.score || a.item.program - b.item.program);
+  const unique = new Map<number, GMInstrumentPoolItem>();
+  for (const entry of source) {
+    if (!unique.has(entry.item.program)) unique.set(entry.item.program, entry.item);
+  }
+  return [...unique.values()].slice(0, 8);
+}
+
+function formatTargetAssignments(assignments: TargetAssignment[]): string {
+  return assignments.map(assignment => [
+    `Idea ${assignment.label}:`,
+    `- targetLoopType: ${assignment.loopType}`,
+    `- targetLayout: ${assignment.layout}`,
+    `- instrumentCandidates:`,
+    ...assignment.candidates.map(item => `  - ${item.program} ${item.programName} | family=${item.family} | weight=${item.weight}${item.hint ? ` | ${item.hint}` : ''}`),
+  ].join('\n')).join('\n\n');
+}
+
 function saveAiPromptDebug(req: MidiIdeaGenerateRequest, prompt: PromptPayload, mode: 'standard' | 'reference'): void {
   if (!config.debugSavePrompts) return;
   try {
@@ -310,6 +437,7 @@ function saveAiPromptDebug(req: MidiIdeaGenerateRequest, prompt: PromptPayload, 
       `BPM: ${req.bpm}`,
       `Bars: ${req.bars}`,
       `Count: ${req.count || '-'}`,
+      `Loop Type: ${normalizeLoopType(req.loopType)}`,
       `Model ID: ${req.modelId}`,
       `Max Tokens: ${prompt.maxTokens}`,
       `Temperature: ${prompt.temperature}`,
@@ -547,6 +675,9 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
     || raw.layout === 'integrated_chord_melody'
     ? raw.layout
     : 'melody_with_context';
+  const loopType: IdeaLoopType = raw.loopType === 'hook_melody' || raw.loopType === 'arp_loop' || raw.loopType === 'chord_melody'
+    ? raw.loopType
+    : loopTypeFromLayoutValue(layout);
   const chords = normalizeCompactChords(raw.chords, requestedBars);
   const melody = normalizeCompactMelody(raw.melody, requestedBars);
   const compiled = validateAndCompileMelody(melody, chords, scale, key);
@@ -571,6 +702,7 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
     mode: raw.mode || scale,
     bpm: Math.max(40, Math.min(200, Math.round(safeNumber(raw.bpm, req.bpm)))),
     bars: requestedBars,
+    loopType,
     layout,
     voicingStyle: typeof raw.voicingStyle === 'string' ? raw.voicingStyle : '',
     instrument: {
@@ -700,6 +832,9 @@ function compactFromReferenceIdea(raw: any, index: number, req: MidiIdeaGenerate
     mode: typeof source.mode === 'string' ? source.mode : 'minor',
     bpm: safeNumber(source.bpm, req.bpm),
     bars,
+    loopType: source.loopType === 'hook_melody' || source.loopType === 'arp_loop' || source.loopType === 'chord_melody'
+      ? source.loopType
+      : loopTypeFromLayoutValue(source.layout),
     layout: normalizeReferenceLayout(source.layout),
     primaryInstrument: source.primaryInstrument && typeof source.primaryInstrument === 'object'
       ? source.primaryInstrument
@@ -812,17 +947,51 @@ Hard requirements:
 async function buildReferenceIdeasPrompt(req: MidiIdeaGenerateRequest): Promise<PromptPayload | null> {
   if (!config.useMelodyDslReferences) return null;
 
-  const references = await findCuratedMidiReferences({
-    styleId: req.style,
-    subStyleId: req.subStyle,
-    bpm: req.bpm,
-    bars: req.bars,
-    limit: 3,
-  });
-  if (references.length === 0) return null;
-
   const count = Math.max(1, Math.min(6, Math.round(req.count || 3)));
-  const referenceText = formatReferencesForPrompt(references);
+  const instrumentContext = await buildIdeaPromptContext(req);
+  const candidatePool: GMInstrumentPool = {
+    primary: instrumentContext.primary,
+    harmony: instrumentContext.harmony,
+    texture: instrumentContext.texture,
+  };
+  const assignments = buildTargetAssignments(req.loopType, count, candidatePool);
+  const layouts = [...new Set(assignments.map(assignment => assignment.layout))];
+  const referenceSections: string[] = [];
+  const referenceWarnings: string[] = [];
+  let totalReferences = 0;
+
+  for (const layout of layouts) {
+    const refs = await findCuratedMidiReferences({
+      styleId: req.style,
+      subStyleId: req.subStyle,
+      bpm: req.bpm,
+      bars: req.bars,
+      targetLayout: layout,
+      limit: 3,
+    });
+    if (refs.length === 0) {
+      referenceWarnings.push(`No approved ${layout} references found for ${req.style}/${req.subStyle}.`);
+      continue;
+    }
+    const targetLoopType = LAYOUT_LOOP_TYPE[layout];
+    const matching = refs.filter(ref => ref.layout === layout || ref.loopType === targetLoopType).length;
+    if (matching < Math.min(2, refs.length)) {
+      referenceWarnings.push(`Not enough ${layout} references, fallback to general ${req.subStyle} references.`);
+    }
+    totalReferences += refs.length;
+    referenceSections.push([
+      `REFERENCE GROUP: ${LOOP_TYPE_LABELS[targetLoopType]} / ${layout}`,
+      formatReferencesForPrompt(refs),
+    ].join('\n'));
+  }
+  if (totalReferences === 0) return null;
+
+  const requestedLoopType = normalizeLoopType(req.loopType);
+  const assignmentText = formatTargetAssignments(assignments);
+  const referenceText = referenceSections.join('\n\n');
+  const warningText = referenceWarnings.length
+    ? `\nReference warnings:\n${referenceWarnings.map(warning => `- ${warning}`).join('\n')}\n`
+    : '';
 
   return {
     maxTokens: 16384,
@@ -845,7 +1014,8 @@ Rules:
 - Generate new melodies, not copies of the references.
 - Focus on ${req.style} / ${req.subStyle} melodic loops, including single-line hooks, arpeggiated chord loops, and integrated chord-melody loops when the references support them.
 - Do not always generate single-line bell melodies.
-- Choose layout based on the references.
+- Follow each idea's assigned targetLoopType and targetLayout exactly.
+- Use the matching reference group for each idea's targetLayout.
 - If references contain stacked notes, long chord tones, or arpeggios, generate noteDsl with harmony/arp/topline roles.
 - Use simple but catchy minor-key motifs, repeated with small variations.
 - Keep enough space for drums and 808.
@@ -862,16 +1032,26 @@ Rules:
 - Supported note roles: topline, hook, arp, harmony, low_harmony, ornament, landing, repeat, resolve.
 
 Instrument selection:
-- arp_with_topline: choose guitar, piano, Rhodes, pluck, or mallet.
-- integrated_chord_melody: choose piano, guitar, Rhodes, or pad.
-- single_line: choose bell, flute, lead, or pluck.
+- Loop Type provides structural direction and instrument-family preference, not a hard instrument rule.
+- Choose primaryInstrument only from the provided idea-level instrumentCandidates.
+- Prefer variety across the batch while staying style-appropriate.
+- Do not always use bell/music box for hook melodies.
+- Do not always use guitar for arp loops.
 - Do not use bell/music box for every idea.
+
+Loop Type rules:
+- hook_melody: Generate a simple catchy single-line hook. Use hook, topline, landing, ornament, repeat roles. Do not generate sustained chord stacks or dense arpeggios.
+- arp_loop: Generate an arpeggiated loop with optional topline. Use arp, harmony, topline, landing roles. Use repeated rhythmic cells and small variations.
+- chord_melody: Generate an integrated chord-melody loop. Use harmony, low_harmony, topline, hook, landing roles. Include sustained harmony tones and a simple top melody without overcrowding low register.
+- mixed_batch: Follow each assigned idea target; do not output loopType=mixed_batch for any single idea.
 
 Output ONLY JSON with this shape:
 {
   "ideas": [
     {
+      "id": "A",
       "title": "...",
+      "loopType": "hook_melody | arp_loop | chord_melody",
       "key": "${req.key || 'F minor'}",
       "scale": "natural_minor",
       "bpm": ${req.bpm},
@@ -902,12 +1082,21 @@ SubStyle: ${req.subStyle}
 Key: ${req.key || 'F minor'}
 BPM: ${req.bpm}
 Bars: ${req.bars}
+Target Loop Type: ${requestedLoopType} (${LOOP_TYPE_LABELS[requestedLoopType]})
+
+Idea-level target layout assignment:
+${assignmentText}
+${warningText}
 
 Reference Examples:
 ${referenceText}
 
 Hard requirements:
 - Return exactly ${count} ideas.
+- Every idea.id must match its assigned label: ${assignments.map(assignment => assignment.label).join(', ')}.
+- Every idea.loopType must match its assigned targetLoopType.
+- Every idea.layout must match its assigned targetLayout.
+- Every idea.primaryInstrument must be chosen from that idea's instrumentCandidates.
 - Each idea must include noteDsl covering the requested loop shape.
 - If layout = single_line, use 1 to 6 topline notes per bar.
 - If layout = arp_with_topline or integrated_chord_melody, allow harmony/arp notes in addition to topline notes.
@@ -989,7 +1178,7 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest): Co
     tracks,
     usageGuide: {
       perTrack: [],
-      overallNotes: `Beat idea: ${idea.title}. Layout: ${layout}. ${idea.description}`,
+      overallNotes: `Beat idea: ${idea.title}. Request loop type: ${normalizeLoopType(req.loopType)}. Idea loop type: ${idea.loopType || loopTypeFromLayoutValue(layout)}. Layout: ${layout}. ${idea.description}`,
     },
   };
 }

@@ -148,6 +148,7 @@ export interface MidiIdeaGenerateRequest {
   bpm: number;
   bars: number;
   count?: number;
+  loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
   modelId: number;
 }
 
@@ -160,6 +161,7 @@ export interface MidiIdea {
   mode: string;
   bpm: number;
   bars: number;
+  loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody';
   layout?: 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
   voicingStyle?: string;
   instrument: {

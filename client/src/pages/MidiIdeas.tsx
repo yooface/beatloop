@@ -151,6 +151,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [selectedMode, setSelectedMode] = useState(savedContext?.mode || 'minor');
   const [bpm, setBpm] = useState(savedContext?.bpm || 86);
   const [bars, setBars] = useState(savedContext?.bars || 8);
+  const [loopType, setLoopType] = useState<'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch'>(savedContext?.loopType || 'mixed_batch');
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
   const restoredFromHistoryRef = useRef(false);
@@ -206,6 +207,7 @@ const MidiIdeas = observer(function MidiIdeas() {
       mode,
       bpm: first.bpm,
       bars: first.bars,
+      loopType: 'mixed_batch',
       selectedIdeaId: selectedId,
     });
     setSelectedIdeaId(selectedId);
@@ -264,6 +266,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         key: selectedKey,
         bpm,
         bars,
+        loopType,
         count: DEFAULT_IDEA_COUNT,
         modelId: aiStore.selectedModelId,
       }, userStore.authHeaders);
@@ -275,6 +278,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         mode: selectedMode,
         bpm,
         bars,
+        loopType,
         selectedIdeaId: selectedId,
       });
       setSelectedIdeaId(selectedId);
@@ -317,6 +321,8 @@ const MidiIdeas = observer(function MidiIdeas() {
             bars={bars}
             onBpmChange={setBpm}
             onBarsChange={setBars}
+            loopType={loopType}
+            onLoopTypeChange={setLoopType}
           />
           <GenerateButton
             onClick={handleGenerate}
@@ -367,6 +373,8 @@ const MidiIdeas = observer(function MidiIdeas() {
                 </div>
 
                 <div className="midi-ideas-detail__tags">
+                  {selectedIdea.loopType && <Tag color="purple">{selectedIdea.loopType}</Tag>}
+                  {selectedIdea.layout && <Tag>{selectedIdea.layout}</Tag>}
                   {selectedIdea.moodTags.map(tag => <Tag key={tag}>{tag}</Tag>)}
                 </div>
 

@@ -11,6 +11,8 @@ interface Props {
   onBarsChange: (b: number) => void;
   recommendedKeys?: string[];
   bpmRange?: [number, number];
+  loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
+  onLoopTypeChange?: (loopType: 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch') => void;
 }
 
 const KEY_ROOTS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -35,7 +37,7 @@ function parseKey(full: string): { keyRoot: string; mode: string } {
   return { keyRoot: root, mode };
 }
 
-export default function ParameterPanel({ keyRoot, mode, onKeyChange, bpm, bars, onBpmChange, onBarsChange, recommendedKeys, bpmRange }: Props) {
+export default function ParameterPanel({ keyRoot, mode, onKeyChange, bpm, bars, onBpmChange, onBarsChange, recommendedKeys, bpmRange, loopType, onLoopTypeChange }: Props) {
   const recParsed = (recommendedKeys || []).map(parseKey);
 
   const rootOptions = [
@@ -69,6 +71,30 @@ export default function ParameterPanel({ keyRoot, mode, onKeyChange, bpm, bars, 
   return (
     <div className="parameter-panel">
       <div className="parameter-panel__title">参数设置</div>
+
+      {loopType && onLoopTypeChange && (
+        <div className="parameter-panel__field">
+          <label className="parameter-panel__label">Loop Type</label>
+          <Select
+            value={loopType}
+            onChange={onLoopTypeChange}
+            className="parameter-panel__select"
+            classNames={{ popup: { root: 'parameter-panel__select-dropdown' } }}
+            options={[
+              { label: 'Hook Melody - 单线条旋律', value: 'hook_melody' },
+              { label: 'Arp Loop - 分解和弦', value: 'arp_loop' },
+              { label: 'Chord Melody - 和弦旋律', value: 'chord_melody' },
+              { label: 'Mixed Batch - 混合灵感', value: 'mixed_batch' },
+            ]}
+          />
+          <div className="parameter-panel__hint">
+            {loopType === 'hook_melody' && '适合找主旋律 hook，自己加和弦、808 和鼓组。'}
+            {loopType === 'arp_loop' && '分解和弦、律动型 loop，作为 beat 主体灵感。'}
+            {loopType === 'chord_melody' && '和弦 + 顶部旋律一体的完整 loop 灵感。'}
+            {loopType === 'mixed_batch' && '一次生成多种 loop 形态，没有明确方向时找灵感。'}
+          </div>
+        </div>
+      )}
 
       <div className="parameter-panel__field">
         <label className="parameter-panel__label">调式 {recDisplay}</label>

@@ -8,6 +8,7 @@ export interface MidiIdeasContext {
   mode: string;
   bpm: number;
   bars: number;
+  loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
   selectedIdeaId?: string | null;
 }
 
