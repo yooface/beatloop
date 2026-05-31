@@ -318,8 +318,6 @@ export default function StyleSelector({
   return (
     <>
       <div className="style-selector">
-        <div className="style-selector__label">风格</div>
-
         <button className="style-selector__current" onClick={() => openBrowser('recommended')}>
           {selectedEntry ? (
             <>

@@ -99,7 +99,12 @@ const BottomPlayer = observer(function BottomPlayer() {
 
   return (
     <footer className={`bottom-player${hasPlan ? ' bottom-player--active' : ''}${playerStore.isPlaying ? ' bottom-player--playing' : ''}`}>
-      <div className="bottom-player__now">
+      <div
+        className={`bottom-player__now${hasPlan ? ' bottom-player__now--clickable' : ''}`}
+        onClick={handleDetails}
+        title={hasPlan ? '查看详情' : undefined}
+        role={hasPlan ? 'button' : undefined}
+      >
         <div className="bottom-player__art">
           <span className="bottom-player__wave" aria-hidden="true">
             <span />
@@ -208,18 +213,15 @@ const BottomPlayer = observer(function BottomPlayer() {
             <span>星标</span>
           </button>
         )}
-        <button type="button" className="bottom-player__tool-btn" onClick={handleDetails} disabled={!hasPlan}>
-          <Icon icon="mdi:file-music-outline" />
-          <span>详情</span>
-        </button>
         <button
           type="button"
-          className="bottom-player__tool-btn"
+          className="bottom-player__tool-btn bottom-player__tool-btn--icon-only"
           onClick={() => downloadCurrentPlan().catch(() => {})}
           disabled={!hasPlan}
+          title="下载 MIDI"
+          aria-label="下载 MIDI"
         >
           <Icon icon="mdi:download" />
-          <span>MIDI</span>
         </button>
       </div>
     </footer>

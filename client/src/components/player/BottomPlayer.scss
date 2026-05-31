@@ -26,6 +26,14 @@
   &__now {
     gap: 12px;
     min-width: 0;
+
+    &--clickable {
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 4px 8px;
+      margin: -4px -8px;
+      transition: background 0.15s ease;
+    }
   }
 
   &__art {
@@ -309,6 +317,21 @@
       color: var(--star);
       border-color: var(--star);
       background: var(--star-muted);
+    }
+
+    &--icon-only {
+      width: 32px;
+      height: 32px;
+      min-height: auto;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+
+      svg {
+        width: 18px;
+        height: 18px;
+      }
     }
   }
 }
