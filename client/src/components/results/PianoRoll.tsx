@@ -25,7 +25,7 @@ const NOTE_MIN_H = 6;
 
 const WHITE_KEYS = new Set([0, 2, 4, 5, 7, 9, 11]);
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const DRUM_TYPES = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
 
 export const TRACK_COLORS: Record<string, string> = {
   chords: '#1677ff',
@@ -35,11 +35,21 @@ export const TRACK_COLORS: Record<string, string> = {
   pad: '#13c2c2',
   fx: '#f759ab',
   kick: '#fa8c16',
+  808: '#722ed1',
   snare: '#fa541c',
   clap: '#faad14',
   hihat: '#fadb14',
   percussion: '#eb2f96',
   drumKit: '#fa8c16',
+  oh: '#13c2c2',
+  crash: '#eb2f96',
+  cowbell: '#faad14',
+  tom: '#fa541c',
+  ride: '#fadb14',
+  rimshot: '#fa8c16',
+  tambourine: '#a0d911',
+  shaker: '#52c41a',
+  perc: '#722ed1',
   riser: '#2f54eb',
   oneShot: '#a0d911',
 };

@@ -14,7 +14,12 @@ const TPB = 480;
 /** Track types that should use drum templates instead of AI-generated notes */
 const DRUM_TRACK_TYPES: Set<TrackType> = new Set([
   'kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit',
+  '808', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc',
 ]);
+
+function hasCompiledDrumNotes(track: CompositionTrack): boolean {
+  return track.notes.length > 1 || track.notes.some(note => note.velocity > 1);
+}
 
 export async function compileCompositionToMidi(plan: CompositionPlan): Promise<CompileResult> {
   const { meta, tracks, chordProgression } = plan;
@@ -63,7 +68,7 @@ export async function compileCompositionToMidi(plan: CompositionPlan): Promise<C
     // Notes: use drum templates for drum tracks, AI notes for melodic tracks
     const isDrumTrack = DRUM_TRACK_TYPES.has(track.type);
     const notes = isDrumTrack
-      ? (drumNotes.get(track.type) || [])
+      ? (hasCompiledDrumNotes(track) ? track.notes : (drumNotes.get(track.type) || []))
       : track.notes;
 
     for (const note of notes) {

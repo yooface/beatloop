@@ -184,13 +184,29 @@ router.post('/', authOptional, validateGenerateRequest, async (req, res, next) =
 
     try {
       const drumNotes = await drumPatternService.compileAllDrums(compositionPlan.meta.subStyle, compositionPlan.meta.bars);
-      const drumTypes = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+      const drumTypes = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
       const drumCounts: Record<string, number> = {};
+      const existingTypes = new Set((compositionPlan.tracks as any[]).map(track => track.type));
       for (const track of compositionPlan.tracks as any[]) {
         if (drumTypes.has(track.type) && drumNotes.has(track.type)) {
           track.notes = drumNotes.get(track.type);
           drumCounts[track.type] = track.notes?.length || 0;
         }
+      }
+      for (const [type, notes] of drumNotes.entries()) {
+        if (!drumTypes.has(type) || existingTypes.has(type)) continue;
+        (compositionPlan.tracks as any[]).push({
+          name: type === 'oh' ? 'Open Hat' : type === '808' ? '808' : type.charAt(0).toUpperCase() + type.slice(1),
+          type,
+          kind: 'drum',
+          midiChannel: 9,
+          role: 'rhythm',
+          importance: type === 'kick' || type === 'snare' || type === 'hihat' ? 'primary' : 'support',
+          density: notes.length > compositionPlan.meta.bars * 6 ? 'dense' : notes.length > compositionPlan.meta.bars * 3 ? 'medium' : 'sparse',
+          behavior: 'Generated from uploaded drum MIDI kit part.',
+          notes,
+        });
+        drumCounts[type] = notes.length;
       }
       logGenerate(requestId, 'Drum templates merged', drumCounts);
     } catch (err) {

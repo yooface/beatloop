@@ -1,5 +1,6 @@
 import type { NoteEvent } from '../types/composition';
 import { getDrumTemplatesByStyle, type DrumTemplateRow } from '../db/repositories';
+import { buildDrumMidiKitPromptDescription, compileDrumMidiKit } from './drum-midi-kit.service';
 
 interface DrumStep {
   pos: number;
@@ -90,6 +91,9 @@ export class DrumPatternService {
     styleId: string,
     bars: number,
   ): Promise<Map<string, NoteEvent[]>> {
+    const midiKitNotes = await compileDrumMidiKit(styleId, bars);
+    if (midiKitNotes && midiKitNotes.size > 0) return midiKitNotes;
+
     const templates = await getDrumTemplatesByStyle(styleId);
     const result = new Map<string, NoteEvent[]>();
 
@@ -106,6 +110,9 @@ export class DrumPatternService {
    * Convert drum templates to a structured JSON description for AI prompt injection.
    */
   async buildPromptDescription(styleId: string): Promise<string> {
+    const midiKitDescription = await buildDrumMidiKitPromptDescription(styleId);
+    if (midiKitDescription) return midiKitDescription;
+
     const templates = await getDrumTemplatesByStyle(styleId);
     if (templates.length === 0) return '';
 

@@ -160,7 +160,7 @@ function repairTruncated(text: string): string | null {
   return repaired;
 }
 
-const DRUM_TYPES = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
 
 function inferTrackKind(type: unknown): string {
   if (typeof type !== 'string') return 'melodic';
@@ -175,7 +175,7 @@ function inferTrackRole(type: unknown): string {
   if (type === 'melody') return 'lead';
   if (type === 'counterMelody') return 'counter';
   if (type === 'pad' || type === 'fx' || type === 'riser') return 'texture';
-  if (type === 'kick' || type === 'snare' || type === 'clap' || type === 'hihat' || type === 'percussion' || type === 'drumKit') return 'rhythm';
+  if (DRUM_TYPES.has(type)) return 'rhythm';
   if (type === 'oneShot') return 'accent';
   return type;
 }

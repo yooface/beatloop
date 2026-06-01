@@ -8,7 +8,7 @@ interface PreviewTrack {
   notes: { beat: number; duration: number; midiNote: number; velocity: number }[];
 }
 
-const DRUM_TYPES = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
 
 interface SynthVoice {
   attack: number;

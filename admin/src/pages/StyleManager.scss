@@ -480,6 +480,53 @@
     line-height: 1.6;
   }
 
+  &__drum-midi {
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    padding: 16px;
+    background: var(--admin-card);
+    display: grid;
+    gap: 14px;
+  }
+
+  &__drum-midi-list {
+    background: transparent;
+  }
+
+  &__drum-midi-kit {
+    display: grid;
+    gap: 14px;
+  }
+
+  &__drum-midi-upload {
+    display: grid;
+    gap: 10px;
+  }
+
+  &__drum-midi-upload-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  &__drum-midi-detail {
+    display: grid;
+    gap: 16px;
+
+    pre {
+      margin: 8px 0 0;
+      padding: 12px;
+      border: 1px solid var(--admin-border);
+      border-radius: 8px;
+      background: var(--admin-bg);
+      color: var(--admin-text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  }
+
   &__translate-btn {
     display: inline-flex;
     align-items: center;

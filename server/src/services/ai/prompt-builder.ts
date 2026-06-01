@@ -23,7 +23,7 @@ Use it as your primary creative guide — NOT generic jazz harmony.
 
 ## Drum Tracks (IMPORTANT)
 You MUST include these drum tracks in every beat: kick, snare, hihat.
-Optionally add: clap, percussion, drumKit.
+Optionally add: 808, clap, oh, crash, cowbell, tom, ride, rimshot, tambourine, shaker, perc, percussion, drumKit.
 Each drum track uses its instrument name as the "type" field, midiChannel: 9, and exactly
 ONE placeholder note (the MIDI compiler replaces it with authentic patterns):
   { "beat": 0, "duration": 0.25, "midiNote": <GM note from template>, "velocity": 1 }
@@ -102,7 +102,7 @@ CC91: Reverb Send — match the style: ambient/cloudy styles 80-100, tight/aggre
 4. Beats monotonically non-decreasing per track.
 5. chordProgression: [{ "bar": integer, "chord": string, "beats": number }]
 6. Track "type" MUST be one of: chords, melody, counterMelody, bass, pad, fx,
-   kick, snare, clap, hihat, percussion, drumKit, riser, oneShot.
+   kick, 808, snare, clap, hihat, oh, crash, cowbell, tom, ride, rimshot, tambourine, shaker, perc, percussion, drumKit, riser, oneShot.
 7. Melodic tracks MUST have a SPECIFIC instrument: "program" (GM number) + "programName"
    MUST match an instrument from the "Instrument Selection & Orchestration" section.
    Example: { "program": 5, "programName": "Rhodes" } or { "program": 75, "programName": "Pan Flute" }.

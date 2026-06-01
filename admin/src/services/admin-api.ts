@@ -69,6 +69,35 @@ export interface DrumTemplateData {
   steps: string; description: string;
 }
 
+export interface DrumMidiPartData {
+  id: string;
+  kitId: string;
+  instrument: string;
+  originalFileName: string;
+  filePath: string;
+  bpm: number;
+  bars: number;
+  noteCount: number;
+  targetMidiNote: number;
+  patternCard: string;
+  notesJson: Array<{ beat: number; duration: number; midiNote: number; velocity: number }>;
+  warnings: string[];
+  createdAt?: string;
+}
+
+export interface DrumMidiKitData {
+  id: string;
+  styleId: string;
+  name: string;
+  enabled: boolean;
+  quality: 'curated' | 'draft';
+  rating: number;
+  notes: string;
+  parts: DrumMidiPartData[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface MidiReferenceData {
   id: string;
   styleId: string;
@@ -147,6 +176,31 @@ export const createDrum = (styleId: string, data: Partial<DrumTemplateData>) =>
   request<{ id: number }>(`/drums/${styleId}`, { method: 'POST', body: JSON.stringify(data) });
 export const deleteDrum = (styleId: string, drumId: number) =>
   request<{ ok: boolean }>(`/drums/${styleId}/${drumId}`, { method: 'DELETE' });
+
+export const fetchDrumMidiKits = (styleId: string) =>
+  request<{ kits: DrumMidiKitData[] }>(`/drum-midi-kits?styleId=${encodeURIComponent(styleId)}`);
+export const createDrumMidiKit = (styleId: string, name?: string) =>
+  request<{ kit: DrumMidiKitData }>('/drum-midi-kits', { method: 'POST', body: JSON.stringify({ styleId, name }) });
+export const updateDrumMidiKit = (id: string, data: Partial<Pick<DrumMidiKitData, 'name' | 'enabled' | 'quality' | 'rating' | 'notes'>>) =>
+  request<{ kit: DrumMidiKitData }>(`/drum-midi-kits/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const deleteDrumMidiKit = (id: string) =>
+  request<{ ok: boolean }>(`/drum-midi-kits/${id}`, { method: 'DELETE' });
+
+export async function uploadDrumMidiPart(kitId: string, form: FormData): Promise<{ part: DrumMidiPartData }> {
+  const resp = await fetch(`${BASE}/drum-midi-kits/${kitId}/parts`, {
+    method: 'POST',
+    headers: { 'x-admin-key': authStore.getKey() },
+    body: form,
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ error: resp.statusText }));
+    throw new Error(err.error || `Request failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+export const deleteDrumMidiPart = (partId: string) =>
+  request<{ ok: boolean }>(`/drum-midi-kits/parts/${partId}`, { method: 'DELETE' });
 
 export const fetchAllPrompts = () => request<{ prompts: PromptTemplateData[] }>('/prompts');
 export const updatePrompt = (id: string, content: string) =>

@@ -10,6 +10,7 @@ import usersRouter from './users.route';
 import historyRouter from './history.route';
 import translateRouter from './translate.route';
 import midiReferencesRouter from './midi-references.route';
+import drumMidiKitsRouter from './drum-midi-kits.route';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/users', usersRouter);
 router.use('/history', historyRouter);
 router.use('/translate', translateRouter);
 router.use('/midi-references', midiReferencesRouter);
+router.use('/drum-midi-kits', drumMidiKitsRouter);
 
 export default router;

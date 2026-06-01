@@ -22,21 +22,29 @@ import {
 import { Icon } from '@iconify/react';
 import Fuse from 'fuse.js';
 import {
+  createDrumMidiKit,
   createStyle,
+  deleteDrumMidiKit,
+  deleteDrumMidiPart,
   deleteMidiReference,
   deleteStyle,
   fetchDiscoveryTags,
   fetchAllStyles,
+  fetchDrumMidiKits,
   fetchDrums,
   fetchMidiReferences,
   fetchStyleInstruments,
   generateStyleDraft,
   translateText,
+  updateDrumMidiKit,
   updateMidiReference,
   updateStyle,
   updateStyleInstruments,
+  uploadDrumMidiPart,
   uploadMidiReference,
   type DiscoveryTag,
+  type DrumMidiKitData,
+  type DrumMidiPartData,
   type DrumTemplateData,
   type GMInstrumentPool,
   type GMInstrumentPoolItem,
@@ -51,7 +59,7 @@ import './StyleManager.scss';
 
 const { Text } = Typography;
 const DRUM_PREVIEW_STEPS = 64;
-const DRUM_SAMPLE_ROLES = ['kick', 'snare', 'clap', 'hihat', 'oh', 'crash', 'percussion', 'cowbell', 'tom'];
+const DRUM_SAMPLE_ROLES = ['kick', '808', 'snare', 'clap', 'hihat', 'oh', 'crash', 'percussion', 'cowbell', 'tom'];
 const GM_POOL_ROLES: { key: GMInstrumentPoolRole; label: string; icon: string }[] = [
   { key: 'primary', label: '主旋律 / 一体化音色', icon: 'mdi:music-note' },
   { key: 'harmony', label: '和声 / 铺底音色', icon: 'mdi:piano' },
@@ -374,7 +382,10 @@ export default function StyleManager() {
   const [instruments, setInstruments] = useState<Record<string, number | null>>({});
   const [allShots, setAllShots] = useState<OneShotOption[]>([]);
   const [drumTemplates, setDrumTemplates] = useState<DrumTemplateData[]>([]);
+  const [drumMidiKits, setDrumMidiKits] = useState<DrumMidiKitData[]>([]);
   const [drumsLoading, setDrumsLoading] = useState(false);
+  const [drumMidiKitsLoading, setDrumMidiKitsLoading] = useState(false);
+  const [drumMidiUploading, setDrumMidiUploading] = useState(false);
   const [drumEditorOpen, setDrumEditorOpen] = useState(false);
   const [midiReferences, setMidiReferences] = useState<MidiReferenceData[]>([]);
   const [midiReferencesLoading, setMidiReferencesLoading] = useState(false);
@@ -447,6 +458,7 @@ export default function StyleManager() {
   useEffect(() => {
     if (!selectedId) {
       setDrumTemplates([]);
+      setDrumMidiKits([]);
       return;
     }
     setDrumsLoading(true);
@@ -454,6 +466,12 @@ export default function StyleManager() {
       .then(data => setDrumTemplates(data.drums))
       .catch(() => setDrumTemplates([]))
       .finally(() => setDrumsLoading(false));
+
+    setDrumMidiKitsLoading(true);
+    fetchDrumMidiKits(selectedId)
+      .then(data => setDrumMidiKits(data.kits))
+      .catch(() => setDrumMidiKits([]))
+      .finally(() => setDrumMidiKitsLoading(false));
   }, [selectedId]);
 
   const loadMidiReferences = async (styleId: string, subStyleId: string) => {
@@ -639,6 +657,75 @@ export default function StyleManager() {
       .finally(() => setDrumsLoading(false));
   };
 
+  const reloadDrumMidiKits = async () => {
+    if (!draft?.id) return;
+    setDrumMidiKitsLoading(true);
+    try {
+      const data = await fetchDrumMidiKits(draft.id);
+      setDrumMidiKits(data.kits);
+    } catch {
+      setDrumMidiKits([]);
+    } finally {
+      setDrumMidiKitsLoading(false);
+    }
+  };
+
+  const handleCreateDrumMidiKit = async () => {
+    if (!draft?.id) return;
+    try {
+      const data = await createDrumMidiKit(draft.id, `${draft.name} Drum Kit ${drumMidiKits.length + 1}`);
+      setDrumMidiKits(prev => [data.kit, ...prev]);
+      message.success('已创建鼓组 MIDI 套件');
+    } catch (error: any) {
+      message.error(error.message || '创建鼓组 MIDI 套件失败');
+    }
+  };
+
+  const handleUpdateDrumMidiKit = async (kit: DrumMidiKitData, patch: Partial<DrumMidiKitData>) => {
+    try {
+      const data = await updateDrumMidiKit(kit.id, patch);
+      setDrumMidiKits(prev => prev.map(item => item.id === kit.id ? data.kit : item));
+    } catch (error: any) {
+      message.error(error.message || '更新鼓组 MIDI 套件失败');
+    }
+  };
+
+  const handleDeleteDrumMidiKit = async (kit: DrumMidiKitData) => {
+    try {
+      await deleteDrumMidiKit(kit.id);
+      setDrumMidiKits(prev => prev.filter(item => item.id !== kit.id));
+      message.success('已删除鼓组 MIDI 套件');
+    } catch (error: any) {
+      message.error(error.message || '删除鼓组 MIDI 套件失败');
+    }
+  };
+
+  const handleUploadDrumMidiPart = async (kit: DrumMidiKitData, instrument: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('instrument', instrument);
+    setDrumMidiUploading(true);
+    try {
+      await uploadDrumMidiPart(kit.id, form);
+      await reloadDrumMidiKits();
+      message.success('鼓组 MIDI part 已解析并保存');
+    } catch (error: any) {
+      message.error(error.message || '上传鼓组 MIDI part 失败');
+    } finally {
+      setDrumMidiUploading(false);
+    }
+  };
+
+  const handleDeleteDrumMidiPart = async (partId: string) => {
+    try {
+      await deleteDrumMidiPart(partId);
+      await reloadDrumMidiKits();
+      message.success('已删除鼓组 MIDI part');
+    } catch (error: any) {
+      message.error(error.message || '删除鼓组 MIDI part 失败');
+    }
+  };
+
   const handleUploadMidiReference = async () => {
     if (!midiReferenceFile) {
       message.warning('请先选择 MIDI 文件');
@@ -794,7 +881,7 @@ export default function StyleManager() {
                 { key: 'basic', label: '基础信息与参数', children: <BasicParamsTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
                 { key: 'music', label: '音乐特征', children: <MusicTab draft={draft} updateDraft={updateDraft} onTranslate={handleTranslate} /> },
                 { key: 'discovery', label: '前台展示', children: <DiscoveryTab draft={draft} updateDraft={updateDraft} discoveryTags={discoveryTags} /> },
-                { key: 'sound', label: '音色池与鼓组', children: <SoundTab draft={draft} instruments={instruments} setInstruments={setInstruments} allShots={allShots} drums={drumTemplates} drumsLoading={drumsLoading} onOpenDrums={() => setDrumEditorOpen(true)} /> },
+                { key: 'sound', label: '音色池与鼓组', children: <SoundTab draft={draft} instruments={instruments} setInstruments={setInstruments} allShots={allShots} drums={drumTemplates} drumMidiKits={drumMidiKits} drumsLoading={drumsLoading || drumMidiKitsLoading} drumMidiUploading={drumMidiUploading} onOpenDrums={() => setDrumEditorOpen(true)} onCreateDrumMidiKit={handleCreateDrumMidiKit} onUpdateDrumMidiKit={handleUpdateDrumMidiKit} onDeleteDrumMidiKit={handleDeleteDrumMidiKit} onUploadDrumMidiPart={handleUploadDrumMidiPart} onDeleteDrumMidiPart={handleDeleteDrumMidiPart} /> },
                 { key: 'midi-references', label: '参考 MIDI', children: <MidiReferenceTab draft={draft} references={midiReferences} loading={midiReferencesLoading} uploading={midiReferenceUploading} form={midiReferenceForm} setForm={setMidiReferenceForm} file={midiReferenceFile} setFile={setMidiReferenceFile} onUpload={handleUploadMidiReference} onToggle={handleToggleMidiReference} onUpdate={handleUpdateMidiReference} onDelete={handleDeleteMidiReference} /> },
                 { key: 'prompt', label: 'Prompt 预览', children: <PromptPreview draft={draft} /> },
               ]}
@@ -1169,21 +1256,304 @@ function SoundTab({
   setInstruments,
   allShots,
   drums,
+  drumMidiKits,
   drumsLoading,
+  drumMidiUploading,
   onOpenDrums,
+  onCreateDrumMidiKit,
+  onUpdateDrumMidiKit,
+  onDeleteDrumMidiKit,
+  onUploadDrumMidiPart,
+  onDeleteDrumMidiPart,
 }: {
   draft: StyleData;
   instruments: Record<string, number | null>;
   setInstruments: React.Dispatch<React.SetStateAction<Record<string, number | null>>>;
   allShots: OneShotOption[];
   drums: DrumTemplateData[];
+  drumMidiKits: DrumMidiKitData[];
   drumsLoading: boolean;
+  drumMidiUploading: boolean;
   onOpenDrums: () => void;
+  onCreateDrumMidiKit: () => void;
+  onUpdateDrumMidiKit: (kit: DrumMidiKitData, patch: Partial<DrumMidiKitData>) => void;
+  onDeleteDrumMidiKit: (kit: DrumMidiKitData) => void;
+  onUploadDrumMidiPart: (kit: DrumMidiKitData, instrument: string, file: File) => void;
+  onDeleteDrumMidiPart: (partId: string) => void;
 }) {
   return (
     <div className="style-manager__stack">
       <InstrumentTab instruments={instruments} setInstruments={setInstruments} allShots={allShots} />
       <DrumSummaryTab draft={draft} drums={drums} loading={drumsLoading} onOpen={onOpenDrums} />
+      <DrumMidiKitPanel
+        styleId={draft.id}
+        kits={drumMidiKits}
+        loading={drumsLoading}
+        uploading={drumMidiUploading}
+        onCreate={onCreateDrumMidiKit}
+        onUpdate={onUpdateDrumMidiKit}
+        onDelete={onDeleteDrumMidiKit}
+        onUploadPart={onUploadDrumMidiPart}
+        onDeletePart={onDeleteDrumMidiPart}
+      />
+    </div>
+  );
+}
+
+const DRUM_MIDI_INSTRUMENT_OPTIONS = [
+  'kick',
+  '808',
+  'snare',
+  'clap',
+  'hihat',
+  'oh',
+  'crash',
+  'perc',
+  'percussion',
+  'tom',
+  'ride',
+  'rimshot',
+  'tambourine',
+  'shaker',
+  'rim',
+  'cowbell',
+];
+
+function DrumMidiKitPanel({
+  styleId,
+  kits,
+  loading,
+  uploading,
+  onCreate,
+  onUpdate,
+  onDelete,
+  onUploadPart,
+  onDeletePart,
+}: {
+  styleId: string;
+  kits: DrumMidiKitData[];
+  loading: boolean;
+  uploading: boolean;
+  onCreate: () => void;
+  onUpdate: (kit: DrumMidiKitData, patch: Partial<DrumMidiKitData>) => void;
+  onDelete: (kit: DrumMidiKitData) => void;
+  onUploadPart: (kit: DrumMidiKitData, instrument: string, file: File) => void;
+  onDeletePart: (partId: string) => void;
+}) {
+  const machineRef = useRef<DrumMachine | null>(null);
+  const [uploadInstrument, setUploadInstrument] = useState<Record<string, string>>({});
+  const [detail, setDetail] = useState<DrumMidiPartData | null>(null);
+  const [previewingKitId, setPreviewingKitId] = useState<string | null>(null);
+  const [previewLoadingKitId, setPreviewLoadingKitId] = useState<string | null>(null);
+
+  useEffect(() => () => {
+    machineRef.current?.stop();
+  }, []);
+
+  const sampleRoleForPart = (instrument: string) => {
+    if (instrument === 'perc' || instrument === 'rim') return 'percussion';
+    return instrument;
+  };
+
+  const formatDrumDsl = (part: DrumMidiPartData): string[] => {
+    return (part.notesJson || []).slice(0, 160).map(note => {
+      const bar = Math.floor(note.beat / 4) + 1;
+      const beat = (note.beat % 4).toFixed(2);
+      return `${bar}.${beat}:${part.instrument}@C5:${note.duration}:${note.velocity}`;
+    });
+  };
+
+  const handlePreviewKit = async (kit: DrumMidiKitData) => {
+    if (previewingKitId === kit.id) {
+      machineRef.current?.stop();
+      setPreviewingKitId(null);
+      return;
+    }
+    if (kit.parts.length === 0) {
+      message.warning('这套鼓组还没有可试听的 MIDI part');
+      return;
+    }
+
+    setPreviewLoadingKitId(kit.id);
+    try {
+      const machine = machineRef.current || new DrumMachine();
+      machineRef.current = machine;
+      machine.stop();
+      const hasKit = await loadDrumKitForStyle(machine, styleId);
+      if (!hasKit) {
+        message.warning('未找到可试听的鼓组音色，请先在音色池或默认音色中配置鼓组音色');
+        return;
+      }
+      const bpm = Math.max(40, kit.parts[0]?.bpm || 120);
+      const maxBars = Math.max(1, ...kit.parts.map(part => part.bars || 1));
+      machine.setBpm(bpm);
+      machine.setTotalSteps(maxBars * 16);
+      machine.setLoop(false);
+      machine.onStep(step => setPreviewingKitId(step >= 0 ? kit.id : null));
+      setPreviewingKitId(kit.id);
+      machine.playPattern(kit.parts.map(part => ({
+        instrument: sampleRoleForPart(part.instrument),
+        steps: (part.notesJson || []).map(note => ({
+          pos: note.beat * 4,
+          vel: note.velocity,
+        })),
+      })));
+    } catch {
+      message.error('鼓组 MIDI 套件试听失败');
+    } finally {
+      setPreviewLoadingKitId(null);
+    }
+  };
+
+  return (
+    <div className="style-manager__drum-midi">
+      <div className="style-manager__drum-summary-head">
+        <div>
+          <Text type="secondary">鼓组 MIDI 套件</Text>
+          <h3>上传 DAW 里做好的 kick / 808 / snare / hihat MIDI loop</h3>
+        </div>
+        <Button type="primary" icon={<Icon icon="mdi:plus" />} onClick={onCreate}>
+          新建套件
+        </Button>
+      </div>
+
+      {kits.length === 0 ? (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={loading ? '正在加载鼓组 MIDI 套件' : '还没有鼓组 MIDI 套件，旧步进鼓组会继续作为 fallback'} />
+      ) : (
+        <Collapse
+          className="style-manager__drum-midi-list"
+          items={kits.map(kit => ({
+            key: kit.id,
+            label: (
+              <Space wrap>
+                <strong>{kit.name}</strong>
+                <Tag color={kit.enabled ? 'green' : 'default'}>{kit.enabled ? '启用' : '停用'}</Tag>
+                <Tag color="blue">{kit.parts.length} parts</Tag>
+                <Tag>{kit.rating} 星</Tag>
+              </Space>
+            ),
+            extra: (
+              <Space onClick={event => event.stopPropagation()}>
+                <Button
+                  size="small"
+                  icon={<Icon icon={previewingKitId === kit.id ? 'mdi:stop-circle-outline' : 'mdi:play-circle-outline'} />}
+                  loading={previewLoadingKitId === kit.id}
+                  onClick={() => handlePreviewKit(kit)}
+                >
+                  {previewingKitId === kit.id ? '停止' : '试听'}
+                </Button>
+                <Switch size="small" checked={kit.enabled} onChange={checked => onUpdate(kit, { enabled: checked })} />
+                <Popconfirm title="删除这套鼓组 MIDI？" onConfirm={() => onDelete(kit)} okText="删除" cancelText="取消">
+                  <Button size="small" danger icon={<Icon icon="mdi:delete-outline" />} />
+                </Popconfirm>
+              </Space>
+            ),
+            children: (
+              <div className="style-manager__drum-midi-kit">
+                <FormGrid>
+                  <Field label="套件名称">
+                    <Input value={kit.name} onChange={event => onUpdate(kit, { name: event.target.value })} />
+                  </Field>
+                  <Field label="Rating">
+                    <InputNumber min={1} max={5} value={kit.rating} onChange={value => onUpdate(kit, { rating: Number(value || 4) })} />
+                  </Field>
+                  <Field label="备注">
+                    <Input value={kit.notes || ''} onChange={event => onUpdate(kit, { notes: event.target.value })} placeholder="可写这套鼓的感觉或适用场景" />
+                  </Field>
+                </FormGrid>
+
+                <div className="style-manager__drum-midi-upload">
+                  <div className="style-manager__drum-midi-upload-head">
+                    <Text type="secondary">选择鼓件</Text>
+                    <Select
+                      value={uploadInstrument[kit.id] || 'kick'}
+                      onChange={value => setUploadInstrument(prev => ({ ...prev, [kit.id]: value }))}
+                      options={DRUM_MIDI_INSTRUMENT_OPTIONS.map(value => ({ label: value, value }))}
+                      style={{ width: 160 }}
+                    />
+                  </div>
+                  <Upload.Dragger
+                    accept=".mid,.midi"
+                    maxCount={1}
+                    fileList={[]}
+                    beforeUpload={file => {
+                      onUploadPart(kit, uploadInstrument[kit.id] || 'kick', file as File);
+                      return false;
+                    }}
+                  >
+                    <p className="ant-upload-drag-icon"><Icon icon="mdi:file-music-outline" /></p>
+                    <p className="ant-upload-text">{uploading ? '正在解析并保存...' : '点击或拖拽鼓组 MIDI 到这里'}</p>
+                    <p className="ant-upload-hint">支持 kick、808、snare、hihat roll、open hat、crash、perc 等 MIDI loop，上传后会写入数据库。</p>
+                  </Upload.Dragger>
+                </div>
+
+                <Table
+                  size="small"
+                  rowKey="id"
+                  pagination={false}
+                  dataSource={kit.parts}
+                  onRow={part => ({ onClick: () => setDetail(part) })}
+                  columns={[
+                    { title: 'Part', dataIndex: 'instrument', width: 120, render: value => <Tag color="cyan">{value}</Tag> },
+                    { title: 'BPM', dataIndex: 'bpm', width: 80 },
+                    { title: 'Bars', dataIndex: 'bars', width: 80 },
+                    { title: 'Notes', dataIndex: 'noteCount', width: 90 },
+                    { title: '目标音高', dataIndex: 'targetMidiNote', width: 100, render: value => `C5 / ${value}` },
+                    { title: 'File', dataIndex: 'originalFileName', render: value => <Text type="secondary" ellipsis>{value}</Text> },
+                    {
+                      title: '',
+                      width: 70,
+                      render: (_, part) => (
+                        <Space onClick={event => event.stopPropagation()}>
+                          <Popconfirm title="删除这个 MIDI part？" onConfirm={() => onDeletePart(part.id)} okText="删除" cancelText="取消">
+                            <Button size="small" danger icon={<Icon icon="mdi:delete-outline" />} />
+                          </Popconfirm>
+                        </Space>
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            ),
+          }))}
+        />
+      )}
+
+      <Alert
+        type="info"
+        showIcon
+        message="生成完整 Beat 时会优先随机选择一套启用且 curated 的鼓组 MIDI；如果没有可用套件，则继续使用上面的步进鼓组编排。"
+      />
+
+      <Drawer
+        title={detail ? `${detail.instrument} · ${detail.originalFileName}` : 'Drum MIDI Part'}
+        open={!!detail}
+        width={640}
+        onClose={() => setDetail(null)}
+      >
+        {detail && (
+          <div className="style-manager__drum-midi-detail">
+            <Space wrap>
+              <Tag color="cyan">{detail.instrument}</Tag>
+              <Tag>BPM {detail.bpm}</Tag>
+              <Tag>{detail.bars} bars</Tag>
+              <Tag>{detail.noteCount} notes</Tag>
+              <Tag>C5 / MIDI {detail.targetMidiNote}</Tag>
+            </Space>
+            {detail.warnings?.length > 0 && (
+              <Alert type="warning" showIcon message={detail.warnings.join('；')} />
+            )}
+            <div>
+              <Text type="secondary">Pattern Card</Text>
+              <pre>{detail.patternCard || '-'}</pre>
+            </div>
+            <div>
+              <Text type="secondary">Drum DSL</Text>
+              <pre>{formatDrumDsl(detail).join('\n') || '-'}</pre>
+            </div>
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }
@@ -1599,7 +1969,7 @@ function DrumSummaryTab({
         </Space>
       </div>
 
-      <div className="style-manager__drum-stats">
+      {/* <div className="style-manager__drum-stats">
         <div>
           <strong>{loading ? '-' : drums.length}</strong>
           <span>鼓轨道</span>
@@ -1630,7 +2000,7 @@ function DrumSummaryTab({
         {missingRoles.length > 0
           ? `建议补齐核心鼓轨：${missingRoles.join(', ')}。`
           : '核心鼓轨已配置，进入工作台可以编辑 4 bar 网格、试听并保存。'}
-      </div>
+      </div> */}
     </div>
   );
 }

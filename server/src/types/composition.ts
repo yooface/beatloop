@@ -7,6 +7,7 @@ export type SubStyle = string;
 export type TrackType =
   | 'chords' | 'melody' | 'counterMelody' | 'bass' | 'pad' | 'fx'
   | 'kick' | 'snare' | 'clap' | 'hihat' | 'percussion' | 'drumKit'
+  | '808' | 'oh' | 'crash' | 'cowbell' | 'tom' | 'ride' | 'rimshot' | 'tambourine' | 'shaker' | 'perc'
   | 'riser' | 'oneShot';
 
 export type TrackKind = 'melodic' | 'drum' | 'fx' | 'oneShot';
