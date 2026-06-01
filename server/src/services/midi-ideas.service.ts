@@ -899,6 +899,7 @@ Return ONLY valid JSON.
 Do not output MIDI note numbers. Output compact music patterns only.
 Each idea must cover EXACTLY the requested number of bars. If bars=8, output melody bars 1 through 8.
 Focus only on melody and chord context. Do not generate drums or bass.
+All user-visible Chinese text must be Simplified Chinese (简体中文). Never use Traditional Chinese (繁體中文).
 
 Music theory rules:
 - Use scale degrees, not MIDI notes.
@@ -967,8 +968,8 @@ Hard requirements:
 - Every idea.bars must equal ${req.bars}.
 - Every idea.melody must contain bars 1 through ${req.bars}; do not return only one bar.
 - Every idea.title must be English only, 2 to 5 words, like "Late Bell Motif" or "Rhodes Chord Loop". Do not use Chinese in title.
-- Every idea.description must be Chinese, 2 concise sentences, about 45-80 Chinese characters. Do not write English here.
-- Every idea.productionNotes, instrumentChoice, dawTips, and vstSuggestions must be Chinese and useful for beatmaking.
+- Every idea.description must be Simplified Chinese (简体中文), 2 concise sentences, about 45-80 Chinese characters. Do not write English or Traditional Chinese here.
+- Every idea.productionNotes, instrumentChoice, dawTips, and vstSuggestions must be Simplified Chinese (简体中文), not Traditional Chinese (繁體中文), and useful for beatmaking.
 - Each bar should have 1 to 6 melody notes, with rests. Sparse sustained ideas are allowed when musical.
 - Use chord degrees such as i, VI, III, VII, iv, v, bVII.
 - Use scale-degree melody, never midiNote.
@@ -1045,6 +1046,7 @@ Learn their phrase logic, rhythm placement, density, rests, motif reuse, landing
 
 Rules:
 - Generate new melodies, not copies of the references.
+- All user-visible Chinese text must be Simplified Chinese (简体中文). Never use Traditional Chinese (繁體中文).
 - Focus on ${req.style} / ${req.subStyle} melodic loops, including single-line hooks, arpeggiated chord loops, and integrated chord-melody loops when the references support them.
 - Do not always generate single-line bell melodies.
 - Follow each idea's assigned targetLoopType and targetLayout exactly.
@@ -1135,12 +1137,12 @@ Hard requirements:
 - Every idea.title must be English only, 2 to 5 words, like "Nylon Arp Loop", "Rhodes Chord Hook", or "Muted Pluck Topline". Do not use Chinese in title.
 - Every idea.loopType must match its assigned targetLoopType.
 - Every idea.layout must match its assigned targetLayout.
-- Every idea.description must be Chinese, 2 concise sentences, about 45-80 Chinese characters. Do not write English here.
+- Every idea.description must be Simplified Chinese (简体中文), 2 concise sentences, about 45-80 Chinese characters. Do not write English or Traditional Chinese here.
 - In description, explain the loop's mood, motion, and practical beat usage; do not repeat the instrument name/key/BPM/layout.
-- Every idea.productionNotes must be Chinese and practical, focused on arrangement or processing choices.
-- Every idea.dawTips must contain 2 to 3 short Chinese tips for how to place, duplicate, edit, or arrange this MIDI loop in a DAW.
-- Every idea.vstSuggestions must contain 2 to 3 Chinese VST or sound-design suggestions, such as instrument family, texture, effects, or preset direction.
-- Every idea.instrumentChoice must be Chinese and explain the chosen instrument type plus one possible alternative color.
+- Every idea.productionNotes must be Simplified Chinese (简体中文), not Traditional Chinese (繁體中文), and practical, focused on arrangement or processing choices.
+- Every idea.dawTips must contain 2 to 3 short Simplified Chinese (简体中文) tips for how to place, duplicate, edit, or arrange this MIDI loop in a DAW. Do not use Traditional Chinese.
+- Every idea.vstSuggestions must contain 2 to 3 Simplified Chinese (简体中文) VST or sound-design suggestions, such as instrument family, texture, effects, or preset direction. Do not use Traditional Chinese.
+- Every idea.instrumentChoice must be Simplified Chinese (简体中文), not Traditional Chinese (繁體中文), and explain the chosen instrument type plus one possible alternative color.
 - Every idea.primaryInstrument must be chosen from that idea's instrumentCandidates.
 - Each idea must include noteDsl covering the requested loop shape.
 - If layout = single_line, use 1 to 6 topline notes per bar.
