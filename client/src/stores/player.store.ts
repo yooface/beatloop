@@ -239,7 +239,7 @@ class PlayerStore {
 
       for (const [role, info] of Object.entries(instruments) as [string, any][]) {
         if (!info?.filePath) continue;
-        nextKit[role] = { filePath: info.filePath, keyRootMidi: info.key_root_midi ?? 60 };
+        nextKit[role] = { filePath: info.filePath, keyRootMidi: info.keyRootMidi ?? info.key_root_midi ?? 60 };
         filesToLoad.add(info.filePath);
       }
 

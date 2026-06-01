@@ -8,6 +8,8 @@ interface PreviewTrack {
   notes: { beat: number; duration: number; midiNote: number; velocity: number }[];
 }
 
+const DRUM_TYPES = new Set(['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit']);
+
 interface SynthVoice {
   attack: number;
   release: number;
@@ -181,7 +183,7 @@ export class SamplePreviewEngine {
         || kit[track.type] || kit[track.type?.toLowerCase()]
         || (track.programName ? (kit[track.programName] || kit[track.programName.toLowerCase()]) : undefined);
       const buf = kitEntry ? this.buffers.get(kitEntry.filePath) : undefined;
-      const isDrumLike = ['kick', 'snare', 'clap', 'hihat', 'percussion', 'drumKit'].includes(track.type);
+      const isDrumLike = DRUM_TYPES.has(track.type);
       const channel = isDrumLike ? 9 : Math.max(0, Math.min(15, track.midiChannel ?? 0));
       const program = this.programFromTrack(track);
 
@@ -199,7 +201,7 @@ export class SamplePreviewEngine {
         const noteEnd = startTime + (noteEndBeat - startBeat) * secPerBeat;
 
         if (isDrumLike && buf && kitEntry) {
-          this.scheduleSample(ctx, buf, kitEntry.keyRootMidi ?? 60, note, noteStart, noteEnd, effectiveBeat, secPerBeat);
+          this.scheduleSample(ctx, buf, isDrumLike ? undefined : kitEntry.keyRootMidi, note, noteStart, noteEnd, effectiveBeat, secPerBeat);
         } else if (this.gmReady && this.gmSynth) {
           this.scheduleGmNote(channel, note, noteStart, noteEnd);
         } else {
@@ -313,7 +315,7 @@ export class SamplePreviewEngine {
   private scheduleSample(
     ctx: AudioContext,
     buf: AudioBuffer,
-    keyRootMidi: number,
+    keyRootMidi: number | undefined,
     note: { beat: number; duration: number; midiNote: number; velocity: number },
     noteStart: number,
     noteEnd: number,
@@ -323,7 +325,7 @@ export class SamplePreviewEngine {
     const src = ctx.createBufferSource();
     const gain = ctx.createGain();
     src.buffer = buf;
-    src.playbackRate.value = Math.pow(2, (note.midiNote - keyRootMidi) / 12);
+    src.playbackRate.value = keyRootMidi === undefined ? 1 : Math.pow(2, (note.midiNote - keyRootMidi) / 12);
 
     const vel = note.velocity / 127;
     gain.gain.setValueAtTime(0, noteStart);

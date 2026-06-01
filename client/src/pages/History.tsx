@@ -7,6 +7,7 @@ import { generationStore, historyStore, playerStore, userStore } from '../stores
 import type { HistoryItem } from '../stores/history.store';
 import { setPreviewPlan } from '../services/preview-bridge';
 import { setIdeaHistoryGroup } from '../services/midi-ideas-bridge';
+import { fetchStyles } from '../services/api-client';
 import './History.scss';
 
 type HistoryView = 'beat' | 'idea';
@@ -112,6 +113,7 @@ function buildRows(items: HistoryItem[], view: HistoryView): HistoryRow[] {
 const HistoryPage = observer(function HistoryPage() {
   const navigate = useNavigate();
   const [view, setView] = useState<HistoryView>('idea');
+  const [styleNames, setStyleNames] = useState<Record<string, string>>({});
   const visibleItems = historyStore.visibleItems;
   const rows = useMemo(() => buildRows(visibleItems, view), [visibleItems, view]);
   const beatCount = historyStore.items.filter(item => item.generationType !== 'idea').length;
@@ -119,12 +121,19 @@ const HistoryPage = observer(function HistoryPage() {
 
   useEffect(() => {
     historyStore.fetch();
+    fetchStyles().then(data => {
+      const next: Record<string, string> = {};
+      for (const category of data.categories) {
+        for (const style of category.subStyles) next[style.id] = style.name;
+      }
+      setStyleNames(next);
+    }).catch(() => {});
   }, []);
 
   const handlePlay = (item: HistoryItem) => {
     playerStore.loadAndPlay(item.compositionPlan, {
       source: item.generationType === 'idea' ? 'idea' : 'history',
-      title: item.subStyle,
+      title: styleNames[item.subStyle] || item.subStyle,
       subtitle: `${item.key} · ${item.bpm} BPM · ${item.bars} bars`,
       historyId: item.id,
       isStarred: item.isStarred,

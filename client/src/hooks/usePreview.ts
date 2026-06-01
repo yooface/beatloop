@@ -80,7 +80,7 @@ export function usePreview() {
       const filesToLoad = new Set<string>();
 
       for (const [role, info] of Object.entries(instruments) as [string, any][]) {
-        newKit[role] = { filePath: info.filePath, keyRootMidi: info.key_root_midi };
+        newKit[role] = { filePath: info.filePath, keyRootMidi: info.keyRootMidi ?? info.key_root_midi ?? 60 };
         filesToLoad.add(info.filePath as string);
       }
       kitRef.current = newKit;

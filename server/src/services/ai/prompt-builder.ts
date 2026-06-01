@@ -1,7 +1,10 @@
-import type { GenerationRequest, SubStylePreset } from '../../types/composition';
+import type { GenerationRequest, GMInstrumentPool, GMInstrumentPoolItem, SubStylePreset } from '../../types/composition';
 import { getSubStylePreset } from '../../data/style-presets';
 import { getPromptTemplate, getStyleById, styleRowToPreset } from '../../db/repositories';
 import { drumPatternService } from '../drum-pattern.service';
+import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../../data/style-gm-instrument-pools';
+import { config } from '../../config';
+import { findCuratedMidiReferences, formatReferencesForPrompt } from '../midi-reference.service';
 
 // ─── Static System Prompt (fallback when DB prompt_templates is empty) ──
 
@@ -152,6 +155,22 @@ Leave silence. Do not over-compose.
 
 chordProgression may be empty for styles with no explicit chords, or may describe a harmonic center.`;
 
+const FULL_BEAT_REFERENCE_APPENDIX = `
+
+## Reference-Based Full Beat Writing
+When Reference MIDI Examples are provided, treat them as the musical center of the full beat.
+They often contain chord-melody, arpeggios, toplines, or integrated loops rather than isolated melodies.
+
+Use them this way:
+- Infer the loop layout: single-line hook, arp with topline, or integrated chord-melody.
+- Create a NEW main melodic/harmonic idea inspired by the references; do not copy exact notes.
+- Expand that idea into a complete beat loop with drums, 808/sub bass, optional support harmony, counters, pads, texture, and transitions.
+- Keep 808/sub roots compatible with the chord center and landing notes.
+- Keep counterMelody sparse and responsive. It should answer the main loop, not fight it.
+- If the reference has stacked notes or arpeggios, preserve that texture in chords/melody/counter tracks instead of reducing everything to a sparse bell melody.
+- Drum tracks still use placeholder notes because backend drum templates replace them.
+- The final output is the existing CompositionPlan JSON with MIDI note events, not noteDsl.`;
+
 // ─── Style Knowledge Injection ──────────────────────────────────────
 
 function buildStyleKnowledge(preset: SubStylePreset): string {
@@ -195,6 +214,64 @@ function buildStyleKnowledge(preset: SubStylePreset): string {
   return lines.join('\n');
 }
 
+function resolveInstrumentPool(req: GenerationRequest, preset?: SubStylePreset): GMInstrumentPool | undefined {
+  if (preset?.gmInstrumentPool) return preset.gmInstrumentPool;
+  const direct = STYLE_GM_INSTRUMENT_POOLS[req.subStyle] || STYLE_GM_INSTRUMENT_POOLS[req.style];
+  if (direct) return direct;
+  const alias = STYLE_GM_POOL_ALIASES[req.subStyle] || STYLE_GM_POOL_ALIASES[req.style];
+  return alias ? STYLE_GM_INSTRUMENT_POOLS[alias] : undefined;
+}
+
+function formatPoolItems(label: string, items?: GMInstrumentPoolItem[]): string {
+  const enabled = (items || [])
+    .filter(item => item.enabled !== false)
+    .sort((a, b) => (b.weight || 0) - (a.weight || 0))
+    .slice(0, 12);
+  if (enabled.length === 0) return `${label}: none`;
+  return [
+    `${label}:`,
+    ...enabled.map(item => `- program ${item.program} "${item.programName}" family=${item.family} weight=${item.weight} hint=${item.hint}`),
+  ].join('\n');
+}
+
+function buildFullBeatInstrumentContext(pool?: GMInstrumentPool): string {
+  if (!pool) return '';
+  return [
+    '\n## Beat Inspiration Instrument Pool',
+    'Use this style-managed GM pool as the main source for melodic, harmonic, bass, and texture instruments.',
+    'Choose a small coherent set. Do not use the same bell/music-box color for every beat.',
+    formatPoolItems('Primary melodic/chord-loop candidates', pool.primary),
+    formatPoolItems('Harmony/support candidates', pool.harmony),
+    formatPoolItems('Texture/color candidates', pool.texture),
+  ].join('\n');
+}
+
+async function buildFullBeatReferenceContext(req: GenerationRequest): Promise<string> {
+  if (!config.useMelodyDslReferences) return '';
+  try {
+    const refs = await findCuratedMidiReferences({
+      styleId: req.style,
+      subStyleId: req.subStyle,
+      bpm: req.bpm,
+      bars: req.bars,
+      limit: 4,
+    });
+    if (refs.length === 0) return '';
+    return [
+      '\n## Reference MIDI Examples',
+      'These references are melodic/harmonic seeds for the complete beat. They may be single-line hooks, arpeggiated chord loops, or integrated chord-melody loops.',
+      'Study their Pattern Cards and Note DSL, then create a new full beat loop. Do not copy them exactly.',
+      'Use the references to shape the main musical loop, chord center, density, rhythm placement, rests, motif repetition, landing notes, and register.',
+      'Then arrange compatible drums, 808/sub bass, counter layers, pads, FX, and transitions around that musical loop.',
+      'If references contain stacked notes or arpeggios, preserve that chord-melody/arp logic in one or two musical tracks instead of flattening everything into a single sparse bell line.',
+      '',
+      formatReferencesForPrompt(refs),
+    ].join('\n');
+  } catch {
+    return '';
+  }
+}
+
 // ─── User Prompt ────────────────────────────────────────────────────
 
 function buildUserPrompt(req: GenerationRequest): string {
@@ -214,8 +291,12 @@ Key: ${req.key}  BPM: ${req.bpm}  Time: 4/4
 
 First choose a small set of instruments that fit this style.
 For each instrument track, define its role and write notes that match that role.
+If Reference MIDI Examples are provided, build the beat around a new melodic/harmonic loop inspired by those references.
+Use the reference loop as the musical center, then add compatible drums, 808/sub bass, support harmony, counter lines, texture, and FX.
 Use loop-native variation: repetition, rests, density changes, register shifts, and subtle mutations.
 Do not force a chord track, pad, bass, or FX unless this beat needs it.
+Make all pitched tracks harmonically coherent with the same key/chord center. Avoid clashing bass roots against the melody/harmony.
+Keep enough space for drums and vocals; do not overcrowd all registers.
 Use CC74 (filter) and CC91 (reverb) to add movement and texture.
 Write usageGuide.mixNotes and usageGuide.overallNotes in Simplified Chinese (简体中文), not Traditional Chinese.
 
@@ -239,6 +320,7 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
     if (row) preset = styleRowToPreset(row);
   } catch { /* DB not available */ }
   if (!preset) preset = getSubStylePreset(req.subStyle);
+  const instrumentPool = resolveInstrumentPool(req, preset);
 
   // 1. Load system prompt from DB (fallback to hardcoded)
   let systemPrompt = SYSTEM_PROMPT;
@@ -252,10 +334,16 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
   // Keep the instrument-first migration active even when Admin DB prompts
   // override the fallback system prompt.
   systemPrompt += INSTRUMENT_FIRST_APPENDIX;
+  systemPrompt += FULL_BEAT_REFERENCE_APPENDIX;
 
   // 2. Append style knowledge
   if (preset) {
     systemPrompt += buildStyleKnowledge(preset);
+  }
+
+  const instrumentContext = buildFullBeatInstrumentContext(instrumentPool);
+  if (instrumentContext) {
+    systemPrompt += instrumentContext;
   }
 
   // 3. Append drum template description from DB
@@ -266,6 +354,13 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
       systemPrompt += drumDesc;
     }
   } catch { /* DB not available */ }
+
+  try {
+    const referenceContext = await buildFullBeatReferenceContext(req);
+    if (referenceContext) {
+      systemPrompt += referenceContext;
+    }
+  } catch { /* reference DB not available */ }
 
   // 4. Load user prompt template from DB (fallback to hardcoded)
   let userPrompt = buildInstrumentFirstUserPrompt(req);
@@ -284,6 +379,7 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
   } catch { /* DB not available, use hardcoded */ }
 
   userPrompt += `\n\nInstrument-first reminder: choose instruments first, then assign each instrument a role. Do not force chords, pad, bass, or FX unless this beat needs them.`;
+  userPrompt += `\n\nComplete-beat reminder: the main melody/harmony, bass/808, counters, pads, and drums must feel like one beat loop, not separate sketches. If reference examples are present, use them as the musical seed and expand them into a full coherent beat.`;
 
   return {
     systemPrompt,

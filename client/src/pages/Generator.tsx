@@ -18,6 +18,19 @@ import { takePreviewPlan } from '../services/preview-bridge';
 import type { CompositionPlan, StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
 import logoUrl from '../assets/images/logo.png';
 
+function getSubStyleName(categories: StyleCategoryGroup[], subStyleId?: string | null) {
+  if (!subStyleId) return '';
+  for (const category of categories) {
+    const preset = category.subStyles.find(style => style.id === subStyleId);
+    if (preset) return preset.name;
+  }
+  return subStyleId;
+}
+
+function getTrackName(track: CompositionPlan['tracks'][number]) {
+  return track.instrument?.name || track.programName || track.name;
+}
+
 const Generator = observer(function Generator() {
   const [categories, setCategories] = useState<StyleCategoryGroup[]>([]);
   const [activeCategory, setActiveCategory] = useState<StyleCategory>('boom-bap');
@@ -46,16 +59,17 @@ const Generator = observer(function Generator() {
     if (gen.result?.compositionPlan && gen.result !== processedResultRef.current) {
       processedResultRef.current = gen.result;
       setDetailPlan(null);
+      const styleName = getSubStyleName(categories, gen.result.compositionPlan.meta.subStyle);
       playerStore.load(gen.result.compositionPlan, {
         source: 'generated',
-        title: gen.result.compositionPlan.meta.subStyle,
+        title: styleName,
         subtitle: `${gen.result.compositionPlan.meta.key} · ${gen.result.compositionPlan.meta.bpm} BPM · ${gen.result.compositionPlan.meta.bars} bars`,
         resultId: gen.result.id,
         fileName: gen.result.fileName,
       }).catch(() => {});
       historyStore.add(gen.result.compositionPlan).catch(() => {});
     }
-  }, [gen.result]);
+  }, [categories, gen.result]);
 
   useEffect(() => {
     const plan = takePreviewPlan();
@@ -116,7 +130,32 @@ const Generator = observer(function Generator() {
   })();
 
   const activePlan = detailPlan || gen.result?.compositionPlan;
+  const activeStyleName = getSubStyleName(categories, activePlan?.meta.subStyle || selectedSubStyle);
+  const activeTrack = activePlan?.tracks.find(track => track.name === midiView) || null;
   const detailUsesCurrentPlayer = Boolean(activePlan && playerStore.currentPlan === activePlan);
+
+  const loadActivePlanToPlayer = async () => {
+    if (!activePlan || detailUsesCurrentPlayer) return;
+    await playerStore.load(activePlan, {
+      source: detailPlan ? 'detail' : 'generated',
+      title: activeStyleName || activePlan.meta.subStyle,
+      subtitle: `${activePlan.meta.key} · ${activePlan.meta.bpm} BPM · ${activePlan.meta.bars} bars`,
+      resultId: gen.result && activePlan === gen.result.compositionPlan ? gen.result.id : undefined,
+      fileName: gen.result && activePlan === gen.result.compositionPlan ? gen.result.fileName : undefined,
+    });
+  };
+
+  const handleToggleSolo = (trackName: string) => {
+    loadActivePlanToPlayer()
+      .then(() => playerStore.toggleSolo(trackName))
+      .catch(() => {});
+  };
+
+  const handleToggleMute = (trackName: string) => {
+    loadActivePlanToPlayer()
+      .then(() => playerStore.toggleMute(trackName))
+      .catch(() => {});
+  };
 
   const handlePlayActivePlan = () => {
     if (!activePlan) return;
@@ -126,7 +165,7 @@ const Generator = observer(function Generator() {
     }
     playerStore.loadAndPlay(activePlan, {
       source: detailPlan ? 'detail' : 'generated',
-      title: activePlan.meta.subStyle,
+      title: activeStyleName || activePlan.meta.subStyle,
       subtitle: `${activePlan.meta.key} · ${activePlan.meta.bpm} BPM · ${activePlan.meta.bars} bars`,
       resultId: gen.result && activePlan === gen.result.compositionPlan ? gen.result.id : undefined,
       fileName: gen.result && activePlan === gen.result.compositionPlan ? gen.result.fileName : undefined,
@@ -195,7 +234,7 @@ const Generator = observer(function Generator() {
                 <div className="beat-workbench__header">
                   <div>
                     <span className="beat-workbench__eyebrow">当前完整 Beat</span>
-                    <h2>{activePlan.meta.subStyle}</h2>
+                    <h2>{activeStyleName || activePlan.meta.subStyle}</h2>
                     <p>{activePlan.meta.key} · {activePlan.meta.bpm} BPM · {activePlan.meta.bars} 小节 · {activePlan.tracks.length} 轨道</p>
                   </div>
                   <div className="beat-workbench__actions">
@@ -213,7 +252,6 @@ const Generator = observer(function Generator() {
 
                 {activePlan.chordProgression.length > 0 && (
                   <div className="beat-workbench__chords">
-                    <span>和声</span>
                     <div>
                       {activePlan.chordProgression.map((chord, index) => (
                         <b key={`${chord.chord}-${index}`}>{chord.chord}</b>
@@ -224,19 +262,48 @@ const Generator = observer(function Generator() {
 
                 <div className="beat-workbench__tracks">
                   {activePlan.tracks.map(track => (
-                    <button
+                    (() => {
+                      const isSoloed = detailUsesCurrentPlayer && playerStore.soloTracks.has(track.name);
+                      const isMuted = detailUsesCurrentPlayer && playerStore.muteTracks.has(track.name);
+                      return (
+                    <div
                       key={track.name}
-                      type="button"
-                      className={`beat-workbench-track${midiView === track.name ? ' beat-workbench-track--active' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      className={`beat-workbench-track${midiView === track.name ? ' beat-workbench-track--active' : ''}${isMuted ? ' beat-workbench-track--muted' : ''}${isSoloed ? ' beat-workbench-track--soloed' : ''}`}
                       onClick={() => setMidiView(track.name)}
+                      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setMidiView(track.name); } }}
                     >
                       <span className="beat-workbench-track__dot" style={{ background: getTrackColor(track.type) }} />
                       <span className="beat-workbench-track__body">
-                        <strong>{track.instrument?.name || track.programName || track.name}</strong>
-                        <small>{track.role || track.type} · Ch.{track.midiChannel + 1} · {track.notes.length} 音符</small>
-                        {track.behavior && <em>{track.behavior}</em>}
+                        <strong>{getTrackName(track)}</strong>
+                        <small>{track.midiChannel === 9 ? 'Ch.10' : `Ch.${track.midiChannel + 1}`}</small>
                       </span>
-                    </button>
+                      <span className="beat-workbench-track__actions">
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          className={`beat-workbench-track__action${isSoloed ? ' is-solo' : ''}`}
+                          title="Solo"
+                          onClick={(event) => { event.stopPropagation(); handleToggleSolo(track.name); }}
+                          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); handleToggleSolo(track.name); } }}
+                        >
+                          S
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          className={`beat-workbench-track__action${isMuted ? ' is-mute' : ''}`}
+                          title="Mute"
+                          onClick={(event) => { event.stopPropagation(); handleToggleMute(track.name); }}
+                          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); handleToggleMute(track.name); } }}
+                        >
+                          M
+                        </span>
+                      </span>
+                    </div>
+                      );
+                    })()
                   ))}
                 </div>
               </div>
@@ -254,7 +321,7 @@ const Generator = observer(function Generator() {
               <div className="beat-workbench__midi-header">
                 <div>
                   <span>MIDI 总览</span>
-                  <p>{midiView === 'overview' ? '全部轨道' : midiView}</p>
+                  <p>{midiView === 'overview' ? '全部轨道' : getTrackName(activeTrack || activePlan.tracks[0])}</p>
                 </div>
                 <div className="beat-workbench__tabs">
                   <button
