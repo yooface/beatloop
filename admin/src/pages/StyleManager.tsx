@@ -1844,14 +1844,22 @@ function parseDrumSteps(steps: unknown): { pos: number; vel: number; prob?: numb
 
 async function loadDrumKitForStyle(machine: DrumMachine, styleId: string): Promise<boolean> {
   const samples: Record<string, string> = {};
+  const addSample = (role: string, filePath?: string) => {
+    if (!filePath) return;
+    const normalized = role.toLowerCase().replace(/\s+/g, '');
+    if (DRUM_SAMPLE_ROLES.includes(role)) samples[role] = filePath;
+    if (normalized === '808' || normalized === '808sub' || normalized.includes('808sub') || normalized.includes('808bass')) {
+      samples['808'] = filePath;
+      samples['808 Sub'] = filePath;
+      samples['808 Sub / Low End'] = filePath;
+    }
+  };
 
   try {
     const resp = await fetch(`/api/styles/${styleId}/instruments`);
     const data = await resp.json();
     for (const [role, info] of Object.entries(data.instruments || {}) as [string, any][]) {
-      if (DRUM_SAMPLE_ROLES.includes(role) && info?.filePath) {
-        samples[role] = info.filePath;
-      }
+      addSample(role, info?.filePath);
     }
   } catch {
     // fall back to defaults below
@@ -1862,9 +1870,7 @@ async function loadDrumKitForStyle(machine: DrumMachine, styleId: string): Promi
       const resp = await fetch('/api/one-shots/defaults');
       const data = await resp.json();
       for (const [role, info] of Object.entries(data.byRole || {}) as [string, any][]) {
-        if (DRUM_SAMPLE_ROLES.includes(role) && info?.filePath) {
-          samples[role] = info.filePath;
-        }
+        addSample(role, info?.filePath);
       }
     } catch {
       // handled by empty sample map below

@@ -83,8 +83,18 @@ router.get('/:id/instruments', async (req, res) => {
       [req.params.id],
     );
     const byRole: Record<string, { filePath: string; keyRootMidi: number }> = {};
+    const addRoleAliases = (role: string, entry: { filePath: string; keyRootMidi: number }) => {
+      const normalized = role.toLowerCase().replace(/\s+/g, '');
+      if (normalized === '808' || normalized === '808sub' || normalized.includes('808sub') || normalized.includes('808bass')) {
+        byRole['808'] = entry;
+        byRole['808 Sub'] = entry;
+        byRole['808 Sub / Low End'] = entry;
+      }
+    };
     for (const r of rows as any[]) {
-      byRole[r.role] = { filePath: r.file_path, keyRootMidi: r.key_root_midi };
+      const entry = { filePath: r.file_path, keyRootMidi: r.key_root_midi };
+      byRole[r.role] = entry;
+      addRoleAliases(r.role || '', entry);
     }
     res.json({ instruments: byRole, defaults: {} });
   } catch {

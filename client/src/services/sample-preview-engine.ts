@@ -10,6 +10,15 @@ interface PreviewTrack {
 
 const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
 
+function addKitAliases(kit: KitMap, role: string, entry: { filePath: string; keyRootMidi: number }) {
+  const normalized = role.toLowerCase().replace(/\s+/g, '');
+  if (normalized === '808' || normalized === '808sub' || normalized.includes('808sub') || normalized.includes('808bass')) {
+    kit['808'] = entry;
+    kit['808 Sub'] = entry;
+    kit['808 Sub / Low End'] = entry;
+  }
+}
+
 interface SynthVoice {
   attack: number;
   release: number;
@@ -84,6 +93,9 @@ export class SamplePreviewEngine {
       const resp = await fetch('/api/one-shots/defaults');
       const data = await resp.json();
       const kit: KitMap = { ...(data.byRole || {}), ...(data.byName || {}) };
+      for (const [role, entry] of Object.entries(kit) as [string, { filePath: string; keyRootMidi: number }][]) {
+        addKitAliases(kit, role, entry);
+      }
       await this.loadFiles([...new Set(Object.values(kit).map((v: any) => v.filePath))]);
       return kit;
     } catch {
@@ -201,7 +213,8 @@ export class SamplePreviewEngine {
         const noteEnd = startTime + (noteEndBeat - startBeat) * secPerBeat;
 
         if (isDrumLike && buf && kitEntry) {
-          this.scheduleSample(ctx, buf, isDrumLike ? undefined : kitEntry.keyRootMidi, note, noteStart, noteEnd, effectiveBeat, secPerBeat);
+          const keyRootMidi = track.type === '808' && note.midiNote < 60 ? kitEntry.keyRootMidi : undefined;
+          this.scheduleSample(ctx, buf, keyRootMidi, note, noteStart, noteEnd, effectiveBeat, secPerBeat);
         } else if (this.gmReady && this.gmSynth) {
           this.scheduleGmNote(channel, note, noteStart, noteEnd);
         } else {

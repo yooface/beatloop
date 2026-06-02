@@ -4,6 +4,15 @@ import { SamplePreviewEngine } from '../services/sample-preview-engine';
 
 type KitMap = Record<string, { filePath: string; keyRootMidi: number }>;
 
+function addKitAliases(kit: KitMap, role: string, entry: { filePath: string; keyRootMidi: number }) {
+  const normalized = role.toLowerCase().replace(/\s+/g, '');
+  if (normalized === '808' || normalized === '808sub' || normalized.includes('808sub') || normalized.includes('808bass')) {
+    kit['808'] = entry;
+    kit['808 Sub'] = entry;
+    kit['808 Sub / Low End'] = entry;
+  }
+}
+
 export function usePreview() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
@@ -80,7 +89,9 @@ export function usePreview() {
       const filesToLoad = new Set<string>();
 
       for (const [role, info] of Object.entries(instruments) as [string, any][]) {
-        newKit[role] = { filePath: info.filePath, keyRootMidi: info.keyRootMidi ?? info.key_root_midi ?? 60 };
+        const entry = { filePath: info.filePath, keyRootMidi: info.keyRootMidi ?? info.key_root_midi ?? 60 };
+        newKit[role] = entry;
+        addKitAliases(newKit, role, entry);
         filesToLoad.add(info.filePath as string);
       }
       kitRef.current = newKit;

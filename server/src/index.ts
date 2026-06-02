@@ -57,9 +57,18 @@ app.get('/api/one-shots/defaults', async (_req, res) => {
     ) as any;
     const byRole: Record<string, { filePath: string; keyRootMidi: number }> = {};
     const byName: Record<string, { filePath: string; keyRootMidi: number }> = {};
+    const addRoleAliases = (role: string, entry: { filePath: string; keyRootMidi: number }) => {
+      const normalized = role.toLowerCase().replace(/\s+/g, '');
+      if (normalized === '808' || normalized === '808sub' || normalized.includes('808sub') || normalized.includes('808bass')) {
+        byRole['808'] = entry;
+        byRole['808 Sub'] = entry;
+        byRole['808 Sub / Low End'] = entry;
+      }
+    };
     for (const r of rows) {
       const entry = { filePath: r.file_path, keyRootMidi: r.key_root_midi ?? 60 };
       byRole[r.role] = entry;
+      addRoleAliases(r.role || '', entry);
       if (r.instrument_type) byName[r.instrument_type] = entry;
     }
     res.json({ byRole, byName });
