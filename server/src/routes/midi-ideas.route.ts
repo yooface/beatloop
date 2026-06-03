@@ -5,8 +5,72 @@ import { attachMidiToIdeas, generateMidiIdeas, midiIdeaToPlan } from '../service
 import { createProviderFromModel, getModelById } from '../services/ai';
 import { getPool } from '../db/connection';
 import { authOptional } from '../middleware/auth-jwt';
+import { listDrumMidiKits, type DrumMidiKit } from '../services/drum-midi-kit.service';
+import type { CompositionTrack, NoteEvent, TrackType } from '../types/composition';
 
 const router = Router();
+
+const DRUM_TRACK_LABELS: Record<string, string> = {
+  kick: 'Kick',
+  '808': '808',
+  snare: 'Snare',
+  clap: 'Clap',
+  hihat: 'Hi-hat',
+  oh: 'Open Hat',
+  crash: 'Crash',
+  perc: 'Perc',
+  percussion: 'Percussion',
+  cowbell: 'Cowbell',
+  tom: 'Tom',
+  ride: 'Ride',
+  rimshot: 'Rimshot',
+  tambourine: 'Tambourine',
+  shaker: 'Shaker',
+};
+
+function densityFromNoteCount(noteCount: number, bars: number): CompositionTrack['density'] {
+  const perBar = noteCount / Math.max(1, bars);
+  if (perBar >= 6) return 'dense';
+  if (perBar >= 3) return 'medium';
+  return 'sparse';
+}
+
+function roundBeat(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+function shuffle<T>(items: T[]): T[] {
+  return [...items].sort(() => Math.random() - 0.5);
+}
+
+function compileKitTracks(kit: DrumMidiKit, bars: number): CompositionTrack[] {
+  const notesByType = new Map<string, NoteEvent[]>();
+  for (const part of kit.parts) {
+    const sourceBars = Math.max(1, part.bars);
+    const notes = notesByType.get(part.instrument) || [];
+    for (let bar = 0; bar < bars; bar += sourceBars) {
+      const offset = bar * 4;
+      for (const note of part.notesJson) {
+        const beat = roundBeat(offset + note.beat);
+        if (beat >= bars * 4) continue;
+        notes.push({ ...note, beat });
+      }
+    }
+    notesByType.set(part.instrument, notes);
+  }
+
+  return [...notesByType.entries()].map(([type, notes]) => ({
+    name: DRUM_TRACK_LABELS[type] || type.charAt(0).toUpperCase() + type.slice(1),
+    type: type as TrackType,
+    kind: 'drum',
+    midiChannel: 9,
+    role: 'rhythm',
+    importance: type === 'kick' || type === '808' || type === 'snare' || type === 'hihat' ? 'primary' : 'support',
+    density: densityFromNoteCount(notes.length, bars),
+    behavior: `Temporary drum MIDI kit layer: ${kit.name}.`,
+    notes: notes.sort((a, b) => a.beat - b.beat),
+  }));
+}
 
 function validateRequest(body: Partial<MidiIdeaGenerateRequest>): string[] {
   const errors: string[] = [];
@@ -20,6 +84,37 @@ function validateRequest(body: Partial<MidiIdeaGenerateRequest>): string[] {
   if (!body.modelId || typeof body.modelId !== 'number') errors.push('modelId is required');
   return errors;
 }
+
+router.get('/drum-preview', async (req, res, next) => {
+  try {
+    const styleId = typeof req.query.styleId === 'string' ? req.query.styleId.trim() : '';
+    const bars = Math.max(1, Math.min(16, Number(req.query.bars || 8)));
+    if (!styleId) {
+      res.status(400).json({ error: 'styleId is required' });
+      return;
+    }
+
+    const kits = shuffle((await listDrumMidiKits(styleId))
+      .filter(kit => kit.enabled && kit.quality === 'curated' && kit.rating >= 4 && kit.parts.length > 0))
+      .slice(0, 3);
+
+    if (kits.length === 0) {
+      res.json({ kits: [] });
+      return;
+    }
+
+    res.json({
+      kits: kits.map((kit, index) => ({
+        id: kit.id,
+        name: kit.name,
+        label: `鼓组${['一', '二', '三'][index]}`,
+        tracks: compileKitTracks(kit, bars),
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.post('/generate', authOptional, async (req, res, next) => {
   const startTime = Date.now();

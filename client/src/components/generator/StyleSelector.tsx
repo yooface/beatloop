@@ -390,7 +390,7 @@ export default function StyleSelector({
                 ref={searchRef}
                 value={query}
                 onChange={event => setQuery(event.target.value)}
-                placeholder="搜索：nujabes、sad guitar、dark 808、club、cloud..."
+                placeholder="搜索：playboi carti, sad guitar, pluggnb, club..."
               />
               {query && (
                 <button onClick={clearSearch} title="清空搜索">

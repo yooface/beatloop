@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Tag } from 'antd';
+import { Alert, Button, Tag, Tooltip } from 'antd';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
 import AppLayout from '../components/layout/AppLayout';
@@ -25,6 +25,17 @@ import logoUrl from '../assets/images/logo.png';
 import './MidiIdeas.scss';
 
 const DEFAULT_IDEA_COUNT = 6;
+
+type DrumPreviewResponse = {
+  kits?: DrumPreviewKit[];
+};
+
+type DrumPreviewKit = {
+  id: string;
+  name: string;
+  label: string;
+  tracks: CompositionTrack[];
+};
 
 type IdeaGenerationMeta = {
   provider?: string;
@@ -133,6 +144,13 @@ async function downloadIdea(idea: MidiIdea, plan: CompositionPlan, authHeaders?:
   URL.revokeObjectURL(url);
 }
 
+async function fetchDrumPreviewKits(styleId: string, bars: number): Promise<DrumPreviewKit[]> {
+  const resp = await fetch(`/api/midi-ideas/drum-preview?styleId=${encodeURIComponent(styleId)}&bars=${encodeURIComponent(String(bars))}`);
+  if (!resp.ok) throw new Error('Drum preview unavailable');
+  const data = await resp.json() as DrumPreviewResponse;
+  return Array.isArray(data.kits) ? data.kits : [];
+}
+
 function formatGenerationTime(ms?: number): string {
   if (!ms || !Number.isFinite(ms)) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
@@ -201,6 +219,10 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [loopType, setLoopType] = useState<'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch'>(savedContext?.loopType || 'chord_melody');
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
+  const [drumPreviewLoading, setDrumPreviewLoading] = useState(false);
+  const [drumPreviewKits, setDrumPreviewKits] = useState<DrumPreviewKit[]>([]);
+  const [selectedDrumPreviewKitId, setSelectedDrumPreviewKitId] = useState<string | null>(null);
+  const [drumPreviewError, setDrumPreviewError] = useState<string | null>(null);
   const restoredFromHistoryRef = useRef(false);
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
@@ -217,6 +239,32 @@ const MidiIdeas = observer(function MidiIdeas() {
     [activeCategory, selectedIdea, selectedSubStyle],
   );
   const isSelectedIdeaInPlayer = playerStore.source === 'idea' && playerStore.title === selectedIdea?.title;
+
+  useEffect(() => {
+    setDrumPreviewKits([]);
+    setSelectedDrumPreviewKitId(null);
+    setDrumPreviewError(null);
+  }, [selectedSubStyle, bars]);
+
+  useEffect(() => {
+    if (!selectedSubStyle || !activePlan) return;
+    let cancelled = false;
+    setDrumPreviewLoading(true);
+    setDrumPreviewError(null);
+    fetchDrumPreviewKits(selectedSubStyle, activePlan.meta.bars)
+      .then(kits => {
+        if (cancelled) return;
+        setDrumPreviewKits(kits);
+        if (kits.length === 0) setDrumPreviewError('当前风格还没有可用鼓组套件');
+      })
+      .catch(() => {
+        if (!cancelled) setDrumPreviewError('鼓组试听层加载失败');
+      })
+      .finally(() => {
+        if (!cancelled) setDrumPreviewLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [activePlan?.meta.bars, selectedSubStyle]);
 
   useEffect(() => {
     fetchStyles().then(data => {
@@ -299,9 +347,36 @@ const MidiIdeas = observer(function MidiIdeas() {
     setSelectedIdeaId(idea.id);
   };
 
-  const handlePlayIdea = (idea: MidiIdea) => {
-    if (!selectedSubStyle) return;
+  const getPlaybackPlan = async (idea: MidiIdea): Promise<CompositionPlan | null> => {
+    if (!selectedSubStyle) return null;
     const plan = ideaToPlan(idea, activeCategory, selectedSubStyle);
+    if (!selectedDrumPreviewKitId) return plan;
+
+    let kits = drumPreviewKits;
+    if (kits.length === 0) {
+      setDrumPreviewLoading(true);
+      setDrumPreviewError(null);
+      try {
+        kits = await fetchDrumPreviewKits(selectedSubStyle, plan.meta.bars);
+        setDrumPreviewKits(kits);
+        if (kits.length === 0) setDrumPreviewError('当前风格还没有可用鼓组套件');
+      } catch {
+        setDrumPreviewError('鼓组试听层加载失败');
+        kits = [];
+      } finally {
+        setDrumPreviewLoading(false);
+      }
+    }
+
+    const kit = kits.find(item => item.id === selectedDrumPreviewKitId);
+    return kit
+      ? { ...plan, tracks: [...plan.tracks, ...kit.tracks] }
+      : plan;
+  };
+
+  const handlePlayIdea = async (idea: MidiIdea) => {
+    const plan = await getPlaybackPlan(idea);
+    if (!plan) return;
     setSelectedIdeaId(idea.id);
     playerStore.loadAndPlay(plan, {
       source: 'idea',
@@ -510,6 +585,9 @@ const MidiIdeas = observer(function MidiIdeas() {
                     MIDI 总览
                      <p>{midiView === 'overview' ? '全部轨道' : midiView}</p>
                   </div>
+                  {drumPreviewError && (
+                    <div className="midi-ideas-midi__hint">{drumPreviewError}</div>
+                  )}
                   {activePlan.chordProgression.length > 0 && (
                       <div className="midi-ideas-midi__chords">
                         {activePlan.chordProgression.map((chord, index) => (
@@ -518,24 +596,46 @@ const MidiIdeas = observer(function MidiIdeas() {
                       </div>
                   )}
                 </div>
-                <div className="midi-ideas-midi__tabs">
-                  <button
-                    type="button"
-                    className={midiView === 'overview' ? 'is-active' : ''}
-                    onClick={() => setMidiView('overview')}
-                  >
-                    总览
-                  </button>
-                  {activePlan.tracks.map(track => (
+                <div className="midi-ideas-midi__tabs-row">
+                  <div className="midi-ideas-midi__tabs">
                     <button
-                      key={track.name}
                       type="button"
-                      className={midiView === track.name ? 'is-active' : ''}
-                      onClick={() => setMidiView(track.name)}
+                      className={midiView === 'overview' ? 'is-active' : ''}
+                      onClick={() => setMidiView('overview')}
                     >
-                      {track.instrument?.name || track.programName || track.name}
+                      总览
                     </button>
-                  ))}
+                    {activePlan.tracks.map(track => (
+                      <button
+                        key={track.name}
+                        type="button"
+                        className={midiView === track.name ? 'is-active' : ''}
+                        onClick={() => setMidiView(track.name)}
+                      >
+                        {track.instrument?.name || track.programName || track.name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="midi-ideas-midi__drum-preview" aria-label="鼓组试听层">
+                    {drumPreviewKits.map(kit => (
+                      <Tooltip key={kit.id} title={`搭配${kit.label}试听，只影响试听，不会写入或导出 MIDI`}>
+                        <button
+                          type="button"
+                          className={selectedDrumPreviewKitId === kit.id ? 'is-active' : ''}
+                          onClick={() => setSelectedDrumPreviewKitId(current => current === kit.id ? null : kit.id)}
+                        >
+                          <Icon icon="game-icons:drum-kit" />
+                          <span>{kit.label}</span>
+                        </button>
+                      </Tooltip>
+                    ))}
+                    {drumPreviewLoading && (
+                      <span className="midi-ideas-midi__drum-loading">
+                        <Icon icon="mdi:loading" />
+                        加载鼓组
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
               <PianoRoll

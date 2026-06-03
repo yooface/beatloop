@@ -1205,7 +1205,7 @@ function DiscoveryTab({
       <Field label="展示标签" full><Select mode="tags" value={parseArray(draft.display_tags)} onChange={value => updateDraft({ display_tags: value })} options={displayOptions} /></Field>
       <Field label="氛围标签" full><Select mode="multiple" value={parseArray(draft.mood_tags)} onChange={value => updateDraft({ mood_tags: value })} options={moodOptions} /></Field>
       <Field label="声音标签" full><Select mode="multiple" value={parseArray(draft.sound_tags)} onChange={value => updateDraft({ sound_tags: value })} options={soundOptions} /></Field>
-      <Field label="搜索别名" full><Select mode="tags" value={parseArray(draft.search_aliases)} onChange={value => updateDraft({ search_aliases: value })} placeholder="nujabes, sad guitar, dark 808..." /></Field>
+      <Field label="搜索别名" full><Select mode="tags" value={parseArray(draft.search_aliases)} onChange={value => updateDraft({ search_aliases: value })} placeholder="playboi carti, sad guitar, pluggnb..." /></Field>
     </FormGrid>
   );
 }
