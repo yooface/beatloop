@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Tag, Tooltip } from 'antd';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
@@ -347,7 +347,7 @@ const MidiIdeas = observer(function MidiIdeas() {
     setSelectedIdeaId(idea.id);
   };
 
-  const getPlaybackPlan = async (idea: MidiIdea): Promise<CompositionPlan | null> => {
+  const getPlaybackPlan = useCallback(async (idea: MidiIdea): Promise<CompositionPlan | null> => {
     if (!selectedSubStyle) return null;
     const plan = ideaToPlan(idea, activeCategory, selectedSubStyle);
     if (!selectedDrumPreviewKitId) return plan;
@@ -372,9 +372,9 @@ const MidiIdeas = observer(function MidiIdeas() {
     return kit
       ? { ...plan, tracks: [...plan.tracks, ...kit.tracks] }
       : plan;
-  };
+  }, [activeCategory, drumPreviewKits, selectedDrumPreviewKitId, selectedSubStyle]);
 
-  const handlePlayIdea = async (idea: MidiIdea) => {
+  const handlePlayIdea = useCallback(async (idea: MidiIdea) => {
     const plan = await getPlaybackPlan(idea);
     if (!plan) return;
     setSelectedIdeaId(idea.id);
@@ -383,8 +383,22 @@ const MidiIdeas = observer(function MidiIdeas() {
       title: idea.title,
       subtitle: `${idea.instrument.programName} · ${idea.key} · ${idea.bpm} BPM`,
       fileName: idea.fileName,
+      resultId: idea.id,
     }).catch(() => {});
-  };
+  }, [getPlaybackPlan]);
+
+  useEffect(() => {
+    playerStore.setEndedHandler(() => {
+      if (playerStore.source !== 'idea') return;
+      const currentIndex = ideas.findIndex(idea => idea.id === playerStore.resultId);
+      if (currentIndex < 0) return;
+      const nextIdea = ideas[currentIndex + 1];
+      if (!nextIdea) return;
+      void handlePlayIdea(nextIdea);
+    });
+
+    return () => playerStore.setEndedHandler(null);
+  }, [handlePlayIdea, ideas]);
 
   const handleGenerate = async () => {
     if (!selectedSubStyle || !aiStore.selectedModelId) return;

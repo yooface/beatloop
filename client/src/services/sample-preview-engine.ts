@@ -47,6 +47,7 @@ export class SamplePreviewEngine {
   private volume = 0.78;
   private totalBeats = 0;
   private onTick: ((beat: number) => void) | null = null;
+  private onEndedCallback: (() => void) | null = null;
   private loop = false;
   private gmSynth: any | null = null;
   private gmReady = false;
@@ -123,6 +124,7 @@ export class SamplePreviewEngine {
   }
 
   onStep(cb: (beat: number) => void) { this.onTick = cb; }
+  onEnded(cb: (() => void) | null) { this.onEndedCallback = cb; }
 
   private clearTimers() {
     if (this.timerId) { clearTimeout(this.timerId); this.timerId = null; }
@@ -238,6 +240,7 @@ export class SamplePreviewEngine {
           this.play(tracks, kit, bpm, 0);
         } else {
           this.stop(true);
+          this.onEndedCallback?.();
         }
         return;
       }

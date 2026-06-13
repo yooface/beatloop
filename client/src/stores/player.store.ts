@@ -79,6 +79,7 @@ class PlayerStore {
   private kit: KitMap = {};
   private readyPromise: Promise<void> | null = null;
   private loadVersion = 0;
+  private endedHandler: (() => void | Promise<void>) | null = null;
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -93,6 +94,9 @@ class PlayerStore {
         this.currentBeat = 0;
         this.status = this.currentPlan ? 'ready' : 'idle';
       });
+    });
+    this.engine.onEnded(() => {
+      void this.endedHandler?.();
     });
     void this.ensureReady();
   }
@@ -155,6 +159,10 @@ class PlayerStore {
 
   async loadAndPlay(plan: CompositionPlan, options: PlayerLoadOptions = {}) {
     await this.load(plan, { ...options, autoPlay: true });
+  }
+
+  setEndedHandler(handler: (() => void | Promise<void>) | null) {
+    this.endedHandler = handler;
   }
 
   play() {
