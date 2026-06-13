@@ -35,6 +35,11 @@ export class OpenAIProvider implements IAIProvider {
     return {
       text,
       tokensUsed: resp.usage?.total_tokens,
+      usage: resp.usage ? {
+        promptTokens: resp.usage.prompt_tokens,
+        completionTokens: resp.usage.completion_tokens,
+        totalTokens: resp.usage.total_tokens,
+      } : undefined,
       model: resp.model,
       finishReason: resp.choices[0]?.finish_reason || 'stop',
     };

@@ -7,7 +7,9 @@ import { getPool } from '../db/connection';
 import { authOptional } from '../middleware/auth-jwt';
 import { listDrumMidiKits, type DrumMidiKit } from '../services/drum-midi-kit.service';
 import type { CompositionTrack, NoteEvent, TrackType } from '../types/composition';
-import { anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, generationRateLimit } from '../middleware/rate-limits';
+import { anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, generationRateLimit } from '../middleware/rate-limits';
+import { getSystemSettings } from '../services/system-settings.service';
+import { estimateDeepSeekCost } from '../services/ai/usage-cost';
 
 const router = Router();
 
@@ -73,6 +75,18 @@ function compileKitTracks(kit: DrumMidiKit, bars: number): CompositionTrack[] {
   }));
 }
 
+function isDeepSeekModel(providerName: string, model: string, modelInfo: any) {
+  const haystack = [
+    providerName,
+    model,
+    modelInfo?.name,
+    modelInfo?.provider,
+    modelInfo?.model_id,
+    modelInfo?.endpoint_url,
+  ].filter(Boolean).join(' ').toLowerCase();
+  return haystack.includes('deepseek') || /\bds[-_]/.test(haystack);
+}
+
 function validateRequest(body: Partial<MidiIdeaGenerateRequest>): string[] {
   const errors: string[] = [];
   if (!body.style || typeof body.style !== 'string') errors.push('style is required');
@@ -117,7 +131,7 @@ router.get('/drum-preview', async (req, res, next) => {
   }
 });
 
-router.post('/generate', authOptional, generationRateLimit, anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, async (req, res, next) => {
+router.post('/generate', authOptional, generationRateLimit, anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, async (req, res, next) => {
   const startTime = Date.now();
   const batchId = `ideas_${uuidv4().slice(0, 8)}`;
   const body = req.body as Partial<MidiIdeaGenerateRequest>;
@@ -157,10 +171,16 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationD
     ]);
     const generated = await generateMidiIdeas(provider, request);
     const ideas = attachMidiToIdeas(generated.ideas, request);
+    const settings = await getSystemSettings();
+    const estimatedCost = isDeepSeekModel(provider.providerName, provider.model, modelInfo)
+      ? estimateDeepSeekCost(generated.usage, settings, provider.model)
+      : undefined;
     const generationMeta: MidiIdeaGenerateResponse['meta'] = {
       provider: provider.providerName,
       model: provider.model,
       tokensUsed: generated.tokensUsed,
+      usage: generated.usage,
+      estimatedCost,
       generationTimeMs: Date.now() - startTime,
     };
 

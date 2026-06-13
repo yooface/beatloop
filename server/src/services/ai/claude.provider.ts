@@ -26,11 +26,18 @@ export class ClaudeProvider implements IAIProvider {
       .map(block => (block as { type: 'text'; text: string }).text)
       .join('\n');
 
+    const totalTokens = resp.usage?.input_tokens !== undefined && resp.usage?.output_tokens !== undefined
+      ? resp.usage.input_tokens + resp.usage.output_tokens
+      : undefined;
+
     return {
       text,
-      tokensUsed: resp.usage?.input_tokens !== undefined && resp.usage?.output_tokens !== undefined
-        ? resp.usage.input_tokens + resp.usage.output_tokens
-        : undefined,
+      tokensUsed: totalTokens,
+      usage: {
+        promptTokens: resp.usage?.input_tokens,
+        completionTokens: resp.usage?.output_tokens,
+        totalTokens,
+      },
       model: resp.model,
       finishReason: resp.stop_reason || 'end_turn',
     };

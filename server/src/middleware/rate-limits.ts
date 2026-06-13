@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { getSystemSettings } from '../services/system-settings.service';
 
 function clientIp(req: Request) {
   return ipKeyGenerator(req.ip || req.socket.remoteAddress || 'unknown');
@@ -58,7 +59,7 @@ export const generationRateLimit = rateLimit({
 
 export const anonymousGenerationDailyLimit = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
-  limit: 5,
+  limit: async () => (await getSystemSettings()).guestDailyGenerationLimit,
   standardHeaders,
   legacyHeaders: false,
   skip: (req) => Boolean(req.user?.userId),
@@ -66,9 +67,19 @@ export const anonymousGenerationDailyLimit = rateLimit({
   message: { error: '游客每日生成次数已用完，请登录后继续生成。', recoverable: false },
 });
 
+export const freeUserGenerationDailyLimit = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: async () => (await getSystemSettings()).freeUserDailyGenerationLimit,
+  standardHeaders,
+  legacyHeaders: false,
+  skip: (req) => !req.user?.userId,
+  keyGenerator: (req) => `free-user:${req.user!.userId}`,
+  message: { error: '今日免费生成次数已用完。', recoverable: false },
+});
+
 export const anonymousGenerationIpDailyLimit = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
-  limit: 20,
+  limit: async () => Math.max(1, (await getSystemSettings()).guestDailyGenerationLimit * 20),
   standardHeaders,
   legacyHeaders: false,
   skip: (req) => Boolean(req.user?.userId),

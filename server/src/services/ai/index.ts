@@ -1,4 +1,4 @@
-export type { IAIProvider, AIProviderConfig, AIProviderResponse, PromptPayload } from './provider.interface';
+export type { AIUsage, IAIProvider, AIProviderConfig, AIProviderResponse, PromptPayload } from './provider.interface';
 export { ClaudeProvider } from './claude.provider';
 export { OpenAIProvider } from './openai.provider';
 export { CompatibleProvider } from './compatible.provider';

@@ -13,10 +13,12 @@ import authRouter from './routes/auth.route';
 import historyRouter from './routes/history.route';
 import modelsRouter from './routes/models.route';
 import midiIdeasRouter from './routes/midi-ideas.route';
+import settingsRouter from './routes/settings.route';
 import adminRouter from './routes/admin';
 import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
 import { ensureMidiReferencesTable } from './services/midi-reference.service';
 import { ensureDrumMidiKitTables } from './services/drum-midi-kit.service';
+import { ensureSystemSettingsTable } from './services/system-settings.service';
 import { clientIdMiddleware } from './middleware/client-id';
 import { apiRateLimit } from './middleware/rate-limits';
 
@@ -86,6 +88,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/history', historyRouter);
 app.use('/api/models', modelsRouter);
 app.use('/api/midi-ideas', midiIdeasRouter);
+app.use('/api/settings', settingsRouter);
 app.use('/api/admin', adminRouter);
 
 // Global error handler (must be last)
@@ -136,6 +139,7 @@ async function start() {
   try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}
   try { await ensureMidiReferencesTable(); } catch (error) { console.error('[DB] Failed to ensure MIDI references table:', error); }
   try { await ensureDrumMidiKitTables(); } catch (error) { console.error('[DB] Failed to ensure drum MIDI kit tables:', error); }
+  try { await ensureSystemSettingsTable(); } catch (error) { console.error('[DB] Failed to ensure system settings table:', error); }
 
   // Migration: add client discovery metadata for style browser/admin
   try { await pool.query(`ALTER TABLE style_presets ADD COLUMN is_featured TINYINT(1) DEFAULT 0 AFTER is_active`); } catch {}

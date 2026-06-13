@@ -19,7 +19,9 @@ import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
 import { getPool } from '../db/connection';
 import { config } from '../config';
-import { anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, generationRateLimit } from '../middleware/rate-limits';
+import { anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, generationRateLimit } from '../middleware/rate-limits';
+import { getSystemSettings } from '../services/system-settings.service';
+import { estimateDeepSeekCost, mergeUsage } from '../services/ai/usage-cost';
 
 const router = Router();
 
@@ -35,7 +37,19 @@ function logGenerateError(id: string, message: string, err: unknown, data?: Reco
   console.error(`[Generate:${id}] ${message}`, { ...data, error });
 }
 
-router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, validateGenerateRequest, async (req, res, next) => {
+function isDeepSeekModel(providerName: string, model: string, modelInfo?: Awaited<ReturnType<typeof getModelById>> | null) {
+  const haystack = [
+    providerName,
+    model,
+    modelInfo?.name,
+    modelInfo?.provider,
+    modelInfo?.model_id,
+    modelInfo?.endpoint_url,
+  ].filter(Boolean).join(' ').toLowerCase();
+  return haystack.includes('deepseek') || /\bds[-_]/.test(haystack);
+}
+
+router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, validateGenerateRequest, async (req, res, next) => {
   const startTime = Date.now();
   const requestId = uuidv4().slice(0, 8);
   const genRequest = req.body as GenerationRequest;
@@ -104,11 +118,13 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimi
 
     let compositionPlan;
     let tokensUsed: number | undefined;
+    let usage;
 
     try {
       logGenerate(requestId, 'AI call start');
       const response = await provider.generate(prompts);
       tokensUsed = (tokensUsed || 0) + (response.tokensUsed || 0);
+      usage = mergeUsage(usage, response.usage);
       logGenerate(requestId, 'AI call completed', {
         provider: provider.providerName,
         model: response.model,
@@ -132,6 +148,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimi
         try {
           const response = await provider.generate({ ...prompts, maxTokens: 32768 });
           tokensUsed = (tokensUsed || 0) + (response.tokensUsed || 0);
+          usage = mergeUsage(usage, response.usage);
           logGenerate(requestId, 'Reasoning retry AI call completed', {
             provider: provider.providerName,
             model: response.model,
@@ -154,6 +171,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimi
         const retryPrompt = buildRetryMessage(prompts.userPrompt, err.message);
         const retryResponse = await provider.generate({ ...prompts, userPrompt: retryPrompt });
         tokensUsed = (tokensUsed || 0) + (retryResponse.tokensUsed || 0);
+        usage = mergeUsage(usage, retryResponse.usage);
         logGenerate(requestId, 'Validation retry AI call completed', {
           provider: provider.providerName,
           model: retryResponse.model,
@@ -243,10 +261,16 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimi
     }
 
     const id = `gen_${uuidv4().slice(0, 8)}`;
+    const settings = await getSystemSettings();
+    const estimatedCost = isDeepSeekModel(provider.providerName, provider.model, modelInfo)
+      ? estimateDeepSeekCost(usage, settings, provider.model)
+      : undefined;
     const generationMeta = {
       provider: provider.providerName,
       model: provider.model,
       tokensUsed,
+      usage,
+      estimatedCost,
       generationTimeMs: Date.now() - startTime,
       trackCount: compileResult.trackCount,
       totalNotes: compileResult.totalNotes,

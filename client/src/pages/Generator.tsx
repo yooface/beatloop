@@ -51,6 +51,7 @@ const Generator = observer(function Generator() {
   const processedResultRef = useRef<unknown>(null);
 
   useEffect(() => {
+    historyStore.fetchPublicSettings().catch(() => {});
     fetchStyles().then(data => {
       setCategories(data.categories);
       if (data.categories.length > 0) {

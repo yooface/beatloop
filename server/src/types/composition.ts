@@ -134,6 +134,8 @@ export interface CompositionPlan {
     provider?: string;
     model?: string;
     tokensUsed?: number;
+    usage?: AIUsage;
+    estimatedCost?: AICostBreakdown;
     generationTimeMs?: number;
   };
 }
@@ -153,9 +155,30 @@ export interface GenerationMeta {
   provider: string;
   model: string;
   tokensUsed?: number;
+  usage?: AIUsage;
+  estimatedCost?: AICostBreakdown;
   generationTimeMs: number;
   trackCount: number;
   totalNotes: number;
+}
+
+export interface AIUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  promptCacheHitTokens?: number;
+  promptCacheMissTokens?: number;
+}
+
+export interface AICostBreakdown {
+  currency: 'CNY';
+  total: number;
+  prompt: number;
+  completion: number;
+  promptCacheHit: number;
+  promptCacheMiss: number;
+  estimated: boolean;
+  pricingModel?: string;
 }
 
 export interface GenerationResponse {

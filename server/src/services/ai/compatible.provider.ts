@@ -86,7 +86,13 @@ export class CompatibleProvider implements IAIProvider {
 
     let data: {
       choices?: { message?: { content?: string }; finish_reason?: string }[];
-      usage?: { total_tokens?: number };
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        total_tokens?: number;
+        prompt_cache_hit_tokens?: number;
+        prompt_cache_miss_tokens?: number;
+      };
       model?: string;
       error?: { message?: string };
     };
@@ -141,6 +147,13 @@ export class CompatibleProvider implements IAIProvider {
     return {
       text,
       tokensUsed: data.usage?.total_tokens,
+      usage: data.usage ? {
+        promptTokens: data.usage.prompt_tokens,
+        completionTokens: data.usage.completion_tokens,
+        totalTokens: data.usage.total_tokens,
+        promptCacheHitTokens: data.usage.prompt_cache_hit_tokens,
+        promptCacheMissTokens: data.usage.prompt_cache_miss_tokens,
+      } : undefined,
       model: data.model || this.model,
       finishReason: data.choices?.[0]?.finish_reason || 'stop',
     };

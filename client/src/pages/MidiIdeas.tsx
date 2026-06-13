@@ -271,6 +271,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   }, [activePlan?.meta.bars, selectedSubStyle]);
 
   useEffect(() => {
+    historyStore.fetchPublicSettings().catch(() => {});
     fetchStyles().then(data => {
       setCategories(data.categories);
       if (!restoredFromHistoryRef.current && !midiIdeasStore.context && data.categories.length > 0) {

@@ -2,29 +2,33 @@ import { Suspense, lazy } from 'react';
 import { observer } from 'mobx-react-lite';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, theme, Layout, Menu, App as AntApp, Spin } from 'antd';
-import { PartitionOutlined, EditOutlined, CustomerServiceOutlined, ApiOutlined, UserOutlined, HistoryOutlined } from '@ant-design/icons';
+import { PartitionOutlined, EditOutlined, CustomerServiceOutlined, ApiOutlined, UserOutlined, HistoryOutlined, SettingOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
 import { authStore, themeStore } from './stores';
 import './styles/app.scss';
 
+const Dashboard = lazy(() => import('./pages/Dashboard'));
 const StyleManager = lazy(() => import('./pages/StyleManager'));
 const PromptEditor = lazy(() => import('./pages/PromptEditor'));
 const OneShotManager = lazy(() => import('./pages/OneShotManager'));
 const ModelManager = lazy(() => import('./pages/ModelManager'));
 const UserManager = lazy(() => import('./pages/UserManager'));
 const HistoryViewer = lazy(() => import('./pages/HistoryViewer'));
+const SystemSettings = lazy(() => import('./pages/SystemSettings'));
 
 const { Header, Content } = Layout;
 
 const menuItems = [
+  { key: '/', icon: <Icon icon="mdi:view-dashboard-outline" style={{ fontSize: 18 }} />, label: <NavLink to="/">看板</NavLink> },
   { key: '/styles', icon:<PartitionOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/styles">风格管理</NavLink> },
   { key: '/oneshots', icon: <CustomerServiceOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/oneshots">Oneshot 音色库</NavLink> },
   { key: '/history', icon: <HistoryOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/history">生成记录</NavLink> },
   { key: '/users', icon: <UserOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/users">用户管理</NavLink> },
   { key: '/models', icon: <ApiOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/models">模型管理</NavLink> },
   { key: '/prompts', icon: <EditOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/prompts">Prompt 管理</NavLink> },
+  { key: '/settings', icon: <SettingOutlined style={{ fontSize: 18 }} />, label: <NavLink to="/settings">系统设置</NavLink> },
 ];
 
 const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
@@ -64,13 +68,15 @@ function AppLayout() {
       <Content style={{ padding: 24, background: 'var(--admin-bg)', marginTop: 64 }}>
         <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }}><Spin size="large" /></div>}>
           <Routes>
+            <Route path="/" element={<Dashboard />} />
             <Route path="/styles" element={<StyleManager />} />
             <Route path="/oneshots" element={<OneShotManager />} />
             <Route path="/prompts" element={<PromptEditor />} />
             <Route path="/models" element={<ModelManager />} />
             <Route path="/users" element={<UserManager />} />
             <Route path="/history" element={<HistoryViewer />} />
-            <Route path="*" element={<Navigate to="/styles" replace />} />
+            <Route path="/settings" element={<SystemSettings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </Content>

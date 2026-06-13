@@ -9,8 +9,17 @@ export interface AIProviderConfig {
 export interface AIProviderResponse {
   text: string;
   tokensUsed?: number;
+  usage?: AIUsage;
   model: string;
   finishReason: string;
+}
+
+export interface AIUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  promptCacheHitTokens?: number;
+  promptCacheMissTokens?: number;
 }
 
 export interface PromptPayload {

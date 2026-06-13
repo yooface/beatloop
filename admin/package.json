@@ -13,6 +13,7 @@
     "@ant-design/icons": "^5.4.0",
     "@iconify/react": "^6.0.2",
     "antd": "^5.20.0",
+    "echarts": "^6.1.0",
     "fuse.js": "^7.1.0",
     "mobx": "^6",
     "mobx-react-lite": "^4",

@@ -3,7 +3,7 @@ import type { CompositionPlan } from '../types/composition';
 import { userStore } from './user.store';
 
 const GUEST_KEY = 'beat-inspiration-guest-history';
-const MAX_GUEST = 5;
+const DEFAULT_GUEST_HISTORY_LIMIT = 5;
 
 export interface HistoryItem {
   id?: number;
@@ -54,7 +54,7 @@ function historyGroupKey(item: HistoryItem) {
   return `beat:${item.id || item.createdAt}`;
 }
 
-function pruneGuestHistory(items: HistoryItem[]) {
+function pruneGuestHistory(items: HistoryItem[], limit = DEFAULT_GUEST_HISTORY_LIMIT) {
   const groups = new Map<string, HistoryItem[]>();
   for (const item of items) {
     const key = historyGroupKey(item);
@@ -63,7 +63,7 @@ function pruneGuestHistory(items: HistoryItem[]) {
 
   return [...groups.values()]
     .sort((a, b) => newestCreatedAt(b).localeCompare(newestCreatedAt(a)))
-    .slice(0, MAX_GUEST)
+    .slice(0, limit)
     .flat();
 }
 
@@ -79,6 +79,7 @@ class HistoryStore {
   items: HistoryItem[] = [];
   previewPlan: CompositionPlan | null = null;
   showStarredOnly = false;
+  guestHistoryGroupLimit = DEFAULT_GUEST_HISTORY_LIMIT;
 
   constructor() {
     this.items = this.loadGuest();
@@ -89,14 +90,14 @@ class HistoryStore {
     try {
       const raw = localStorage.getItem(GUEST_KEY);
       const items = raw ? JSON.parse(raw) as HistoryItem[] : [];
-      return pruneGuestHistory(items.map(normalizeHistoryItem));
+      return pruneGuestHistory(items.map(normalizeHistoryItem), this.guestHistoryGroupLimit);
     } catch {
       return [];
     }
   }
 
   private saveGuest() {
-    localStorage.setItem(GUEST_KEY, JSON.stringify(pruneGuestHistory(this.items)));
+    localStorage.setItem(GUEST_KEY, JSON.stringify(pruneGuestHistory(this.items, this.guestHistoryGroupLimit)));
   }
 
   private replaceItem(id: number | undefined, createdAt: string, patch: Partial<HistoryItem>) {
@@ -107,6 +108,7 @@ class HistoryStore {
   }
 
   async fetch() {
+    await this.fetchPublicSettings();
     if (!userStore.isLoggedIn) {
       this.items = this.loadGuest();
       return;
@@ -149,8 +151,24 @@ class HistoryStore {
     }
 
     this.items.unshift(item);
-    this.items = pruneGuestHistory(this.items);
+    this.items = pruneGuestHistory(this.items, this.guestHistoryGroupLimit);
     this.saveGuest();
+  }
+
+  async fetchPublicSettings() {
+    try {
+      const resp = await fetch('/api/settings/public');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const limit = Number(data.settings?.guestHistoryGroupLimit);
+      if (Number.isFinite(limit)) {
+        this.guestHistoryGroupLimit = Math.max(0, Math.floor(limit));
+        this.items = pruneGuestHistory(this.items, this.guestHistoryGroupLimit);
+        if (!userStore.isLoggedIn) this.saveGuest();
+      }
+    } catch {
+      // 设置读取失败时沿用默认游客历史上限。
+    }
   }
 
   async toggleStar(item: HistoryItem) {
@@ -211,12 +229,12 @@ class HistoryStore {
   }
 
   get limitReached() {
-    return !userStore.isLoggedIn && guestGroupCount(this.items) >= MAX_GUEST;
+    return !userStore.isLoggedIn && guestGroupCount(this.items) >= this.guestHistoryGroupLimit;
   }
 
   get limitWarning() {
-    if (!userStore.isLoggedIn && guestGroupCount(this.items) >= MAX_GUEST) {
-      return `已保存 ${MAX_GUEST} 条记录，登录后可无限保存`;
+    if (!userStore.isLoggedIn && guestGroupCount(this.items) >= this.guestHistoryGroupLimit) {
+      return `已保存 ${this.guestHistoryGroupLimit} 次生成记录，登录后可保存更多`;
     }
     return null;
   }

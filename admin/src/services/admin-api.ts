@@ -277,3 +277,64 @@ export const fetchAllHistory = (page = 1, pageSize = 20) =>
   request<{ records: HistoryRecord[]; total: number; page: number; pageSize: number }>(`/history?page=${page}&pageSize=${pageSize}`);
 export const fetchHistoryDetail = (id: number) =>
   request<{ record: HistoryDetail }>(`/history/${id}`);
+
+export interface DashboardSummary {
+  totalUsers: number;
+  newUsersToday: number;
+  activeUsers: number;
+  totalGenerations: number;
+  todayGenerations: number;
+  todayBeatGenerations: number;
+  todayIdeaGenerations: number;
+  totalTokens: number;
+  totalEstimatedCostCny: number;
+  todayEstimatedCostCny: number;
+  averageGenerationTimeMs: number;
+  starredGroups: number;
+  starRate: number;
+}
+
+export interface DashboardMetricItem {
+  name: string;
+  value: number;
+}
+
+export interface DashboardDailyUsage {
+  date: string;
+  beat: number;
+  idea: number;
+  total: number;
+}
+
+export interface DashboardData {
+  summary: DashboardSummary;
+  dailyUsage: DashboardDailyUsage[];
+  topStyles: DashboardMetricItem[];
+  topSubStyles: DashboardMetricItem[];
+  modelTokenUsage: DashboardMetricItem[];
+  modelCostUsage: DashboardMetricItem[];
+  starredSubStyles: DashboardMetricItem[];
+}
+
+export const fetchDashboard = () => request<DashboardData>('/dashboard');
+
+export interface SystemSettingsData {
+  guestDailyGenerationLimit: number;
+  freeUserDailyGenerationLimit: number;
+  guestHistoryGroupLimit: number;
+  deepseekFlashCacheHitInputCnyPerMTokens: number;
+  deepseekFlashCacheMissInputCnyPerMTokens: number;
+  deepseekFlashOutputCnyPerMTokens: number;
+  deepseekProCacheHitInputCnyPerMTokens: number;
+  deepseekProCacheMissInputCnyPerMTokens: number;
+  deepseekProOutputCnyPerMTokens: number;
+}
+
+export const fetchSystemSettings = () =>
+  request<{ settings: SystemSettingsData }>('/settings');
+
+export const updateSystemSettings = (data: Partial<SystemSettingsData>) =>
+  request<{ settings: SystemSettingsData }>('/settings', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });

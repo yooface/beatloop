@@ -1,6 +1,6 @@
 import type { ChordEntry, CompositionPlan, CompositionTrack, GMInstrumentPool, GMInstrumentPoolItem, NoteEvent } from '../types/composition';
 import type { MidiIdea, MidiIdeaGenerateRequest, MidiIdeaLoopType } from '../types/midi-ideas';
-import type { IAIProvider, PromptPayload } from './ai';
+import type { AIUsage, IAIProvider, PromptPayload } from './ai';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import dayjs from 'dayjs';
@@ -9,6 +9,7 @@ import { GM_MELODIC } from '../data/gm-instruments';
 import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-gm-instrument-pools';
 import { config } from '../config';
 import { findCuratedMidiReferences, formatReferencesForPrompt, type ReferenceLayout } from './midi-reference.service';
+import { mergeUsage } from './ai/usage-cost';
 
 type ScaleName = 'natural_minor' | 'harmonic_minor' | 'minor_pentatonic' | 'blues_minor';
 type IdeaLayout = 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
@@ -1261,17 +1262,20 @@ export function attachMidiToIdeas(ideas: MidiIdea[], _req: MidiIdeaGenerateReque
 export async function generateMidiIdeas(
   provider: IAIProvider,
   req: MidiIdeaGenerateRequest,
-): Promise<{ ideas: MidiIdea[]; tokensUsed?: number }> {
+): Promise<{ ideas: MidiIdea[]; tokensUsed?: number; usage?: AIUsage }> {
   const referencePrompt = await buildReferenceIdeasPrompt(req);
   const prompt = referencePrompt || await buildIdeasPrompt(req);
   saveAiPromptDebug(req, prompt, referencePrompt ? 'reference' : 'standard');
   let response;
+  let usage: AIUsage | undefined;
   try {
     response = await provider.generate(prompt);
+    usage = mergeUsage(usage, response.usage);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (!message.includes('tokens') && !message.includes('max_tokens') && !message.includes('JSON')) throw err;
     response = await provider.generate({ ...prompt, maxTokens: 32768 });
+    usage = mergeUsage(usage, response.usage);
   }
 
   const ideas = referencePrompt
@@ -1285,5 +1289,6 @@ export async function generateMidiIdeas(
   return {
     ideas,
     tokensUsed: response.tokensUsed,
+    usage,
   };
 }

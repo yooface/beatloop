@@ -1,4 +1,4 @@
-import type { ChordEntry, NoteEvent } from './composition';
+import type { AICostBreakdown, AIUsage, ChordEntry, NoteEvent } from './composition';
 
 export type MidiIdeaLoopType = 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
 
@@ -55,6 +55,8 @@ export interface MidiIdeaGenerateResponse {
     provider: string;
     model: string;
     tokensUsed?: number;
+    usage?: AIUsage;
+    estimatedCost?: AICostBreakdown;
     generationTimeMs: number;
   };
 }
