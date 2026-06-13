@@ -9,7 +9,7 @@ import ParameterPanel from '../components/generator/ParameterPanel';
 import GenerateButton from '../components/generator/GenerateButton';
 import PianoRoll from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import { aiStore, historyStore, midiIdeasStore, playerStore, userStore } from '../stores';
+import { aiStore, historyStore, midiIdeasStore, playerStore, quotaStore, userStore } from '../stores';
 import { fetchStyles, generateMidiIdeas } from '../services/api-client';
 import { ideaIdFromHistoryItem, takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
 import type {
@@ -452,6 +452,8 @@ const MidiIdeas = observer(function MidiIdeas() {
       } else {
         message.error(errorMessage);
       }
+    } finally {
+      quotaStore.fetch().catch(() => {});
     }
   };
 

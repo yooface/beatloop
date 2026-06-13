@@ -1,8 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { Button } from 'antd';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
-import { themeStore, userStore } from '../../stores';
+import { quotaStore, themeStore, userStore } from '../../stores';
 import './Header.scss';
 import logoDarkUrl from '../../assets/images/logo_white.png';
 import logoLightUrl from '../../assets/images/logo.png';
@@ -10,6 +11,10 @@ import logoLightUrl from '../../assets/images/logo.png';
 const Header = observer(function Header() {
   const navigate = useNavigate();
   const logoUrl = themeStore.isLight ? logoLightUrl : logoDarkUrl;
+
+  useEffect(() => {
+    quotaStore.fetch().catch(() => {});
+  }, [userStore.isLoggedIn]);
 
   return (
     <header className="header">
@@ -30,6 +35,18 @@ const Header = observer(function Header() {
       </nav>
 
       <div className="header__actions">
+        {quotaStore.quota && (
+          <button
+            type="button"
+            className={`header__quota${quotaStore.quota.remaining <= 0 ? ' header__quota--empty' : ''}`}
+            onClick={() => !userStore.isLoggedIn && userStore.setLoginOpen(true)}
+            title={userStore.isLoggedIn ? '今日免费生成剩余次数' : '游客今日免费生成剩余次数，登录后可获得更多次数'}
+          >
+            <Icon icon="mdi:ticket-percent-outline" className="header__icon" />
+            <span>{quotaStore.label}</span>
+          </button>
+        )}
+
         <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
           <Icon icon="mdi:archive-music-outline" className="header__icon" />
           生成历史

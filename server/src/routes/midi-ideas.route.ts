@@ -7,9 +7,10 @@ import { getPool } from '../db/connection';
 import { authOptional } from '../middleware/auth-jwt';
 import { listDrumMidiKits, type DrumMidiKit } from '../services/drum-midi-kit.service';
 import type { CompositionTrack, NoteEvent, TrackType } from '../types/composition';
-import { anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, generationRateLimit } from '../middleware/rate-limits';
+import { anonymousGenerationIpDailyLimit, generationRateLimit } from '../middleware/rate-limits';
 import { getSystemSettings } from '../services/system-settings.service';
 import { estimateDeepSeekCost } from '../services/ai/usage-cost';
+import { freeGenerationQuota } from '../services/free-quota.service';
 
 const router = Router();
 
@@ -131,7 +132,7 @@ router.get('/drum-preview', async (req, res, next) => {
   }
 });
 
-router.post('/generate', authOptional, generationRateLimit, anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, async (req, res, next) => {
+router.post('/generate', authOptional, generationRateLimit, anonymousGenerationIpDailyLimit, freeGenerationQuota, async (req, res, next) => {
   const startTime = Date.now();
   const batchId = `ideas_${uuidv4().slice(0, 8)}`;
   const body = req.body as Partial<MidiIdeaGenerateRequest>;

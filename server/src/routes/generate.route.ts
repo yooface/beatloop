@@ -19,9 +19,10 @@ import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
 import { getPool } from '../db/connection';
 import { config } from '../config';
-import { anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, generationRateLimit } from '../middleware/rate-limits';
+import { anonymousGenerationIpDailyLimit, generationRateLimit } from '../middleware/rate-limits';
 import { getSystemSettings } from '../services/system-settings.service';
 import { estimateDeepSeekCost, mergeUsage } from '../services/ai/usage-cost';
+import { freeGenerationQuota } from '../services/free-quota.service';
 
 const router = Router();
 
@@ -49,7 +50,7 @@ function isDeepSeekModel(providerName: string, model: string, modelInfo?: Awaite
   return haystack.includes('deepseek') || /\bds[-_]/.test(haystack);
 }
 
-router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, freeUserGenerationDailyLimit, validateGenerateRequest, async (req, res, next) => {
+router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLimit, freeGenerationQuota, validateGenerateRequest, async (req, res, next) => {
   const startTime = Date.now();
   const requestId = uuidv4().slice(0, 8);
   const genRequest = req.body as GenerationRequest;

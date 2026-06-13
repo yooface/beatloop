@@ -14,6 +14,7 @@ import historyRouter from './routes/history.route';
 import modelsRouter from './routes/models.route';
 import midiIdeasRouter from './routes/midi-ideas.route';
 import settingsRouter from './routes/settings.route';
+import usageRouter from './routes/usage.route';
 import adminRouter from './routes/admin';
 import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
 import { ensureMidiReferencesTable } from './services/midi-reference.service';
@@ -89,6 +90,7 @@ app.use('/api/history', historyRouter);
 app.use('/api/models', modelsRouter);
 app.use('/api/midi-ideas', midiIdeasRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/usage', usageRouter);
 app.use('/api/admin', adminRouter);
 
 // Global error handler (must be last)

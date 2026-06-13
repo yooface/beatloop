@@ -13,7 +13,7 @@ import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorAlert from '../components/common/ErrorAlert';
 import { fetchStyles, generateBeat } from '../services/api-client';
-import { aiStore, historyStore, generationStore, playerStore, userStore } from '../stores';
+import { aiStore, historyStore, generationStore, playerStore, quotaStore, userStore } from '../stores';
 import { takePreviewPlan } from '../services/preview-bridge';
 import type { CompositionPlan, StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
 import logoUrl from '../assets/images/logo.png';
@@ -129,6 +129,8 @@ const Generator = observer(function Generator() {
       } else {
         gen.setError(errorMessage);
       }
+    } finally {
+      quotaStore.fetch().catch(() => {});
     }
   };
 
