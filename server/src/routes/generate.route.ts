@@ -19,6 +19,7 @@ import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
 import { getPool } from '../db/connection';
 import { config } from '../config';
+import { anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, generationRateLimit } from '../middleware/rate-limits';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ function logGenerateError(id: string, message: string, err: unknown, data?: Reco
   console.error(`[Generate:${id}] ${message}`, { ...data, error });
 }
 
-router.post('/', authOptional, validateGenerateRequest, async (req, res, next) => {
+router.post('/', authOptional, generationRateLimit, anonymousGenerationDailyLimit, anonymousGenerationIpDailyLimit, validateGenerateRequest, async (req, res, next) => {
   const startTime = Date.now();
   const requestId = uuidv4().slice(0, 8);
   const genRequest = req.body as GenerationRequest;

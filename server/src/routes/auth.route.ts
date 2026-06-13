@@ -4,11 +4,12 @@ import bcrypt from 'bcryptjs';
 import { getPool } from '../db/connection';
 import { config } from '../config';
 import { sendVerificationCode, generateCode, storeCode, verifyCode } from '../services/email.service';
+import { authRateLimit, verificationCodeRateLimit } from '../middleware/rate-limits';
 
 const router = Router();
 
 // POST /api/auth/send-code — send verification code to email
-router.post('/send-code', async (req, res) => {
+router.post('/send-code', verificationCodeRateLimit, async (req, res) => {
   const { email } = req.body;
   if (!email || !email.includes('@')) { res.status(400).json({ error: '请输入有效邮箱' }); return; }
 
@@ -24,7 +25,7 @@ router.post('/send-code', async (req, res) => {
 });
 
 // POST /api/auth/login — login with email + password, or email + code
-router.post('/login', async (req, res) => {
+router.post('/login', authRateLimit, async (req, res) => {
   const { email, password, code } = req.body;
   if (!email) { res.status(400).json({ error: '请输入邮箱' }); return; }
 
@@ -62,7 +63,7 @@ router.post('/login', async (req, res) => {
 });
 
 // POST /api/auth/register — register with email + code + nickname + password
-router.post('/register', async (req, res) => {
+router.post('/register', authRateLimit, async (req, res) => {
   const { email, code, nickname, password } = req.body;
   if (!email || !code || !nickname || !password) {
     res.status(400).json({ error: '请填写完整信息' }); return;
@@ -88,7 +89,7 @@ router.post('/register', async (req, res) => {
 });
 
 // POST /api/auth/reset-password — reset password with email + code + newPassword
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', authRateLimit, async (req, res) => {
   const { email, code, newPassword } = req.body;
   if (!email || !code || !newPassword) {
     res.status(400).json({ error: '请填写完整信息' }); return;

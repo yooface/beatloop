@@ -17,12 +17,15 @@ import adminRouter from './routes/admin';
 import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
 import { ensureMidiReferencesTable } from './services/midi-reference.service';
 import { ensureDrumMidiKitTables } from './services/drum-midi-kit.service';
+import { clientIdMiddleware } from './middleware/client-id';
+import { apiRateLimit } from './middleware/rate-limits';
 
 const app = express();
 
 // Middleware
 app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '1mb' }));
+app.use(clientIdMiddleware);
 
 // Static sample files
 app.use('/samples', express.static(path.resolve(__dirname, '../public/samples')));
@@ -37,6 +40,8 @@ app.use((req, _res, next) => {
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', version: '0.1.0' });
 });
+
+app.use('/api', apiRateLimit);
 
 // Public API: get instrument types
 app.get('/api/instrument-types', async (_req, res) => {
