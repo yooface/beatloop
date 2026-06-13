@@ -49,6 +49,32 @@ function mapServerHistory(record: any): HistoryItem {
   };
 }
 
+function historyGroupKey(item: HistoryItem) {
+  if (item.generationType === 'idea') return `idea:${item.batchId || item.id || item.createdAt}`;
+  return `beat:${item.id || item.createdAt}`;
+}
+
+function pruneGuestHistory(items: HistoryItem[]) {
+  const groups = new Map<string, HistoryItem[]>();
+  for (const item of items) {
+    const key = historyGroupKey(item);
+    groups.set(key, [...(groups.get(key) || []), item]);
+  }
+
+  return [...groups.values()]
+    .sort((a, b) => newestCreatedAt(b).localeCompare(newestCreatedAt(a)))
+    .slice(0, MAX_GUEST)
+    .flat();
+}
+
+function newestCreatedAt(items: HistoryItem[]) {
+  return items.reduce((latest, item) => item.createdAt > latest ? item.createdAt : latest, items[0]?.createdAt || '');
+}
+
+function guestGroupCount(items: HistoryItem[]) {
+  return new Set(items.map(historyGroupKey)).size;
+}
+
 class HistoryStore {
   items: HistoryItem[] = [];
   previewPlan: CompositionPlan | null = null;
@@ -63,14 +89,14 @@ class HistoryStore {
     try {
       const raw = localStorage.getItem(GUEST_KEY);
       const items = raw ? JSON.parse(raw) as HistoryItem[] : [];
-      return items.map(normalizeHistoryItem);
+      return pruneGuestHistory(items.map(normalizeHistoryItem));
     } catch {
       return [];
     }
   }
 
   private saveGuest() {
-    localStorage.setItem(GUEST_KEY, JSON.stringify(this.items.slice(0, MAX_GUEST)));
+    localStorage.setItem(GUEST_KEY, JSON.stringify(pruneGuestHistory(this.items)));
   }
 
   private replaceItem(id: number | undefined, createdAt: string, patch: Partial<HistoryItem>) {
@@ -123,7 +149,7 @@ class HistoryStore {
     }
 
     this.items.unshift(item);
-    if (this.items.length > MAX_GUEST) this.items = this.items.slice(0, MAX_GUEST);
+    this.items = pruneGuestHistory(this.items);
     this.saveGuest();
   }
 
@@ -185,11 +211,11 @@ class HistoryStore {
   }
 
   get limitReached() {
-    return !userStore.isLoggedIn && this.items.length >= MAX_GUEST;
+    return !userStore.isLoggedIn && guestGroupCount(this.items) >= MAX_GUEST;
   }
 
   get limitWarning() {
-    if (!userStore.isLoggedIn && this.items.length >= MAX_GUEST) {
+    if (!userStore.isLoggedIn && guestGroupCount(this.items) >= MAX_GUEST) {
       return `已保存 ${MAX_GUEST} 条记录，登录后可无限保存`;
     }
     return null;

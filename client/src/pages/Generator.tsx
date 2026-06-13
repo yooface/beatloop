@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Button } from 'antd';
+import { Button, message } from 'antd';
 import { Icon } from '@iconify/react';
 import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
@@ -29,6 +29,10 @@ function getSubStyleName(categories: StyleCategoryGroup[], subStyleId?: string |
 
 function getTrackName(track: CompositionPlan['tracks'][number]) {
   return track.instrument?.name || track.programName || track.name;
+}
+
+function isLimitError(messageText: string) {
+  return /频繁|次数|游客|登录后继续|rate|limit/i.test(messageText);
 }
 
 const Generator = observer(function Generator() {
@@ -117,7 +121,13 @@ const Generator = observer(function Generator() {
       const resp = await generateBeat(params, userStore.authHeaders);
       gen.setSuccess(resp);
     } catch (err) {
-      gen.setError(err instanceof Error ? err.message : 'Unknown error');
+      const errorMessage = err instanceof Error ? err.message : '生成失败';
+      if (isLimitError(errorMessage)) {
+        gen.clearError();
+        message.warning(errorMessage);
+      } else {
+        gen.setError(errorMessage);
+      }
     }
   };
 

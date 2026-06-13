@@ -27,6 +27,11 @@ class GenerationStore {
     this.error = error;
   }
 
+  clearError() {
+    this.state = this.result ? 'success' : 'idle';
+    this.error = null;
+  }
+
   reset() {
     this.state = 'idle';
     this.result = null;

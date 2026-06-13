@@ -59,6 +59,11 @@ class MidiIdeasStore {
     this.error = error;
   }
 
+  clearError() {
+    this.loading = false;
+    this.error = null;
+  }
+
   reset() {
     this.loading = false;
     this.error = null;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Tag, Tooltip } from 'antd';
+import { Button, Tag, Tooltip, message } from 'antd';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
 import AppLayout from '../components/layout/AppLayout';
@@ -149,6 +149,10 @@ async function fetchDrumPreviewKits(styleId: string, bars: number): Promise<Drum
   if (!resp.ok) throw new Error('Drum preview unavailable');
   const data = await resp.json() as DrumPreviewResponse;
   return Array.isArray(data.kits) ? data.kits : [];
+}
+
+function isLimitError(messageText: string) {
+  return /频繁|次数|游客|登录后继续|rate|limit/i.test(messageText);
 }
 
 function formatGenerationTime(ms?: number): string {
@@ -440,7 +444,13 @@ const MidiIdeas = observer(function MidiIdeas() {
         }
       }
     } catch (err) {
-      midiIdeasStore.setError(err instanceof Error ? err.message : '生成失败');
+      const errorMessage = err instanceof Error ? err.message : '生成失败';
+      midiIdeasStore.clearError();
+      if (isLimitError(errorMessage)) {
+        message.warning(errorMessage);
+      } else {
+        message.error(errorMessage);
+      }
     }
   };
 
@@ -481,9 +491,6 @@ const MidiIdeas = observer(function MidiIdeas() {
       }
     >
       <main className="midi-ideas-page">
-
-        {midiIdeasStore.error && <Alert type="error" showIcon message={midiIdeasStore.error} />}
-
         {midiIdeasStore.loading && (
           <LoadingSpinner
             message="AI 正在生成 Beat Ideas..."
