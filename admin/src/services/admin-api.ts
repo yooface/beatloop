@@ -322,6 +322,7 @@ export interface SystemSettingsData {
   guestDailyGenerationLimit: number;
   freeUserDailyGenerationLimit: number;
   guestHistoryGroupLimit: number;
+  hideCompleteBeatMode: boolean;
   deepseekFlashCacheHitInputCnyPerMTokens: number;
   deepseekFlashCacheMissInputCnyPerMTokens: number;
   deepseekFlashOutputCnyPerMTokens: number;

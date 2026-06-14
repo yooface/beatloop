@@ -1,7 +1,7 @@
 .system-settings {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 
   &__header {
     display: flex;
@@ -14,7 +14,7 @@
     margin: 0;
     color: var(--admin-text);
     font-size: 22px;
-    font-weight: 700;
+    font-weight: 750;
   }
 
   &__sub {
@@ -23,11 +23,83 @@
     font-size: 13px;
   }
 
-  &__card {
-    max-width: 760px;
+  &__form {
+    width: 100%;
   }
 
-  &__form {
-    max-width: 560px;
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.8fr) minmax(420px, 1.2fr);
+    gap: 16px;
+  }
+
+  &__card {
+    border-radius: 8px;
+
+    .ant-card-head-title {
+      color: var(--admin-text);
+      font-weight: 700;
+    }
+
+    .ant-form-item {
+      margin-bottom: 18px;
+    }
+
+    .ant-form-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .ant-input-number {
+      width: 100%;
+    }
+
+    &--wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__fields {
+    display: grid;
+    gap: 14px;
+
+    &--limits {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  &__price-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+
+    section {
+      padding: 14px;
+      border: 1px solid var(--admin-border);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--admin-surface) 86%, transparent);
+    }
+
+    h3 {
+      margin: 0 0 14px;
+      color: var(--admin-text);
+      font-size: 14px;
+      font-weight: 750;
+    }
+  }
+}
+
+@media (max-width: 1180px) {
+  .system-settings {
+    &__grid,
+    &__fields--limits,
+    &__price-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .system-settings__header {
+    flex-direction: column;
   }
 }

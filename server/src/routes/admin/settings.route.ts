@@ -14,11 +14,7 @@ router.get('/', async (_req, res, next) => {
 router.put('/', async (req, res, next) => {
   try {
     const body = req.body as Partial<SystemSettings>;
-    const settings = await updateSystemSettings({
-      guestDailyGenerationLimit: body.guestDailyGenerationLimit,
-      freeUserDailyGenerationLimit: body.freeUserDailyGenerationLimit,
-      guestHistoryGroupLimit: body.guestHistoryGroupLimit,
-    });
+    const settings = await updateSystemSettings(body);
     res.json({ settings });
   } catch (error) {
     next(error);

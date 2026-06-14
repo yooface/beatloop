@@ -4,6 +4,7 @@ export interface SystemSettings {
   guestDailyGenerationLimit: number;
   freeUserDailyGenerationLimit: number;
   guestHistoryGroupLimit: number;
+  hideCompleteBeatMode: boolean;
   deepseekFlashCacheHitInputCnyPerMTokens: number;
   deepseekFlashCacheMissInputCnyPerMTokens: number;
   deepseekFlashOutputCnyPerMTokens: number;
@@ -16,6 +17,7 @@ const DEFAULT_SETTINGS: SystemSettings = {
   guestDailyGenerationLimit: 1,
   freeUserDailyGenerationLimit: 2,
   guestHistoryGroupLimit: 5,
+  hideCompleteBeatMode: false,
   deepseekFlashCacheHitInputCnyPerMTokens: 0.02,
   deepseekFlashCacheMissInputCnyPerMTokens: 1,
   deepseekFlashOutputCnyPerMTokens: 2,
@@ -40,35 +42,40 @@ const SETTING_META: Record<keyof SystemSettings, { key: string; label: string; d
     label: '游客历史记录组数',
     description: '未登录用户本地历史最多保留几次生成。Beat 灵感的一批结果算 1 组。',
   },
+  hideCompleteBeatMode: {
+    key: 'hide_complete_beat_mode',
+    label: '隐藏完整 Beat 模式',
+    description: '开启后，客户端隐藏完整 Beat 生成入口和历史入口。',
+  },
   deepseekFlashCacheHitInputCnyPerMTokens: {
     key: 'deepseek_flash_cache_hit_input_cny_per_m_tokens',
     label: 'DeepSeek v4-flash 缓存命中输入单价',
-    description: 'DeepSeek v4-flash prompt cache hit 输入价格，单位为 CNY / 1M tokens。',
+    description: '单位：CNY / 1M tokens。',
   },
   deepseekFlashCacheMissInputCnyPerMTokens: {
     key: 'deepseek_flash_cache_miss_input_cny_per_m_tokens',
     label: 'DeepSeek v4-flash 缓存未命中输入单价',
-    description: 'DeepSeek v4-flash prompt cache miss 输入价格，单位为 CNY / 1M tokens。',
+    description: '单位：CNY / 1M tokens。',
   },
   deepseekFlashOutputCnyPerMTokens: {
     key: 'deepseek_flash_output_cny_per_m_tokens',
     label: 'DeepSeek v4-flash 输出单价',
-    description: 'DeepSeek v4-flash completion 输出价格，单位为 CNY / 1M tokens。',
+    description: '单位：CNY / 1M tokens。',
   },
   deepseekProCacheHitInputCnyPerMTokens: {
     key: 'deepseek_pro_cache_hit_input_cny_per_m_tokens',
     label: 'DeepSeek v4-pro 缓存命中输入单价',
-    description: 'DeepSeek v4-pro prompt cache hit 输入价格，单位为 CNY / 1M tokens。',
+    description: '单位：CNY / 1M tokens。',
   },
   deepseekProCacheMissInputCnyPerMTokens: {
     key: 'deepseek_pro_cache_miss_input_cny_per_m_tokens',
     label: 'DeepSeek v4-pro 缓存未命中输入单价',
-    description: 'DeepSeek v4-pro prompt cache miss 输入价格，单位为 CNY / 1M tokens。',
+    description: '单位：CNY / 1M tokens。',
   },
   deepseekProOutputCnyPerMTokens: {
     key: 'deepseek_pro_output_cny_per_m_tokens',
     label: 'DeepSeek v4-pro 输出单价',
-    description: 'DeepSeek v4-pro completion 输出价格，单位为 CNY / 1M tokens。',
+    description: '单位：CNY / 1M tokens。',
   },
 };
 
@@ -76,6 +83,16 @@ const KEY_TO_FIELD = Object.entries(SETTING_META).reduce<Record<string, keyof Sy
   acc[meta.key] = field as keyof SystemSettings;
   return acc;
 }, {});
+
+const INTEGER_FIELDS = new Set<keyof SystemSettings>([
+  'guestDailyGenerationLimit',
+  'freeUserDailyGenerationLimit',
+  'guestHistoryGroupLimit',
+]);
+
+const BOOLEAN_FIELDS = new Set<keyof SystemSettings>([
+  'hideCompleteBeatMode',
+]);
 
 let cached: { value: SystemSettings; expiresAt: number } | null = null;
 const CACHE_MS = 30_000;
@@ -92,16 +109,21 @@ function normalizePositiveNumber(value: unknown, fallback: number) {
   return Math.max(0, next);
 }
 
-const INTEGER_FIELDS = new Set<keyof SystemSettings>([
-  'guestDailyGenerationLimit',
-  'freeUserDailyGenerationLimit',
-  'guestHistoryGroupLimit',
-]);
+function normalizeBoolean(value: unknown, fallback: boolean) {
+  if (typeof value === 'boolean') return value;
+  if (value === 1 || value === '1' || value === 'true') return true;
+  if (value === 0 || value === '0' || value === 'false') return false;
+  return fallback;
+}
 
-function normalizeSettingValue(field: keyof SystemSettings, value: unknown, fallback: number) {
-  return INTEGER_FIELDS.has(field)
-    ? normalizePositiveInteger(value, fallback)
-    : normalizePositiveNumber(value, fallback);
+function normalizeSettingValue<T extends keyof SystemSettings>(
+  field: T,
+  value: unknown,
+  fallback: SystemSettings[T],
+): SystemSettings[T] {
+  if (BOOLEAN_FIELDS.has(field)) return normalizeBoolean(value, fallback as boolean) as SystemSettings[T];
+  if (INTEGER_FIELDS.has(field)) return normalizePositiveInteger(value, fallback as number) as SystemSettings[T];
+  return normalizePositiveNumber(value, fallback as number) as SystemSettings[T];
 }
 
 export async function ensureSystemSettingsTable() {
@@ -116,7 +138,9 @@ export async function ensureSystemSettingsTable() {
 
   for (const [field, meta] of Object.entries(SETTING_META) as [keyof SystemSettings, typeof SETTING_META[keyof SystemSettings]][]) {
     await pool.query(
-      `INSERT IGNORE INTO system_settings (\`key\`, value_json, label, description) VALUES (?, ?, ?, ?)`,
+      `INSERT INTO system_settings (\`key\`, value_json, label, description)
+       VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE label = VALUES(label), description = VALUES(description)`,
       [meta.key, JSON.stringify(DEFAULT_SETTINGS[field]), meta.label, meta.description],
     );
   }
@@ -131,7 +155,7 @@ export async function getSystemSettings(): Promise<SystemSettings> {
   for (const row of rows || []) {
     const field = KEY_TO_FIELD[row.key];
     if (!field) continue;
-    settings[field] = normalizeSettingValue(field, row.value_json, DEFAULT_SETTINGS[field]);
+    (settings as any)[field] = normalizeSettingValue(field, row.value_json, DEFAULT_SETTINGS[field]);
   }
 
   cached = { value: settings, expiresAt: Date.now() + CACHE_MS };
@@ -145,7 +169,7 @@ export async function updateSystemSettings(patch: Partial<SystemSettings>): Prom
 
   for (const field of Object.keys(DEFAULT_SETTINGS) as Array<keyof SystemSettings>) {
     if (patch[field] === undefined) continue;
-    next[field] = normalizeSettingValue(field, patch[field], current[field]);
+    (next as any)[field] = normalizeSettingValue(field, patch[field], current[field]);
     const meta = SETTING_META[field];
     await pool.query('UPDATE system_settings SET value_json = ? WHERE `key` = ?', [
       JSON.stringify(next[field]),

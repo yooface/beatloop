@@ -9,6 +9,8 @@ interface PreviewTrack {
 }
 
 const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
+const PREVIEW_OUTPUT_BOOST = 1.9;
+const INTERNAL_MIX_GAIN = 0.95;
 
 function addKitAliases(kit: KitMap, role: string, entry: { filePath: string; keyRootMidi: number }) {
   const normalized = role.toLowerCase().replace(/\s+/g, '');
@@ -38,6 +40,7 @@ export class SamplePreviewEngine {
   private activeGmTimers: ReturnType<typeof setTimeout>[] = [];
   private masterGain: GainNode | null = null;
   private volumeGain: GainNode | null = null;
+  private outputLimiter: DynamicsCompressorNode | null = null;
   private reverbGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private reverb: ConvolverNode | null = null;
@@ -110,8 +113,15 @@ export class SamplePreviewEngine {
     if (!this.volumeGain) {
       const ctx = this.getCtx();
       this.volumeGain = ctx.createGain();
-      this.volumeGain.gain.value = this.volume;
-      this.volumeGain.connect(ctx.destination);
+      this.volumeGain.gain.value = this.volume * PREVIEW_OUTPUT_BOOST;
+      this.outputLimiter = ctx.createDynamicsCompressor();
+      this.outputLimiter.threshold.value = -3;
+      this.outputLimiter.knee.value = 0;
+      this.outputLimiter.ratio.value = 16;
+      this.outputLimiter.attack.value = 0.003;
+      this.outputLimiter.release.value = 0.08;
+      this.volumeGain.connect(this.outputLimiter);
+      this.outputLimiter.connect(ctx.destination);
     }
     return this.volumeGain;
   }
@@ -119,7 +129,7 @@ export class SamplePreviewEngine {
   setVolume(volume: number) {
     this.volume = Math.max(0, Math.min(1, volume));
     if (this.volumeGain) {
-      this.volumeGain.gain.value = this.volume;
+      this.volumeGain.gain.value = this.volume * PREVIEW_OUTPUT_BOOST;
     }
   }
 
@@ -168,7 +178,7 @@ export class SamplePreviewEngine {
     this.compressor.release.value = 0.18;
 
     this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = 0.78; // 内部混音固定电平
+    this.masterGain.gain.value = INTERNAL_MIX_GAIN; // 内部混音电平，末级 limiter 负责兜底。
 
     this.reverbGain = ctx.createGain();
     this.reverbGain.gain.value = 0.16;

@@ -1,11 +1,11 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider, theme as antTheme, Spin } from 'antd';
 import { observer } from 'mobx-react-lite';
 import Header from './components/layout/Header';
 import LoginModal from './components/auth/LoginModal';
 import BottomPlayer from './components/player/BottomPlayer';
-import { themeStore } from './stores';
+import { historyStore, themeStore } from './stores';
 import './App.scss';
 
 const Generator = lazy(() => import('./pages/Generator'));
@@ -23,6 +23,10 @@ const PageLoader = () => (
 
 const App = observer(function App() {
   const isLight = themeStore.isLight;
+
+  useEffect(() => {
+    historyStore.fetchPublicSettings().catch(() => {});
+  }, []);
 
   return (
     <ConfigProvider
@@ -46,7 +50,7 @@ const App = observer(function App() {
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/" element={<MidiIdeas />} />
-                <Route path="/beat" element={<Generator />} />
+                <Route path="/beat" element={historyStore.hideCompleteBeatMode ? <Navigate to="/" replace /> : <Generator />} />
                 <Route path="/ideas" element={<Navigate to="/" replace />} />
                 <Route path="/history" element={<HistoryPage />} />
                 <Route path="/settings" element={<Settings />} />

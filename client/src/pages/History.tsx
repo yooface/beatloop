@@ -130,6 +130,10 @@ const HistoryPage = observer(function HistoryPage() {
     }).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (historyStore.hideCompleteBeatMode && view === 'beat') setView('idea');
+  }, [view, historyStore.hideCompleteBeatMode]);
+
   const handlePlay = (item: HistoryItem) => {
     playerStore.loadAndPlay(item.compositionPlan, {
       source: item.generationType === 'idea' ? 'idea' : 'history',
@@ -159,6 +163,7 @@ const HistoryPage = observer(function HistoryPage() {
       navigate('/');
       return;
     }
+    if (historyStore.hideCompleteBeatMode) return;
     generationStore.reset();
     setPreviewPlan(item.compositionPlan);
     navigate('/beat');
@@ -225,7 +230,9 @@ const HistoryPage = observer(function HistoryPage() {
             <div className="history-page__view-switch" role="group" aria-label="历史记录类型">
               {[
                 { value: 'idea' as const, icon: 'mdi:creation-outline', label: 'Beat 灵感', count: ideaGroupCount },
-                { value: 'beat' as const, icon: 'mdi:music-box-multiple-outline', label: '完整 Beat', count: beatCount },
+                ...(!historyStore.hideCompleteBeatMode
+                  ? [{ value: 'beat' as const, icon: 'mdi:music-box-multiple-outline', label: '完整 Beat', count: beatCount }]
+                  : []),
               ].map(option => (
                 <button
                   key={option.value}

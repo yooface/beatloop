@@ -10,6 +10,10 @@
   background: var(--bg-secondary);
   user-select: none;
 
+  &--single-mode {
+    grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr);
+  }
+
   &__brand {
     min-width: 0;
     display: flex;
@@ -198,6 +202,10 @@
     grid-template-columns: auto 1fr auto;
     padding: 0 14px;
     gap: 10px;
+
+    &--single-mode {
+      grid-template-columns: auto 1fr;
+    }
 
     &__title,
     &__link,

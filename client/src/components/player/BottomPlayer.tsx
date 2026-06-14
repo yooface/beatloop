@@ -72,6 +72,7 @@ async function downloadCurrentPlan() {
 const BottomPlayer = observer(function BottomPlayer() {
   const navigate = useNavigate();
   const hasPlan = Boolean(playerStore.currentPlan);
+  const canOpenDetails = hasPlan && (playerStore.source === 'idea' || !historyStore.hideCompleteBeatMode);
   const statusLabel = playerStore.isLoading ? '加载中' : playerStore.error || playerStore.subtitle || '暂无播放内容';
 
   // 音量气泡状态（JS 控制，避免 CSS hover 间隙问题）
@@ -89,6 +90,7 @@ const BottomPlayer = observer(function BottomPlayer() {
 
   const handleDetails = () => {
     if (!playerStore.currentPlan) return;
+    if (historyStore.hideCompleteBeatMode && playerStore.source !== 'idea') return;
     if (playerStore.source === 'idea') {
       if (playerStore.historyId) {
         const selectedItem = historyStore.items.find(item => item.id === playerStore.historyId);
@@ -126,10 +128,10 @@ const BottomPlayer = observer(function BottomPlayer() {
   return (
     <footer className={`bottom-player${hasPlan ? ' bottom-player--active' : ''}${playerStore.isPlaying ? ' bottom-player--playing' : ''}`}>
       <div
-        className={`bottom-player__now${hasPlan ? ' bottom-player__now--clickable' : ''}`}
+        className={`bottom-player__now${canOpenDetails ? ' bottom-player__now--clickable' : ''}`}
         onClick={handleDetails}
-        title={hasPlan ? '查看详情' : undefined}
-        role={hasPlan ? 'button' : undefined}
+        title={canOpenDetails ? '查看详情' : undefined}
+        role={canOpenDetails ? 'button' : undefined}
       >
         <div className="bottom-player__art">
           <span className="bottom-player__wave" aria-hidden="true">

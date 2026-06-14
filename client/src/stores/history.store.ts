@@ -80,6 +80,7 @@ class HistoryStore {
   previewPlan: CompositionPlan | null = null;
   showStarredOnly = false;
   guestHistoryGroupLimit = DEFAULT_GUEST_HISTORY_LIMIT;
+  hideCompleteBeatMode = false;
 
   constructor() {
     this.items = this.loadGuest();
@@ -166,6 +167,7 @@ class HistoryStore {
         this.items = pruneGuestHistory(this.items, this.guestHistoryGroupLimit);
         if (!userStore.isLoggedIn) this.saveGuest();
       }
+      this.hideCompleteBeatMode = Boolean(data.settings?.hideCompleteBeatMode);
     } catch {
       // 设置读取失败时沿用默认游客历史上限。
     }
