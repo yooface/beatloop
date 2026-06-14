@@ -6,10 +6,12 @@
     "dev": "nodemon --watch src --ext ts --exec tsx --import ./src/preload.ts src/index.ts",
     "build": "tsc",
     "start": "node --import ./dist/preload.js dist/index.js",
+    "migrate:one-shots:tos": "tsx --import ./src/preload.ts src/scripts/migrate-one-shots-to-tos.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.30.0",
+    "@volcengine/tos-sdk": "^2.9.1",
     "ajv": "^8.16.0",
     "bcryptjs": "^2",
     "cors": "^2.8.5",

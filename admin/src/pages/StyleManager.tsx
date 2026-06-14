@@ -115,6 +115,8 @@ const STYLE_INSTRUMENT_SLOTS = [
   { role: 'FX', label: 'FX / Texture', group: 'FX' },
 ];
 
+const GM_SOUNDFONT_URL = import.meta.env.VITE_SOUNDFONT_URL || '/soundfonts/default.sf3';
+
 interface OneShotOption {
   id: number;
   name: string;
@@ -146,7 +148,7 @@ class MidiReferencePreviewPlayer {
     if (this.ready) return this.ready;
     this.ready = (async () => {
       try {
-        const fontResp = await fetch('/soundfonts/default.sf3');
+        const fontResp = await fetch(GM_SOUNDFONT_URL);
         if (!fontResp.ok) return false;
         await ctx.audioWorklet.addModule('/spessasynth/spessasynth_processor.js');
         const { WorkletSynthesizer } = await import('spessasynth_lib');

@@ -4,20 +4,14 @@ import { v4 as uuidv4 } from 'uuid';
 import { getPool } from '../../db/connection';
 import path from 'path';
 import fs from 'fs';
+import { deleteUploadedAsset, saveUploadedAsset } from '../../services/object-storage.service';
 
 const UPLOAD_DIR = path.resolve(__dirname, '../../../public/samples/one-shots');
 
 // Ensure upload dir exists
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const storage = multer.diskStorage({
-  destination: UPLOAD_DIR,
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname) || '.wav';
-    cb(null, `${uuidv4()}${ext}`);
-  },
-});
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 const router = Router();
 
@@ -66,7 +60,16 @@ router.post('/', upload.single('file'), async (req, res) => {
   if (!req.file) { res.status(400).json({ error: 'No file uploaded' }); return; }
   if (!instrument_type || !name) { res.status(400).json({ error: 'instrument_type and name required' }); return; }
 
-  const filePath = `/samples/one-shots/${req.file.filename}`;
+  const ext = path.extname(req.file.originalname) || '.wav';
+  const filename = `${uuidv4()}${ext}`;
+  const filePath = await saveUploadedAsset({
+    buffer: req.file.buffer,
+    filename,
+    contentType: req.file.mimetype,
+    localDir: UPLOAD_DIR,
+    localPublicPrefix: '/samples/one-shots',
+    objectPrefix: process.env.TOS_ONE_SHOT_PREFIX || 'samples/one-shots',
+  });
 
   const [result] = await getPool().query(
     `INSERT INTO one_shots (name, instrument_type, role, file_path, key_root, key_root_midi, is_default, description)
@@ -115,8 +118,7 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const [rows] = await getPool().query('SELECT file_path FROM one_shots WHERE id = ?', [req.params.id]) as any;
   if (rows[0]?.file_path) {
-    const fullPath = path.join(UPLOAD_DIR, path.basename(rows[0].file_path));
-    try { fs.unlinkSync(fullPath); } catch { /* file may not exist */ }
+    await deleteUploadedAsset(rows[0].file_path, process.env.TOS_ONE_SHOT_PREFIX || 'samples/one-shots', UPLOAD_DIR);
   }
   await getPool().query('DELETE FROM one_shots WHERE id = ?', [req.params.id]);
   res.json({ ok: true });

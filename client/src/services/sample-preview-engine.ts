@@ -11,6 +11,7 @@ interface PreviewTrack {
 const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
 const PREVIEW_OUTPUT_BOOST = 1.9;
 const INTERNAL_MIX_GAIN = 0.95;
+const GM_SOUNDFONT_URL = import.meta.env.VITE_SOUNDFONT_URL || '/soundfonts/default.sf3';
 
 function addKitAliases(kit: KitMap, role: string, entry: { filePath: string; keyRootMidi: number }) {
   const normalized = role.toLowerCase().replace(/\s+/g, '');
@@ -92,15 +93,18 @@ export class SamplePreviewEngine {
 
   async loadDefaults(): Promise<KitMap> {
     const ctx = this.getCtx();
-    void this.loadGmSoundFont(ctx);
     try {
+      const gmReady = this.loadGmSoundFont(ctx);
       const resp = await fetch('/api/one-shots/defaults');
       const data = await resp.json();
       const kit: KitMap = { ...(data.byRole || {}), ...(data.byName || {}) };
       for (const [role, entry] of Object.entries(kit) as [string, { filePath: string; keyRootMidi: number }][]) {
         addKitAliases(kit, role, entry);
       }
-      await this.loadFiles([...new Set(Object.values(kit).map((v: any) => v.filePath))]);
+      await Promise.all([
+        gmReady,
+        this.loadFiles([...new Set(Object.values(kit).map((v: any) => v.filePath))]),
+      ]);
       return kit;
     } catch {
       return {};
@@ -262,7 +266,7 @@ export class SamplePreviewEngine {
     if (this.gmLoading) return this.gmLoading;
     this.gmLoading = (async () => {
       try {
-        const fontResp = await fetch('/soundfonts/default.sf3');
+        const fontResp = await fetch(GM_SOUNDFONT_URL);
         if (!fontResp.ok) return false;
         await ctx.audioWorklet.addModule('/spessasynth/spessasynth_processor.js');
         const { WorkletSynthesizer } = await import('spessasynth_lib');
@@ -277,7 +281,7 @@ export class SamplePreviewEngine {
         await synth.isReady;
         this.gmSynth = synth;
         this.gmReady = true;
-        // console.info('[Preview] GM SoundFont loaded: /soundfonts/default.sf3');
+        // console.info('[Preview] GM SoundFont loaded:', GM_SOUNDFONT_URL);
         return true;
       } catch (err) {
         // console.warn('[Preview] GM SoundFont unavailable, using built-in synth fallback.', err);
