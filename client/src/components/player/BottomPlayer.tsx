@@ -41,6 +41,24 @@ function originalIdeaOrder(a: HistoryItem, b: HistoryItem) {
   return String(a.id || '').localeCompare(String(b.id || ''));
 }
 
+function ideaIdentity(plan: any) {
+  return plan?.ideaDetails?.id || [
+    plan?.ideaDetails?.title,
+    plan?.meta?.subStyle,
+    plan?.meta?.key,
+    plan?.meta?.bpm,
+  ].filter(Boolean).join('|');
+}
+
+function findCurrentHistoryItem(): HistoryItem | undefined {
+  if (playerStore.historyId) return historyStore.items.find(i => i.id === playerStore.historyId);
+  const plan = playerStore.currentPlan as any;
+  if (!plan) return undefined;
+  const currentIdentity = ideaIdentity(plan);
+  if (!currentIdentity) return undefined;
+  return historyStore.items.find(item => ideaIdentity(item.compositionPlan as any) === currentIdentity);
+}
+
 async function downloadCurrentPlan() {
   const plan = playerStore.currentPlan;
   if (!plan) return;
@@ -73,6 +91,9 @@ const BottomPlayer = observer(function BottomPlayer() {
   const navigate = useNavigate();
   const hasPlan = Boolean(playerStore.currentPlan);
   const canOpenDetails = hasPlan && (playerStore.source === 'idea' || !historyStore.hideCompleteBeatMode);
+  const currentHistoryItem = findCurrentHistoryItem();
+  const canStar = Boolean(currentHistoryItem);
+  const isStarred = Boolean(currentHistoryItem?.isStarred || playerStore.isStarred);
   const statusLabel = playerStore.isLoading ? '加载中' : playerStore.error || playerStore.subtitle || '暂无播放内容';
 
   // 音量气泡状态（JS 控制，避免 CSS hover 间隙问题）
@@ -114,12 +135,11 @@ const BottomPlayer = observer(function BottomPlayer() {
   };
 
   const handleToggleStar = async () => {
-    if (!playerStore.historyId) return;
-    const item = historyStore.items.find(i => i.id === playerStore.historyId);
+    const item = findCurrentHistoryItem();
     if (!item) return;
     try {
       await historyStore.toggleStar(item);
-      playerStore.isStarred = !playerStore.isStarred;
+      playerStore.isStarred = !item.isStarred;
     } catch {
       // 失败时 historyStore 已回滚，无需额外处理
     }
@@ -229,16 +249,15 @@ const BottomPlayer = observer(function BottomPlayer() {
             </div>
           </div>
         </div>
-        {playerStore.historyId != null && (
+        {canStar && (
           <button
             type="button"
-            className={`bottom-player__tool-btn${playerStore.isStarred ? ' bottom-player__tool-btn--star' : ''}`}
+            className={`bottom-player__tool-btn bottom-player__tool-btn--icon-only${isStarred ? ' bottom-player__tool-btn--star' : ''}`}
             onClick={handleToggleStar}
-            title={playerStore.isStarred ? '取消星标' : '标为星标'}
-            aria-label={playerStore.isStarred ? '取消星标' : '标为星标'}
+            title={isStarred ? '取消星标' : '标为星标'}
+            aria-label={isStarred ? '取消星标' : '标为星标'}
           >
-            <Icon icon={playerStore.isStarred ? 'mdi:star' : 'mdi:star-outline'} />
-            <span>星标</span>
+            <Icon icon={isStarred ? 'mdi:star' : 'mdi:star-outline'} />
           </button>
         )}
         <button

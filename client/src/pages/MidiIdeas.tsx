@@ -111,6 +111,7 @@ function ideaToPlan(idea: MidiIdea, style: string, subStyle: string, generationM
       overallNotes: idea.description,
     },
     ideaDetails: {
+      id: idea.id,
       title: idea.title,
       description: idea.description,
       loopType: idea.loopType,

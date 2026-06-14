@@ -635,12 +635,9 @@ export async function findCuratedMidiReferences(input: {
        AND approved = 1 AND rating >= 4
      ORDER BY
        CASE WHEN ? IS NOT NULL AND (layout = ? OR loop_type = ?) THEN 0 ELSE 1 END ASC,
-       rating DESC,
-       ABS(bars - ?) ASC,
-       ABS(bpm - ?) ASC,
-       created_at DESC
+       RAND()
      LIMIT ?`,
-    [input.styleId, input.subStyleId, input.targetLayout || null, input.targetLayout || '', targetLoopType || '', input.bars, input.bpm, input.limit || 3],
+    [input.styleId, input.subStyleId, input.targetLayout || null, input.targetLayout || '', targetLoopType || '', input.limit || 3],
   ) as any;
   return rows.map(rowToReference);
 }

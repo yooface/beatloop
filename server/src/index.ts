@@ -20,6 +20,7 @@ import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
 import { ensureMidiReferencesTable } from './services/midi-reference.service';
 import { ensureDrumMidiKitTables } from './services/drum-midi-kit.service';
 import { ensureSystemSettingsTable } from './services/system-settings.service';
+import { ensureFreeQuotaTable } from './services/free-quota.service';
 import { clientIdMiddleware } from './middleware/client-id';
 import { apiRateLimit } from './middleware/rate-limits';
 
@@ -142,6 +143,7 @@ async function start() {
   try { await ensureMidiReferencesTable(); } catch (error) { console.error('[DB] Failed to ensure MIDI references table:', error); }
   try { await ensureDrumMidiKitTables(); } catch (error) { console.error('[DB] Failed to ensure drum MIDI kit tables:', error); }
   try { await ensureSystemSettingsTable(); } catch (error) { console.error('[DB] Failed to ensure system settings table:', error); }
+  try { await ensureFreeQuotaTable(); } catch (error) { console.error('[DB] Failed to ensure free quota table:', error); }
 
   // Migration: add client discovery metadata for style browser/admin
   try { await pool.query(`ALTER TABLE style_presets ADD COLUMN is_featured TINYINT(1) DEFAULT 0 AFTER is_active`); } catch {}

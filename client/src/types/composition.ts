@@ -113,6 +113,7 @@ export interface CompositionPlan {
   tracks: CompositionTrack[];
   usageGuide: UsageGuide;
   ideaDetails?: {
+    id?: string;
     title?: string;
     description?: string;
     loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody';

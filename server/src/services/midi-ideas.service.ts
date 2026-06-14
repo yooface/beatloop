@@ -1044,9 +1044,12 @@ Focus only on good loop melodies.
 Study the reference Pattern Cards and Note DSL examples.
 Do not copy them exactly.
 Learn their phrase logic, rhythm placement, density, rests, motif reuse, landing notes, and variation style.
+References are intentionally sampled randomly from the same style, and may use different keys, BPMs, or bar lengths. Use them to learn writing style, not to match their metadata.
 
 Rules:
 - Generate new melodies, not copies of the references.
+- The batch must be highly diverse. Do not make near-duplicates with only different instruments or a few changed notes.
+- Each idea must use a clearly different creative strategy: different contour, rhythm grid, rest pattern, register, chord rhythm, motif shape, and phrase ending.
 - All user-visible Chinese text must be Simplified Chinese (简体中文). Never use Traditional Chinese (繁體中文).
 - Focus on ${req.style} / ${req.subStyle} melodic loops, including single-line hooks, arpeggiated chord loops, and integrated chord-melody loops when the references support them.
 - Do not always generate single-line bell melodies.
@@ -1071,6 +1074,7 @@ Instrument selection:
 - Loop Type provides structural direction and instrument-family preference, not a hard instrument rule.
 - Choose primaryInstrument only from the provided idea-level instrumentCandidates.
 - Prefer variety across the batch while staying style-appropriate.
+- Across the batch, vary instrument families intentionally. Avoid reusing the same family more than twice unless the assigned candidates make it unavoidable.
 - Do not always use bell/music box for hook melodies.
 - Do not always use guitar for arp loops.
 - Do not use bell/music box for every idea.
@@ -1134,6 +1138,11 @@ ${referenceText}
 
 Hard requirements:
 - Return exactly ${count} ideas.
+- The ${count} ideas must feel like separate beat ideas, not variations of one idea.
+- Do not reuse the same noteDsl rhythm skeleton across ideas.
+- Do not reuse the same chord progression, first-bar motif, landing pattern, or contour in more than one idea.
+- Across the batch, include contrast in at least five of these dimensions: layout, chord rhythm, density, register, syncopation, phrase length, instrument family, harmonic movement, role balance.
+- If two ideas share a layout, they must still differ strongly in rhythm, register, motif shape, and harmonic movement.
 - Every idea.id must match its assigned label: ${assignments.map(assignment => assignment.label).join(', ')}.
 - Every idea.title must be English only, 2 to 5 words, like "Nylon Arp Loop", "Rhodes Chord Hook", or "Muted Pluck Topline". Do not use Chinese in title.
 - Every idea.loopType must match its assigned targetLoopType.
@@ -1236,6 +1245,7 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest, gen
       overallNotes: `Beat idea: ${idea.title}. Request loop type: ${normalizeLoopType(req.loopType)}. Idea loop type: ${idea.loopType || loopTypeFromLayoutValue(layout)}. Layout: ${layout}. ${idea.description}`,
     },
     ideaDetails: {
+      id: idea.id,
       title: idea.title,
       description: idea.description,
       loopType: idea.loopType,
