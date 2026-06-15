@@ -3,6 +3,8 @@ import { Input, Button, Card, Typography, Space } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 import { Icon } from '@iconify/react';
 import { authStore, themeStore } from '../stores';
+import logo from '../assets/images/logo.png';
+import logoWhite from '../assets/images/logo_white.png';
 import './LoginPage.scss';
 
 const { Title, Text } = Typography;
@@ -12,6 +14,7 @@ interface Props { onSuccess: () => void; }
 export default function LoginPage({ onSuccess }: Props) {
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
+  const logoUrl = themeStore.isLight ? logo : logoWhite;
 
   const handleLogin = async () => {
     try {
@@ -38,7 +41,7 @@ export default function LoginPage({ onSuccess }: Props) {
       <Card className="login-page__card">
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           <div className="login-page__header">
-            <img src="/images/logo.png" alt="Beat Loop" className="login-page__logo" />
+            <img src={logoUrl} alt="Beat Loop" className="login-page__logo" />
             <Title level={3} className="login-page__title">Beat Loop</Title>
             <Text type="secondary">Admin Panel</Text>
           </div>

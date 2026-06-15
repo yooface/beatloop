@@ -7,6 +7,8 @@ import { Icon } from '@iconify/react';
 import zhCN from 'antd/locale/zh_CN';
 import LoginPage from './pages/LoginPage';
 import { authStore, themeStore } from './stores';
+import logo from './assets/images/logo.png';
+import logoWhite from './assets/images/logo_white.png';
 import './styles/app.scss';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -35,8 +37,8 @@ const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 
 function AppLayout() {
   const { pathname } = useLocation();
-  const logoUrl = `${import.meta.env.BASE_URL}images/logo.png`;
   const isLight = themeStore.isLight;
+  const logoUrl = isLight ? logo : logoWhite;
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -62,6 +64,14 @@ function AppLayout() {
             aria-label={isLight ? '切换到暗色主题' : '切换到明亮主题'}
           >
             <Icon icon={isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
+          </button>
+          <button
+            className="header__logout"
+            onClick={() => authStore.logout()}
+            title="退出登录"
+            aria-label="退出登录"
+          >
+            <Icon icon="mdi:logout" />
           </button>
         </div>
       </Header>

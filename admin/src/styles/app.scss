@@ -79,7 +79,8 @@ body,
     z-index: 14;
     width: 100%;
 
-    &__theme {
+    &__theme,
+    &__logout {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -97,5 +98,9 @@ body,
             color: var(--admin-text);
             background: var(--admin-surface-hover);
         }
+    }
+
+    &__logout:hover {
+        color: #ff7875;
     }
 }
