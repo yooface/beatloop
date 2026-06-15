@@ -42,18 +42,20 @@ export default function ModelManager() {
 
   const openEdit = (m: ModelData) => {
     setEditingId(m.id);
-    setForm({ ...m });
+    setForm({ ...m, api_key: '' });
     setModalOpen(true);
   };
 
   const handleSave = async () => {
-    if (!form.name || !form.provider || !form.model_id || !form.api_key) {
+    if (!form.name || !form.provider || !form.model_id || (!editingId && !form.api_key)) {
       message.warning('名称、提供商、模型ID、API Key 为必填'); return;
     }
     setSaving(true);
     try {
       if (editingId) {
-        await updateModel(editingId, form);
+        const payload = { ...form };
+        if (!payload.api_key) delete payload.api_key;
+        await updateModel(editingId, payload);
         message.success('模型已更新');
       } else {
         await createModel(form);
@@ -112,7 +114,7 @@ export default function ModelManager() {
           },
           { title: '模型 ID', dataIndex: 'model_id', key: 'model_id', ellipsis: true },
           { title: 'API Key', dataIndex: 'api_key', key: 'api_key', width: 140, ellipsis: true,
-            render: (v: string) => <span style={{ color: '#666', fontSize: 12 }}>{v.slice(0, 8)}...{v.slice(-4)}</span> },
+            render: (_: string, record: ModelData) => <span style={{ color: '#666', fontSize: 12 }}>{record.api_key_masked || '已保存'}</span> },
           { title: 'Endpoint', dataIndex: 'endpoint_url', key: 'endpoint_url', width: 120, ellipsis: true,
             render: (v: string) => v ? <span style={{ color: '#666', fontSize: 12 }}>{new URL(v).hostname}</span> : <span style={{ color: '#555' }}>—</span> },
           { title: '默认', dataIndex: 'is_default', key: 'is_default', width: 60,
@@ -168,7 +170,7 @@ export default function ModelManager() {
           </div>
           <div className="model-form__field">
             <label>API Key</label>
-            <Input.Password placeholder="sk-ant-... 或 sk-..." value={form.api_key}
+            <Input.Password placeholder={editingId ? '留空则不修改' : 'sk-ant-... 或 sk-...'} value={form.api_key}
               onChange={e => setForm({ ...form, api_key: e.target.value })} />
           </div>
           <div className="model-form__field">

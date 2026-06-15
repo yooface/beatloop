@@ -50,6 +50,23 @@ function isDeepSeekModel(providerName: string, model: string, modelInfo?: Awaite
   return haystack.includes('deepseek') || /\bds[-_]/.test(haystack);
 }
 
+function validateDownloadPlan(plan: any): string | null {
+  const tracks = Array.isArray(plan?.tracks) ? plan.tracks : [];
+  const bars = Number(plan?.meta?.bars || 0);
+  if (!tracks.length) return 'Invalid composition plan';
+  if (!Number.isFinite(bars) || bars < 1 || bars > 64) return 'bars must be 1-64';
+  if (tracks.length > 32) return 'too many tracks';
+
+  let noteCount = 0;
+  for (const track of tracks) {
+    const notes = Array.isArray(track?.notes) ? track.notes : [];
+    if (notes.length > 1200) return 'too many notes in one track';
+    noteCount += notes.length;
+    if (noteCount > 8000) return 'too many notes';
+  }
+  return null;
+}
+
 router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLimit, freeGenerationQuota, validateGenerateRequest, async (req, res, next) => {
   const startTime = Date.now();
   const requestId = uuidv4().slice(0, 8);
@@ -80,7 +97,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
         mkdirSync(promptDir, { recursive: true });
         const ts = dayjs().format('MM-DD_HH-mm-ss');
         const fileName = `${genRequest.subStyle}_${genRequest.key.replace(/\s+/g, '-')}_${genRequest.bpm}bpm_${ts}.txt`;
-        const modelInfo = await getModelById(genRequest.modelId);
+        const modelInfo = await getModelById(genRequest.modelId, req.user?.userId);
         const content = [
           '='.repeat(60),
           `Style: ${genRequest.style} > ${genRequest.subStyle}`,
@@ -103,7 +120,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       }
     }
 
-    const modelInfo = await getModelById(genRequest.modelId);
+    const modelInfo = await getModelById(genRequest.modelId, req.user?.userId);
     logGenerate(requestId, 'Model resolved', {
       modelName: modelInfo?.name || null,
       provider: modelInfo?.provider || null,
@@ -111,7 +128,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       endpoint: modelInfo?.endpoint_url || null,
     });
 
-    const provider = await createProviderFromModel(genRequest.modelId);
+    const provider = await createProviderFromModel(genRequest.modelId, req.user?.userId);
     logGenerate(requestId, 'Provider created', {
       provider: provider.providerName,
       model: provider.model,
@@ -349,8 +366,9 @@ router.get('/:id', (req, res) => {
 router.post('/download-from-json', async (req, res) => {
   try {
     const plan = req.body.compositionPlan;
-    if (!plan?.tracks) {
-      res.status(400).json({ error: 'Invalid composition plan' });
+    const validationError = validateDownloadPlan(plan);
+    if (validationError) {
+      res.status(400).json({ error: validationError });
       return;
     }
 

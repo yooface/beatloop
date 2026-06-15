@@ -11,7 +11,30 @@ const UPLOAD_DIR = path.resolve(__dirname, '../../../public/samples/one-shots');
 // Ensure upload dir exists
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+function isAllowedAudioFile(file: Express.Multer.File) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  return ['.wav', '.mp3'].includes(ext);
+}
+
+function hasValidAudioHeader(buffer: Buffer) {
+  const riff = buffer.subarray(0, 4).toString('ascii') === 'RIFF';
+  const wave = buffer.subarray(8, 12).toString('ascii') === 'WAVE';
+  const id3 = buffer.subarray(0, 3).toString('ascii') === 'ID3';
+  const mp3Frame = buffer.length >= 2 && buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0;
+  return (riff && wave) || id3 || mp3Frame;
+}
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (!isAllowedAudioFile(file)) {
+      cb(new Error('Only .wav / .mp3 files are supported'));
+      return;
+    }
+    cb(null, true);
+  },
+});
 
 const router = Router();
 
@@ -59,8 +82,12 @@ router.post('/', upload.single('file'), async (req, res) => {
   const { instrument_type, role, name, key_root, key_root_midi, is_default, description } = req.body;
   if (!req.file) { res.status(400).json({ error: 'No file uploaded' }); return; }
   if (!instrument_type || !name) { res.status(400).json({ error: 'instrument_type and name required' }); return; }
+  if (!hasValidAudioHeader(req.file.buffer)) {
+    res.status(400).json({ error: 'Invalid audio file' });
+    return;
+  }
 
-  const ext = path.extname(req.file.originalname) || '.wav';
+  const ext = path.extname(req.file.originalname).toLowerCase() || '.wav';
   const filename = `${uuidv4()}${ext}`;
   const filePath = await saveUploadedAsset({
     buffer: req.file.buffer,

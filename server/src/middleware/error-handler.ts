@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from 'express';
 
 export function errorHandler(err: Error, _req: Request, res: Response, _next: NextFunction): void {
   console.error(`[Error] ${err.name}: ${err.message}`);
+  const isProduction = process.env.NODE_ENV === 'production';
 
   if (err.message.startsWith('AI_')) {
     res.status(502).json({ error: err.message, recoverable: true });
@@ -24,5 +25,8 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
     return;
   }
 
-  res.status(500).json({ error: err.message || 'Internal server error', recoverable: true });
+  res.status(500).json({
+    error: isProduction ? '服务器开了点小差，请稍后再试。' : (err.message || 'Internal server error'),
+    recoverable: true,
+  });
 }

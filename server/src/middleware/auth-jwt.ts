@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from '../config';
+import { getPool } from '../db/connection';
 
 export interface AuthUser { userId: number; email: string; }
 
@@ -12,7 +13,15 @@ declare global {
   }
 }
 
-export function authJWT(req: Request, res: Response, next: NextFunction): void {
+async function isActiveUser(payload: AuthUser) {
+  const [[row]] = await getPool().query(
+    'SELECT id FROM users WHERE id = ? AND email = ? AND is_active = 1',
+    [payload.userId, payload.email],
+  ) as any;
+  return Boolean(row);
+}
+
+export async function authJWT(req: Request, res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) {
     res.status(401).json({ error: '请先登录' });
@@ -21,6 +30,10 @@ export function authJWT(req: Request, res: Response, next: NextFunction): void {
 
   try {
     const payload = jwt.verify(header.slice(7), config.jwtSecret) as AuthUser;
+    if (!await isActiveUser(payload)) {
+      res.status(401).json({ error: '账号不可用，请重新登录' });
+      return;
+    }
     req.user = payload;
     next();
   } catch {
@@ -29,11 +42,12 @@ export function authJWT(req: Request, res: Response, next: NextFunction): void {
 }
 
 /** Optional auth — sets req.user if token present, but doesn't reject */
-export function authOptional(req: Request, _res: Response, next: NextFunction): void {
+export async function authOptional(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization;
   if (header?.startsWith('Bearer ')) {
     try {
-      req.user = jwt.verify(header.slice(7), config.jwtSecret) as AuthUser;
+      const payload = jwt.verify(header.slice(7), config.jwtSecret) as AuthUser;
+      if (await isActiveUser(payload)) req.user = payload;
     } catch { /* ignore */ }
   }
   next();

@@ -167,8 +167,8 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
     });
 
     const [provider, modelInfo] = await Promise.all([
-      createProviderFromModel(request.modelId),
-      getModelById(request.modelId),
+      createProviderFromModel(request.modelId, req.user?.userId),
+      getModelById(request.modelId, req.user?.userId),
     ]);
     const generated = await generateMidiIdeas(provider, request);
     const ideas = attachMidiToIdeas(generated.ideas, request);

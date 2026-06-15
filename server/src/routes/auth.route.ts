@@ -30,11 +30,15 @@ router.post('/login', authRateLimit, async (req, res) => {
   if (!email) { res.status(400).json({ error: '请输入邮箱' }); return; }
 
   const [rows] = await getPool().query(
-    'SELECT id, email, nickname, password_hash FROM users WHERE email = ?',
+    'SELECT id, email, nickname, password_hash, is_active FROM users WHERE email = ?',
     [email],
   ) as any;
 
   const user = rows[0];
+  if (user && user.is_active === 0) {
+    res.status(403).json({ error: '账号已停用，请联系管理员' });
+    return;
+  }
 
   // If using verification code
   if (code) {
@@ -53,10 +57,10 @@ router.post('/login', authRateLimit, async (req, res) => {
 
   // Password login
   if (!password) { res.status(400).json({ error: '请输入密码或验证码' }); return; }
-  if (!user) { res.status(404).json({ error: '该邮箱未注册' }); return; }
+  if (!user) { res.status(400).json({ error: '邮箱或密码错误' }); return; }
 
   const valid = await bcrypt.compare(password, user.password_hash);
-  if (!valid) { res.status(400).json({ error: '密码错误' }); return; }
+  if (!valid) { res.status(400).json({ error: '邮箱或密码错误' }); return; }
 
   const token = jwt.sign({ userId: user.id, email: user.email }, config.jwtSecret, { expiresIn: '30d' });
   res.json({ ok: true, token, user: { id: user.id, email: user.email, nickname: user.nickname } });

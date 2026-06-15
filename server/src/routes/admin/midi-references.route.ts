@@ -35,6 +35,11 @@ const upload = multer({
   },
 });
 
+function hasValidMidiHeader(filePath: string) {
+  const header = fs.readFileSync(filePath).subarray(0, 4).toString('ascii');
+  return header === 'MThd';
+}
+
 const router = Router();
 
 router.get('/', async (req, res, next) => {
@@ -52,6 +57,11 @@ router.post('/', upload.single('file'), async (req, res, next) => {
   try {
     if (!req.file) {
       res.status(400).json({ error: 'No MIDI file uploaded' });
+      return;
+    }
+    if (!hasValidMidiHeader(req.file.path)) {
+      try { fs.unlinkSync(req.file.path); } catch { /* noop */ }
+      res.status(400).json({ error: 'Invalid MIDI file' });
       return;
     }
 

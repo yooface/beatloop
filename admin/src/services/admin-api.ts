@@ -221,6 +221,7 @@ export const updateStyleInstruments = (styleId: string, instruments: Record<stri
 export interface ModelData {
   id: number; name: string; provider: string; model_id: string;
   api_key: string; endpoint_url: string;
+  api_key_masked?: string;
   is_default: number; is_active: number; sort_order: number;
   created_at: string; updated_at: string;
 }

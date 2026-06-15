@@ -3,13 +3,25 @@ import { getPool } from '../../db/connection';
 
 const router = Router();
 
-// GET /api/admin/models — list all system models (with api_key for admin)
+function maskApiKey(value?: string) {
+  if (!value) return '';
+  if (value.length <= 10) return '****';
+  return `${value.slice(0, 6)}****${value.slice(-4)}`;
+}
+
+// GET /api/admin/models — list all system models without exposing raw api_key
 router.get('/', async (_req, res) => {
   try {
     const [rows] = await getPool().query(
       'SELECT * FROM ai_models ORDER BY sort_order, id',
-    );
-    res.json({ models: rows });
+    ) as any;
+    res.json({
+      models: rows.map((row: any) => ({
+        ...row,
+        api_key: '',
+        api_key_masked: maskApiKey(row.api_key),
+      })),
+    });
   } catch (e: any) {
     res.status(500).json({ error: 'Failed to load models' });
   }
@@ -28,7 +40,14 @@ router.post('/', async (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [name, provider, model_id, api_key, endpoint_url || null, is_active ?? 1, sort_order ?? 0],
     ) as any;
-    res.status(201).json({ model: { id: result.insertId, ...req.body } });
+    res.status(201).json({
+      model: {
+        id: result.insertId,
+        ...req.body,
+        api_key: '',
+        api_key_masked: maskApiKey(api_key),
+      },
+    });
   } catch (e: any) {
     res.status(500).json({ error: '模型添加失败' });
   }
@@ -44,6 +63,7 @@ router.put('/:id', async (req, res) => {
   const values: any[] = [];
   for (const f of allowed) {
     if (req.body[f] !== undefined) {
+      if (f === 'api_key' && String(req.body[f]).trim() === '') continue;
       sets.push(`${f} = ?`);
       values.push(req.body[f]);
     }
