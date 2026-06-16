@@ -87,8 +87,8 @@ export async function freeGenerationQuota(req: Request, res: Response, next: Nex
     if (status.remaining <= 0) {
       res.status(429).json({
         error: status.kind === 'guest'
-          ? '游客每日生成次数已用完，请登录后继续生成。'
-          : '今日免费生成次数已用完。',
+          ? '游客每日生成额度已用完，请登录后继续生成。'
+          : '今日剩余生成额度已用完。',
         recoverable: false,
         quota: status,
       });

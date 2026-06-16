@@ -19,7 +19,7 @@ class QuotaStore {
 
   get label() {
     if (!this.quota) return '';
-    return `今日免费 ${this.quota.remaining}/${this.quota.limit}`;
+    return `今日剩余额度 ${this.quota.remaining}/${this.quota.limit}`;
   }
 
   async fetch() {

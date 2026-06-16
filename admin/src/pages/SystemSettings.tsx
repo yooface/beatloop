@@ -88,19 +88,19 @@ export default function SystemSettings() {
           <Card loading={loading} className="system-settings__card" title="免费额度">
             <div className="system-settings__fields system-settings__fields--limits">
               <Form.Item
-                label="游客每日免费生成次数"
+                label="游客每日生成额度"
                 name="guestDailyGenerationLimit"
                 extra="未登录用户每天可调用 AI 生成的次数。设置为 0 表示游客不能生成。"
-                rules={[{ required: true, message: '请输入游客每日生成次数' }]}
+                rules={[{ required: true, message: '请输入游客每日生成额度' }]}
               >
                 <InputNumber min={0} max={9999} precision={0} />
               </Form.Item>
 
               <Form.Item
-                label="免费用户每日生成次数"
+                label="免费用户每日生成额度"
                 name="freeUserDailyGenerationLimit"
                 extra="当前系统还没有付费用户概念，登录用户先按免费用户处理。"
-                rules={[{ required: true, message: '请输入免费用户每日生成次数' }]}
+                rules={[{ required: true, message: '请输入免费用户每日生成额度' }]}
               >
                 <InputNumber min={0} max={9999} precision={0} />
               </Form.Item>
