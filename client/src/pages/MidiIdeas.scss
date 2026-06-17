@@ -62,7 +62,7 @@
 }
 
 .midi-ideas-workbench {
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -344,11 +344,13 @@
 
 .midi-ideas-midi {
   min-width: 0;
+  height: clamp(360px, 46vh, 560px);
   min-height: 340px;
   padding: 14px;
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   user-select: none;
 
   &__header {
@@ -357,6 +359,7 @@
     justify-content: space-between;
     gap: 14px;
     margin-bottom: 10px;
+    flex: 0 0 auto;
 
     span {
       color: var(--text-primary);
@@ -509,14 +512,14 @@
 
   .piano-roll {
     flex: 1;
-    min-height: 280px;
+    min-height: 0;
     margin: 0;
     border: 1px solid var(--border);
     border-radius: 7px;
   }
 
   .piano-roll__scroll {
-    min-height: 260px;
+    min-height: 0;
     max-height: none !important;
   }
 }
