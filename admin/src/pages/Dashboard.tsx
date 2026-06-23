@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, message } from 'antd';
 import { Icon } from '@iconify/react';
+import { observer } from 'mobx-react-lite';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart, PieChart } from 'echarts/charts';
 import {
@@ -14,6 +15,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 import type { BarSeriesOption, LineSeriesOption, PieSeriesOption } from 'echarts/charts';
 import { fetchDashboard, type DashboardData, type DashboardDailyUsage, type DashboardMetricItem } from '../services/admin-api';
+import { themeStore } from '../stores';
 import './Dashboard.scss';
 
 echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
@@ -102,23 +104,33 @@ function EChartCard({ title, option, className = '' }: { title: string; option: 
   );
 }
 
-function usageOption(data: DashboardDailyUsage[]): ECOption {
+function chartTheme(isLight: boolean) {
+  return {
+    secondary: isLight ? '#51584F' : '#B3B3B3',
+    tertiary: isLight ? '#7A8376' : '#8F988D',
+    axis: isLight ? '#AEB6A8' : '#3A3A3A',
+    grid: isLight ? 'rgba(22,28,20,0.10)' : 'rgba(255,255,255,0.08)',
+  };
+}
+
+function usageOption(data: DashboardDailyUsage[], isLight: boolean): ECOption {
+  const colors = chartTheme(isLight);
   return {
     color: ['#1DB954', '#1677ff', '#8b5cf6'],
     tooltip: { trigger: 'axis' },
-    legend: { top: 0, textStyle: { color: '#8f988d' } },
+    legend: { top: 0, textStyle: { color: colors.tertiary } },
     grid: { top: 42, left: 36, right: 16, bottom: 30 },
     xAxis: {
       type: 'category',
       data: data.map(item => item.date),
-      axisLine: { lineStyle: { color: '#3a3a3a' } },
-      axisLabel: { color: '#8f988d' },
+      axisLine: { lineStyle: { color: colors.axis } },
+      axisLabel: { color: colors.tertiary },
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
-      axisLabel: { color: '#8f988d' },
+      splitLine: { lineStyle: { color: colors.grid } },
+      axisLabel: { color: colors.tertiary },
     },
     series: [
       { name: '总生成', type: 'line', smooth: true, data: data.map(item => item.total), areaStyle: { opacity: 0.12 } },
@@ -128,7 +140,8 @@ function usageOption(data: DashboardDailyUsage[]): ECOption {
   };
 }
 
-function barOption(items: DashboardMetricItem[], valueName = '次数'): ECOption {
+function barOption(items: DashboardMetricItem[], valueName = '次数', isLight = false): ECOption {
+  const colors = chartTheme(isLight);
   const sorted = [...items].sort((a, b) => a.value - b.value);
   return {
     color: ['#1DB954'],
@@ -137,15 +150,15 @@ function barOption(items: DashboardMetricItem[], valueName = '次数'): ECOption
     xAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
-      axisLabel: { color: '#8f988d' },
+      splitLine: { lineStyle: { color: colors.grid } },
+      axisLabel: { color: colors.tertiary },
     },
     yAxis: {
       type: 'category',
       data: sorted.map(item => item.name),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#B3B3B3', width: 84, overflow: 'truncate' },
+      axisLabel: { color: colors.secondary, width: 84, overflow: 'truncate' },
     },
     series: [{
       name: valueName,
@@ -153,12 +166,13 @@ function barOption(items: DashboardMetricItem[], valueName = '次数'): ECOption
       data: sorted.map(item => item.value),
       barMaxWidth: 14,
       itemStyle: { borderRadius: [0, 6, 6, 0] },
-      label: { show: true, position: 'right', color: '#B3B3B3' },
+      label: { show: true, position: 'right', color: colors.secondary },
     }],
   };
 }
 
-function costBarOption(items: DashboardMetricItem[]): ECOption {
+function costBarOption(items: DashboardMetricItem[], isLight: boolean): ECOption {
+  const colors = chartTheme(isLight);
   const sorted = [...items].sort((a, b) => a.value - b.value);
   return {
     color: ['#13c2c2'],
@@ -170,15 +184,15 @@ function costBarOption(items: DashboardMetricItem[]): ECOption {
     grid: { top: 12, left: 90, right: 44, bottom: 16 },
     xAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
-      axisLabel: { color: '#8f988d', formatter: value => formatCny(Number(value)) },
+      splitLine: { lineStyle: { color: colors.grid } },
+      axisLabel: { color: colors.tertiary, formatter: value => formatCny(Number(value)) },
     },
     yAxis: {
       type: 'category',
       data: sorted.map(item => item.name),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#B3B3B3', width: 84, overflow: 'truncate' },
+      axisLabel: { color: colors.secondary, width: 84, overflow: 'truncate' },
     },
     series: [{
       name: 'CNY',
@@ -186,31 +200,33 @@ function costBarOption(items: DashboardMetricItem[]): ECOption {
       data: sorted.map(item => Number(item.value.toFixed(6))),
       barMaxWidth: 14,
       itemStyle: { borderRadius: [0, 6, 6, 0] },
-      label: { show: true, position: 'right', color: '#B3B3B3', formatter: params => formatCny(Number(params.value)) },
+      label: { show: true, position: 'right', color: colors.secondary, formatter: params => formatCny(Number(params.value)) },
     }],
   };
 }
 
-function pieOption(items: DashboardMetricItem[]): ECOption {
+function pieOption(items: DashboardMetricItem[], isLight: boolean): ECOption {
+  const colors = chartTheme(isLight);
   return {
     color: ['#1DB954', '#1677ff', '#8b5cf6', '#fa8c16', '#13c2c2', '#f759ab'],
     tooltip: { trigger: 'item' },
-    legend: { bottom: 0, textStyle: { color: '#8f988d' } },
+    legend: { bottom: 0, textStyle: { color: colors.tertiary } },
     series: [{
       name: '星标',
       type: 'pie',
       radius: ['48%', '72%'],
       center: ['50%', '42%'],
       avoidLabelOverlap: true,
-      label: { color: '#B3B3B3' },
+      label: { color: colors.secondary },
       data: items.map(item => ({ name: item.name, value: item.value })),
     }],
   };
 }
 
-export default function Dashboard() {
+const Dashboard = observer(function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(false);
+  const isLight = themeStore.isLight;
 
   const load = async () => {
     setLoading(true);
@@ -226,24 +242,26 @@ export default function Dashboard() {
   useEffect(() => { load(); }, []);
 
   const summary = data?.summary;
-  const usageChartOption = useMemo(() => usageOption(data?.dailyUsage || []), [data?.dailyUsage]);
-  const styleChartOption = useMemo(() => barOption(data?.topStyles || []), [data?.topStyles]);
-  const subStyleChartOption = useMemo(() => barOption(data?.topSubStyles || []), [data?.topSubStyles]);
-  const tokenChartOption = useMemo(() => barOption(data?.modelTokenUsage || [], 'Tokens'), [data?.modelTokenUsage]);
-  const costChartOption = useMemo(() => costBarOption(data?.modelCostUsage || []), [data?.modelCostUsage]);
-  const starredChartOption = useMemo(() => pieOption(data?.starredSubStyles || []), [data?.starredSubStyles]);
+  const usageChartOption = useMemo(() => usageOption(data?.dailyUsage || [], isLight), [data?.dailyUsage, isLight]);
+  const styleChartOption = useMemo(() => barOption(data?.topStyles || [], '次数', isLight), [data?.topStyles, isLight]);
+  const subStyleChartOption = useMemo(() => barOption(data?.topSubStyles || [], '次数', isLight), [data?.topSubStyles, isLight]);
+  const tokenChartOption = useMemo(() => barOption(data?.modelTokenUsage || [], 'Tokens', isLight), [data?.modelTokenUsage, isLight]);
+  const costChartOption = useMemo(() => costBarOption(data?.modelCostUsage || [], isLight), [data?.modelCostUsage, isLight]);
+  const starredChartOption = useMemo(() => pieOption(data?.starredSubStyles || [], isLight), [data?.starredSubStyles, isLight]);
 
   return (
     <div className="dashboard">
-      <div className="dashboard__header">
-        <div>
-          <h2>运营看板</h2>
-          <p>快速观察用户增长、生成使用、成本消耗和内容偏好。</p>
+      <div className="admin-page-header">
+        <div className="admin-page-header__heading">
+          <h2 className="admin-page-header__title">运营看板</h2>
+          <span className="admin-page-header__meta">快速观察用户增长、生成使用、成本消耗和内容偏好。</span>
         </div>
-        <button type="button" onClick={load} disabled={loading}>
-          <Icon icon={loading ? 'mdi:loading' : 'mdi:refresh'} />
-          刷新
-        </button>
+        <div className="admin-page-header__actions">
+          <button type="button" className="dashboard__refresh" onClick={load} disabled={loading}>
+            <Icon icon={loading ? 'mdi:loading' : 'mdi:refresh'} />
+            刷新
+          </button>
+        </div>
       </div>
 
       <div className="dashboard__metrics">
@@ -292,4 +310,6 @@ export default function Dashboard() {
       </div>
     </div>
   );
-}
+});
+
+export default Dashboard;

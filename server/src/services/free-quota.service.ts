@@ -13,6 +13,11 @@ export interface FreeQuotaStatus {
   resetAt: string;
 }
 
+export interface UserQuotaStatus extends FreeQuotaStatus {
+  customLimit: number | null;
+  inheritsSystemLimit: boolean;
+}
+
 function clientIp(req: Request) {
   return ipKeyGenerator(req.ip || req.socket.remoteAddress || 'unknown');
 }
@@ -45,7 +50,16 @@ export async function ensureFreeQuotaTable() {
 
 async function quotaLimit(req: Request) {
   const settings = await getSystemSettings();
-  return req.user?.userId ? settings.freeUserDailyGenerationLimit : settings.guestDailyGenerationLimit;
+  if (!req.user?.userId) return settings.guestDailyGenerationLimit;
+
+  const [[user]] = await getPool().query(
+    'SELECT daily_generation_limit_override FROM users WHERE id = ?',
+    [req.user.userId],
+  ) as any;
+  const customLimit = user?.daily_generation_limit_override;
+  return customLimit === null || customLimit === undefined
+    ? settings.freeUserDailyGenerationLimit
+    : Math.max(0, Number(customLimit) || 0);
 }
 
 async function readUsed(key: string) {
@@ -70,13 +84,37 @@ async function incrementUsed(key: string) {
 export async function getFreeQuotaStatus(req: Request): Promise<FreeQuotaStatus> {
   const key = quotaKey(req);
   const limit = await quotaLimit(req);
-  const used = Math.min(await readUsed(key), limit);
+  const used = await readUsed(key);
   return {
     kind: req.user?.userId ? 'free_user' : 'guest',
     limit,
     used,
     remaining: Math.max(0, limit - used),
     resetAt: nextResetAt(),
+  };
+}
+
+export async function getUserQuotaStatus(userId: number): Promise<UserQuotaStatus> {
+  const settings = await getSystemSettings();
+  const [[user]] = await getPool().query(
+    'SELECT daily_generation_limit_override FROM users WHERE id = ?',
+    [userId],
+  ) as any;
+  const rawCustomLimit = user?.daily_generation_limit_override;
+  const customLimit = rawCustomLimit === null || rawCustomLimit === undefined
+    ? null
+    : Math.max(0, Number(rawCustomLimit) || 0);
+  const limit = customLimit ?? settings.freeUserDailyGenerationLimit;
+  const used = await readUsed(`free-user:${userId}`);
+
+  return {
+    kind: 'free_user',
+    limit,
+    used,
+    remaining: Math.max(0, limit - used),
+    resetAt: nextResetAt(),
+    customLimit,
+    inheritsSystemLimit: customLimit === null,
   };
 }
 

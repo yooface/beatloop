@@ -108,6 +108,8 @@ async function start() {
     email VARCHAR(255) NOT NULL UNIQUE,
     nickname VARCHAR(64) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
+    is_active TINYINT(1) DEFAULT 1,
+    daily_generation_limit_override INT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
@@ -140,6 +142,7 @@ async function start() {
 
   // Migration: add user status column
   try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}
+  try { await pool.query(`ALTER TABLE users ADD COLUMN daily_generation_limit_override INT NULL AFTER is_active`); } catch {}
   try { await ensureMidiReferencesTable(); } catch (error) { console.error('[DB] Failed to ensure MIDI references table:', error); }
   try { await ensureDrumMidiKitTables(); } catch (error) { console.error('[DB] Failed to ensure drum MIDI kit tables:', error); }
   try { await ensureSystemSettingsTable(); } catch (error) { console.error('[DB] Failed to ensure system settings table:', error); }

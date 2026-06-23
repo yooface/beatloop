@@ -88,12 +88,14 @@ export default function ModelManager() {
 
   return (
     <div className="model-manager">
-      <div className="model-manager__header">
-        <div>
-          <h2 className="model-manager__title">模型管理</h2>
-          <p className="model-manager__count">{models.length} 个模型</p>
+      <div className="admin-page-header">
+        <div className="admin-page-header__heading">
+          <h2 className="admin-page-header__title">模型管理</h2>
+          <span className="admin-page-header__meta">{models.length} 个模型</span>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增模型</Button>
+        <div className="admin-page-header__actions">
+          <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增模型</Button>
+        </div>
       </div>
 
       <Table<ModelData>
@@ -114,11 +116,11 @@ export default function ModelManager() {
           },
           { title: '模型 ID', dataIndex: 'model_id', key: 'model_id', ellipsis: true },
           { title: 'API Key', dataIndex: 'api_key', key: 'api_key', width: 140, ellipsis: true,
-            render: (_: string, record: ModelData) => <span style={{ color: '#666', fontSize: 12 }}>{record.api_key_masked || '已保存'}</span> },
+            render: (_: string, record: ModelData) => <span style={{ color: 'var(--admin-text-tertiary)', fontSize: 12 }}>{record.api_key_masked || '已保存'}</span> },
           { title: 'Endpoint', dataIndex: 'endpoint_url', key: 'endpoint_url', width: 120, ellipsis: true,
-            render: (v: string) => v ? <span style={{ color: '#666', fontSize: 12 }}>{new URL(v).hostname}</span> : <span style={{ color: '#555' }}>—</span> },
+            render: (v: string) => v ? <span style={{ color: 'var(--admin-text-tertiary)', fontSize: 12 }}>{new URL(v).hostname}</span> : <span style={{ color: 'var(--admin-text-tertiary)' }}>—</span> },
           { title: '默认', dataIndex: 'is_default', key: 'is_default', width: 60,
-            render: (v: number) => v ? <Tag color="#1DB954">默认</Tag> : null },
+            render: (v: number) => v ? <Tag color="green">默认</Tag> : null },
           { title: '启用', dataIndex: 'is_active', key: 'is_active', width: 60,
             render: (v: number, r: ModelData) => (
               <Switch size="small" checked={v === 1} onChange={() => handleToggleActive(r)} />

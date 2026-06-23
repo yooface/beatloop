@@ -9,13 +9,13 @@
   &__title {
     font-size: 20px;
     font-weight: 600;
-    color: #fff;
+    color: var(--admin-text);
     margin: 0 0 4px;
   }
 
   &__count {
     font-size: 13px;
-    color: #888;
+    color: var(--admin-text-secondary);
     margin: 0;
   }
 }
@@ -35,14 +35,14 @@
     }
     label {
       font-size: 13px;
-      color: #999;
+      color: var(--admin-text-secondary);
     }
     .ant-input, .ant-input-affix-wrapper, .ant-select-selector {
-      background: #2a2a2a !important;
-      border-color: #3a3a3a !important;
-      color: #fff !important;
-      &:hover { border-color: #1DB954 !important; }
-      input { background: transparent !important; color: #fff !important; }
+      background: var(--admin-surface-muted) !important;
+      border-color: var(--admin-border) !important;
+      color: var(--admin-text) !important;
+      &:hover { border-color: var(--admin-accent) !important; }
+      input { background: transparent !important; color: var(--admin-text) !important; }
     }
   }
 

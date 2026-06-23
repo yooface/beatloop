@@ -3,10 +3,18 @@
     color-scheme: light;
     --admin-bg: #FFFFFF;
     --admin-header-bg: #FFFFFF;
+    --admin-surface: #FFFFFF;
+    --admin-surface-raised: #FFFFFF;
+    --admin-surface-muted: #F4F5F1;
     --admin-border: #DADDD4;
     --admin-text: #161915;
     --admin-text-secondary: #51584F;
+    --admin-text-tertiary: #7A8376;
     --admin-accent: #168E43;
+    --admin-accent-soft: rgba(22, 142, 67, 0.08);
+    --admin-accent-border: rgba(22, 142, 67, 0.22);
+    --admin-chart-grid: rgba(22, 28, 20, 0.10);
+    --admin-chart-axis: #AEB6A8;
     --admin-surface-hover: rgba(18, 24, 20, 0.08);
     --admin-scroll-track: #F4F5F1;
     --admin-scroll-thumb: #CBD0C4;
@@ -17,10 +25,18 @@
     color-scheme: dark;
     --admin-bg: #121212;
     --admin-header-bg: #1E1E1E;
+    --admin-surface: #1E1E1E;
+    --admin-surface-raised: #242424;
+    --admin-surface-muted: #2A2A2A;
     --admin-border: #333333;
     --admin-text: #FFFFFF;
     --admin-text-secondary: #B3B3B3;
+    --admin-text-tertiary: #7D7D7D;
     --admin-accent: #1DB954;
+    --admin-accent-soft: rgba(29, 185, 84, 0.10);
+    --admin-accent-border: rgba(29, 185, 84, 0.24);
+    --admin-chart-grid: rgba(255, 255, 255, 0.08);
+    --admin-chart-axis: #444444;
     --admin-surface-hover: rgba(255, 255, 255, 0.08);
     --admin-scroll-track: #1a1a1a;
     --admin-scroll-thumb: #444444;
@@ -102,5 +118,49 @@ body,
 
     &__logout:hover {
         color: #ff7875;
+    }
+}
+
+.admin-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 34px;
+    margin-bottom: 16px;
+
+    &__heading {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    &__title {
+        flex: 0 0 auto;
+        margin: 0;
+        color: var(--admin-text);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0;
+    }
+
+    &__meta {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--admin-text-secondary);
+        font-size: 13px;
+        line-height: 1.4;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__actions {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 10px;
     }
 }

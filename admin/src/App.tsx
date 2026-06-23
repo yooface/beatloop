@@ -100,9 +100,12 @@ const App = observer(function App() {
     colorPrimary: isLight ? '#168E43' : '#1DB954',
     borderRadius: 6,
     colorBgContainer: isLight ? '#FFFFFF' : '#1E1E1E',
+    colorBgElevated: isLight ? '#FFFFFF' : '#242424',
     colorBgLayout: isLight ? '#FFFFFF' : '#121212',
+    colorFillAlter: isLight ? '#F4F5F1' : '#2A2A2A',
     colorText: isLight ? '#161915' : '#FFFFFF',
     colorTextSecondary: isLight ? '#51584F' : '#B3B3B3',
+    colorTextTertiary: isLight ? '#7A8376' : '#7D7D7D',
     colorBorder: isLight ? '#DADDD4' : '#333333',
   };
 

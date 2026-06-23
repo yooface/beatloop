@@ -68,11 +68,11 @@ export default function HistoryViewer() {
   };
 
   return (
-    <div className="model-manager">
-      <div className="model-manager__header">
-        <div>
-          <h2>生成记录</h2>
-          <p className="model-manager__count">{total} 条记录</p>
+    <div>
+      <div className="admin-page-header">
+        <div className="admin-page-header__heading">
+          <h2 className="admin-page-header__title">生成记录</h2>
+          <span className="admin-page-header__meta">{total} 条记录</span>
         </div>
       </div>
 
@@ -90,9 +90,9 @@ export default function HistoryViewer() {
             width: 180,
             render: (_: unknown, record) => (
               <span>
-                <span style={{ color: '#fff' }}>{record.nickname || '-'}</span>
+                <span style={{ color: 'var(--admin-text)' }}>{record.nickname || '-'}</span>
                 <br />
-                <span style={{ color: '#666', fontSize: 12 }}>{record.email || '-'}</span>
+                <span style={{ color: 'var(--admin-text-tertiary)', fontSize: 12 }}>{record.email || '-'}</span>
               </span>
             ),
           },
@@ -103,7 +103,7 @@ export default function HistoryViewer() {
             render: (_: unknown, record) => (
               <span>
                 <Tag color={categoryColor(record.style)}>{record.sub_style}</Tag>
-                <span style={{ color: '#999', fontSize: 12 }}>{categoryLabel(record.style)}</span>
+                <span style={{ color: 'var(--admin-text-secondary)', fontSize: 12 }}>{categoryLabel(record.style)}</span>
               </span>
             ),
           },
@@ -116,7 +116,7 @@ export default function HistoryViewer() {
             key: 'model',
             width: 130,
             ellipsis: true,
-            render: (value: string) => value ? <span style={{ color: '#999', fontSize: 12 }}>{value}</span> : <span style={{ color: '#555' }}>-</span>,
+            render: (value: string) => value ? <span style={{ color: 'var(--admin-text-secondary)', fontSize: 12 }}>{value}</span> : <span style={{ color: 'var(--admin-text-tertiary)' }}>-</span>,
           },
           { title: '轨道', dataIndex: 'trackCount', key: 'tracks', width: 70 },
           { title: '和弦', dataIndex: 'chordCount', key: 'chords', width: 70 },
@@ -146,13 +146,13 @@ export default function HistoryViewer() {
               column={2}
               size="small"
               bordered
-              contentStyle={{ background: '#1E1E1E', color: '#ccc' }}
-              labelStyle={{ background: '#2a2a2a', color: '#999' }}
+              contentStyle={{ background: 'var(--admin-surface)', color: 'var(--admin-text)' }}
+              labelStyle={{ background: 'var(--admin-surface-muted)', color: 'var(--admin-text-secondary)' }}
             >
               <Descriptions.Item label="用户">{detail.nickname} ({detail.email})</Descriptions.Item>
               <Descriptions.Item label="风格">
                 <Tag color={categoryColor(detail.style)}>{detail.subStyle}</Tag>
-                <span style={{ color: '#999', marginLeft: 6 }}>{categoryLabel(detail.style)}</span>
+                <span style={{ color: 'var(--admin-text-secondary)', marginLeft: 6 }}>{categoryLabel(detail.style)}</span>
               </Descriptions.Item>
               <Descriptions.Item label="调式">{detail.key}</Descriptions.Item>
               <Descriptions.Item label="BPM">{detail.bpm}</Descriptions.Item>
@@ -165,14 +165,14 @@ export default function HistoryViewer() {
               <Descriptions.Item label="生成时间">{formatTime(detail.createdAt)}</Descriptions.Item>
             </Descriptions>
 
-            <h4 style={{ color: '#fff', marginTop: 16, marginBottom: 8 }}>和弦/中心</h4>
+            <h4 style={{ color: 'var(--admin-text)', marginTop: 16, marginBottom: 8 }}>和弦/中心</h4>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {(detail.compositionPlan?.chordProgression || []).map((chord: any, index: number) => (
-                <Tag key={index} color="#1DB954">{chord.chord}</Tag>
+                <Tag key={index} color="green">{chord.chord}</Tag>
               ))}
             </div>
 
-            <h4 style={{ color: '#fff', marginTop: 16, marginBottom: 8 }}>轨道列表</h4>
+            <h4 style={{ color: 'var(--admin-text)', marginTop: 16, marginBottom: 8 }}>轨道列表</h4>
             <Table
               dataSource={detail.compositionPlan?.tracks || []}
               rowKey="name"
@@ -204,15 +204,15 @@ export default function HistoryViewer() {
               ]}
             />
 
-            <h4 style={{ color: '#fff', margin: '20px 0 10px', fontSize: 15 }}>使用指南</h4>
+            <h4 style={{ color: 'var(--admin-text)', margin: '20px 0 10px', fontSize: 15 }}>使用指南</h4>
             {detail.compositionPlan?.usageGuide?.overallNotes && (
               <div style={{
-                background: 'rgba(29,185,132,0.08)',
-                border: '1px solid rgba(29,185,132,0.2)',
+                background: 'var(--admin-accent-soft)',
+                border: '1px solid var(--admin-accent-border)',
                 borderRadius: 8,
                 padding: '12px 16px',
                 marginBottom: 12,
-                color: '#ccc',
+                color: 'var(--admin-text)',
                 fontSize: 13,
                 lineHeight: 1.7,
               }}>
@@ -221,17 +221,17 @@ export default function HistoryViewer() {
             )}
             {(detail.compositionPlan?.usageGuide?.perTrack || []).map((guide: any, index: number) => (
               <div key={index} style={{
-                background: '#1E1E1E',
-                border: '1px solid #333',
+                background: 'var(--admin-surface)',
+                border: '1px solid var(--admin-border)',
                 borderRadius: 8,
                 padding: '12px 16px',
                 marginBottom: 8,
               }}>
-                <div style={{ color: '#fff', fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
+                <div style={{ color: 'var(--admin-text)', fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
                   {guide.trackName || `轨道 ${index + 1}`}
-                  {guide.suggestedVST && <span style={{ fontWeight: 400, color: '#1DB954', marginLeft: 12 }}>VST: {guide.suggestedVST}</span>}
+                  {guide.suggestedVST && <span style={{ fontWeight: 400, color: 'var(--admin-accent)', marginLeft: 12 }}>VST: {guide.suggestedVST}</span>}
                 </div>
-                {guide.mixNotes && <div style={{ color: '#999', fontSize: 12, lineHeight: 1.6 }}>{guide.mixNotes}</div>}
+                {guide.mixNotes && <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, lineHeight: 1.6 }}>{guide.mixNotes}</div>}
               </div>
             ))}
           </div>

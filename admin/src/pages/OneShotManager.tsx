@@ -347,7 +347,7 @@ export default function OneShotManager() {
       dataIndex: 'role',
       key: 'role',
       width: 130,
-      render: (value: string) => <Tag color={ROLE_COLORS[value] || '#888'}>{value}</Tag>,
+      render: (value: string) => <Tag color={ROLE_COLORS[value] || 'default'}>{value}</Tag>,
     },
     {
       title: '乐器 / 音源',
@@ -389,7 +389,7 @@ export default function OneShotManager() {
     <Space direction="vertical" style={{ width: '100%' }} size="middle">
       {!editTarget && (
         <div>
-          <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>音频文件</div>
+          <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, marginBottom: 4 }}>音频文件</div>
           <Upload.Dragger
             fileList={fileList}
             beforeUpload={file => {
@@ -414,12 +414,12 @@ export default function OneShotManager() {
       )}
 
       <div>
-        <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>名称</div>
+        <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, marginBottom: 4 }}>名称</div>
         <Input value={form.name} onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="例如 Cloudy Rhodes C4" />
       </div>
 
       <div>
-        <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>用途</div>
+        <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, marginBottom: 4 }}>用途</div>
         <Select
           showSearch
           value={form.role}
@@ -431,7 +431,7 @@ export default function OneShotManager() {
       </div>
 
       <div>
-        <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>乐器 / 音源名称</div>
+        <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, marginBottom: 4 }}>乐器 / 音源名称</div>
         <Select
           showSearch
           value={form.typeId || undefined}
@@ -452,11 +452,11 @@ export default function OneShotManager() {
 
       <div style={{ display: 'flex', gap: 12 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>根音</div>
+          <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, marginBottom: 4 }}>根音</div>
           <Input value={form.key_root} onChange={e => setForm(prev => ({ ...prev, key_root: e.target.value }))} placeholder="C" />
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>根音 MIDI</div>
+          <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, marginBottom: 4 }}>根音 MIDI</div>
           <Input
             type="number"
             value={form.key_root_midi}
@@ -466,7 +466,7 @@ export default function OneShotManager() {
       </div>
 
       <div>
-        <div style={{ color: '#999', fontSize: 12, marginBottom: 4 }}>描述</div>
+        <div style={{ color: 'var(--admin-text-secondary)', fontSize: 12, marginBottom: 4 }}>描述</div>
         <Input.TextArea
           value={form.description}
           onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
@@ -477,7 +477,7 @@ export default function OneShotManager() {
 
       <div>
         <Switch checked={form.is_default} onChange={value => setForm(prev => ({ ...prev, is_default: value }))} />
-        <span style={{ marginLeft: 8, color: '#999' }}>设为该用途的默认音色</span>
+        <span style={{ marginLeft: 8, color: 'var(--admin-text-secondary)' }}>设为该用途的默认音色</span>
       </div>
     </Space>
   );

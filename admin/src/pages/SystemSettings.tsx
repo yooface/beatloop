@@ -57,14 +57,16 @@ export default function SystemSettings() {
 
   return (
     <div className="system-settings">
-      <div className="system-settings__header">
-        <div>
-          <h2 className="system-settings__title">系统设置</h2>
-          <p className="system-settings__sub">集中管理产品开关、免费额度和模型成本参数。</p>
+      <div className="admin-page-header">
+        <div className="admin-page-header__heading">
+          <h2 className="admin-page-header__title">系统设置</h2>
+          <span className="admin-page-header__meta">集中管理产品开关、免费额度和模型成本参数。</span>
         </div>
-        <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSave}>
-          保存设置
-        </Button>
+        <div className="admin-page-header__actions">
+          <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSave}>
+            保存设置
+          </Button>
+        </div>
       </div>
 
       <Form

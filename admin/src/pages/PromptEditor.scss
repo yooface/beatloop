@@ -5,7 +5,7 @@
     align-items: center;
     margin-bottom: 16px;
   }
-  &__hint { color: #999; }
-  &__meta { margin-top: 4px; font-size: 11px; color: #666; }
+  &__hint { color: var(--admin-text-secondary); }
+  &__meta { margin-top: 4px; font-size: 11px; color: var(--admin-text-tertiary); }
   &__textarea { font-family: monospace; font-size: 13px; }
 }

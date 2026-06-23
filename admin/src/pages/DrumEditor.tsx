@@ -317,7 +317,7 @@ function DrumRow({ drum, steps, onToggle, onVel, onDelete, playPos }: {
     <div className="drum-editor__row">
       {/* Label */}
       <div className="drum-editor__label">
-        <Tag color={TAG_COLORS[drum.instrument] || '#888'} className="drum-editor__label-tag">{drum.instrument}</Tag>
+        <Tag color={TAG_COLORS[drum.instrument] || 'default'} className="drum-editor__label-tag">{drum.instrument}</Tag>
         <span className="drum-editor__label-note">N{drum.midi_note}</span>
         <Popconfirm title="删除此轨道？" onConfirm={onDelete} okText="删除" cancelText="取消">
           <DeleteOutlined className="drum-editor__label-del" />

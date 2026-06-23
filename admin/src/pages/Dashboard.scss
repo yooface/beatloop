@@ -3,46 +3,30 @@
   flex-direction: column;
   gap: 18px;
 
-  &__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
+  > .admin-page-header {
+    margin-bottom: 0;
+  }
 
-    h2 {
-      margin: 0;
+  &__refresh {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--admin-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+
+    &:hover {
       color: var(--admin-text);
-      font-size: 24px;
-      font-weight: 750;
+      background: var(--admin-surface-hover);
     }
 
-    p {
-      margin: 6px 0 0;
-      color: var(--admin-text-secondary);
-      font-size: 13px;
-    }
-
-    button {
-      height: 34px;
-      padding: 0 12px;
-      border: 1px solid var(--admin-border);
-      border-radius: 6px;
-      background: transparent;
-      color: var(--admin-text-secondary);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-
-      &:hover {
-        color: var(--admin-text);
-        background: var(--admin-surface-hover);
-      }
-
-      &:disabled {
-        cursor: wait;
-        opacity: 0.7;
-      }
+    &:disabled {
+      cursor: wait;
+      opacity: 0.7;
     }
   }
 
@@ -132,10 +116,6 @@
 }
 
 @media (max-width: 760px) {
-  .dashboard__header {
-    flex-direction: column;
-  }
-
   .dashboard__metrics,
   .dashboard__grid {
     grid-template-columns: minmax(0, 1fr);

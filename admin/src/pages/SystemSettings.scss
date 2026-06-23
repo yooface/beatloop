@@ -3,24 +3,8 @@
   flex-direction: column;
   gap: 18px;
 
-  &__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  &__title {
-    margin: 0;
-    color: var(--admin-text);
-    font-size: 22px;
-    font-weight: 750;
-  }
-
-  &__sub {
-    margin: 6px 0 0;
-    color: var(--admin-text-secondary);
-    font-size: 13px;
+  > .admin-page-header {
+    margin-bottom: 0;
   }
 
   &__form {
@@ -98,8 +82,3 @@
   }
 }
 
-@media (max-width: 760px) {
-  .system-settings__header {
-    flex-direction: column;
-  }
-}

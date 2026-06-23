@@ -246,11 +246,16 @@ export const translateText = (text: string, targetLanguage = 'zh-CN') =>
 export interface UserData {
   id: number; email: string; nickname: string;
   is_active: number;
+  daily_generation_limit_override: number | null;
+  effective_daily_generation_limit: number;
+  today_generation_used: number;
+  today_generation_remaining: number;
+  inherits_system_limit: boolean;
   created_at: string; updated_at: string;
 }
 
 export const fetchAllUsers = () => request<{ users: UserData[] }>('/users');
-export const updateUser = (id: number, data: { is_active: number }) =>
+export const updateUser = (id: number, data: { is_active?: number; daily_generation_limit_override?: number | null }) =>
   request<{ ok: boolean }>(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) });
 export const deleteUser = (id: number) =>
   request<{ ok: boolean }>(`/users/${id}`, { method: 'DELETE' });
