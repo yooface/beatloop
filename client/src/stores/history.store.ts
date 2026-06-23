@@ -81,6 +81,7 @@ class HistoryStore {
   showStarredOnly = false;
   guestHistoryGroupLimit = DEFAULT_GUEST_HISTORY_LIMIT;
   hideCompleteBeatMode = false;
+  beatIdeaGenerationCount = 6;
 
   constructor() {
     this.items = this.loadGuest();
@@ -168,6 +169,10 @@ class HistoryStore {
         if (!userStore.isLoggedIn) this.saveGuest();
       }
       this.hideCompleteBeatMode = Boolean(data.settings?.hideCompleteBeatMode);
+      const ideaCount = Number(data.settings?.beatIdeaGenerationCount);
+      if (Number.isFinite(ideaCount)) {
+        this.beatIdeaGenerationCount = Math.max(1, Math.min(12, Math.floor(ideaCount)));
+      }
     } catch {
       // 设置读取失败时沿用默认游客历史上限。
     }

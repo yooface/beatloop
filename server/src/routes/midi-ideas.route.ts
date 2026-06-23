@@ -143,18 +143,19 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
     return;
   }
 
-  const request = {
-    style: body.style!,
-    subStyle: body.subStyle!,
-    key: body.key,
-    bpm: body.bpm!,
-    bars: body.bars!,
-    count: body.count,
-    loopType: body.loopType || 'mixed_batch',
-    modelId: body.modelId!,
-  };
-
   try {
+    const settings = await getSystemSettings();
+    const request = {
+      style: body.style!,
+      subStyle: body.subStyle!,
+      key: body.key,
+      bpm: body.bpm!,
+      bars: body.bars!,
+      count: settings.beatIdeaGenerationCount,
+      loopType: body.loopType || 'mixed_batch',
+      modelId: body.modelId!,
+    };
+
     console.log(`[MidiIdeas:${batchId}] Request received`, {
       style: request.style,
       subStyle: request.subStyle,
@@ -172,7 +173,6 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
     ]);
     const generated = await generateMidiIdeas(provider, request);
     const ideas = attachMidiToIdeas(generated.ideas, request);
-    const settings = await getSystemSettings();
     const estimatedCost = isDeepSeekModel(provider.providerName, provider.model, modelInfo)
       ? estimateDeepSeekCost(generated.usage, settings, provider.model)
       : undefined;

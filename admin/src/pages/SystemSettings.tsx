@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS: SystemSettingsData = {
   freeUserDailyGenerationLimit: 2,
   guestHistoryGroupLimit: 5,
   hideCompleteBeatMode: false,
+  beatIdeaGenerationCount: 6,
   deepseekFlashCacheHitInputCnyPerMTokens: 0.02,
   deepseekFlashCacheMissInputCnyPerMTokens: 1,
   deepseekFlashOutputCnyPerMTokens: 2,
@@ -84,6 +85,15 @@ export default function SystemSettings() {
               extra="开启后，客户端会隐藏完整 Beat 生成入口、导航入口和历史记录中的完整 Beat 分类。"
             >
               <Switch checkedChildren="隐藏" unCheckedChildren="显示" />
+            </Form.Item>
+
+            <Form.Item
+              label="Beat 灵感一次生成条数"
+              name="beatIdeaGenerationCount"
+              extra="控制每次生成返回多少条 Beat 灵感。数量越大，生成时间和 Token 消耗通常越高。"
+              rules={[{ required: true, message: '请输入 Beat 灵感生成条数' }]}
+            >
+              <InputNumber min={1} max={12} precision={0} addonAfter="条" />
             </Form.Item>
           </Card>
 

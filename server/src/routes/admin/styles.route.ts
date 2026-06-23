@@ -155,6 +155,7 @@ router.post('/draft', async (req, res) => {
     apiKey: model.api_key,
     model: model.model_id || undefined,
     customEndpoint: model.endpoint_url || undefined,
+    apiProtocol: model.api_protocol || 'chat_completions',
   });
 
   try {

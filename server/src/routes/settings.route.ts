@@ -12,6 +12,7 @@ router.get('/public', async (_req, res, next) => {
         guestDailyGenerationLimit: settings.guestDailyGenerationLimit,
         freeUserDailyGenerationLimit: settings.freeUserDailyGenerationLimit,
         hideCompleteBeatMode: settings.hideCompleteBeatMode,
+        beatIdeaGenerationCount: settings.beatIdeaGenerationCount,
       },
     });
   } catch (error) {

@@ -143,6 +143,8 @@ async function start() {
   // Migration: add user status column
   try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}
   try { await pool.query(`ALTER TABLE users ADD COLUMN daily_generation_limit_override INT NULL AFTER is_active`); } catch {}
+  try { await pool.query(`ALTER TABLE ai_models ADD COLUMN api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions' AFTER endpoint_url`); } catch {}
+  try { await pool.query(`ALTER TABLE user_models ADD COLUMN api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions' AFTER endpoint_url`); } catch {}
   try { await ensureMidiReferencesTable(); } catch (error) { console.error('[DB] Failed to ensure MIDI references table:', error); }
   try { await ensureDrumMidiKitTables(); } catch (error) { console.error('[DB] Failed to ensure drum MIDI kit tables:', error); }
   try { await ensureSystemSettingsTable(); } catch (error) { console.error('[DB] Failed to ensure system settings table:', error); }
@@ -204,6 +206,7 @@ async function start() {
     model_id VARCHAR(128) NOT NULL,
     api_key VARCHAR(512) NOT NULL,
     endpoint_url VARCHAR(512),
+    api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions',
     is_default TINYINT(1) DEFAULT 0,
     is_active TINYINT(1) DEFAULT 1,
     sort_order INT DEFAULT 0,
@@ -219,6 +222,7 @@ async function start() {
     model_id VARCHAR(128) NOT NULL,
     api_key VARCHAR(512) NOT NULL,
     endpoint_url VARCHAR(512),
+    api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions',
     is_active TINYINT(1) DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

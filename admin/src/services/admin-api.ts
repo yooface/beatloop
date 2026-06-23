@@ -221,9 +221,38 @@ export const updateStyleInstruments = (styleId: string, instruments: Record<stri
 export interface ModelData {
   id: number; name: string; provider: string; model_id: string;
   api_key: string; endpoint_url: string;
+  api_protocol: 'chat_completions' | 'responses';
   api_key_masked?: string;
   is_default: number; is_active: number; sort_order: number;
   created_at: string; updated_at: string;
+}
+
+export interface ModelTestResult {
+  ok: boolean;
+  modelId: number;
+  name: string;
+  provider: string;
+  configuredModel: string;
+  configuredEndpoint: string | null;
+  apiProtocol?: 'chat_completions' | 'responses';
+  apiKey: string;
+  elapsedMs: number;
+  httpStatus?: number;
+  httpStatusText?: string;
+  endpoint?: string;
+  contentType?: string;
+  validationError?: string;
+  endpointHint?: string;
+  responseHeaders?: Record<string, string>;
+  responseBody?: string;
+  responseTruncated?: boolean;
+  parsedResponse?: unknown;
+  resolvedModel?: string;
+  finishReason?: string;
+  tokensUsed?: number;
+  usage?: Record<string, number>;
+  responseText?: string;
+  error?: unknown;
 }
 
 export const fetchAllModels = () => request<{ models: ModelData[] }>('/models');
@@ -235,6 +264,8 @@ export const deleteModel = (id: number) =>
   request<{ ok: boolean }>(`/models/${id}`, { method: 'DELETE' });
 export const setDefaultModel = (id: number) =>
   request<{ ok: boolean }>(`/models/${id}/set-default`, { method: 'PUT' });
+export const testModel = (id: number) =>
+  request<ModelTestResult>(`/models/${id}/test`, { method: 'POST' });
 
 export const translateText = (text: string, targetLanguage = 'zh-CN') =>
   request<{ translation: string; model: string; provider: string; tokensUsed?: number }>('/translate', {
@@ -329,6 +360,7 @@ export interface SystemSettingsData {
   freeUserDailyGenerationLimit: number;
   guestHistoryGroupLimit: number;
   hideCompleteBeatMode: boolean;
+  beatIdeaGenerationCount: number;
   deepseekFlashCacheHitInputCnyPerMTokens: number;
   deepseekFlashCacheMissInputCnyPerMTokens: number;
   deepseekFlashOutputCnyPerMTokens: number;

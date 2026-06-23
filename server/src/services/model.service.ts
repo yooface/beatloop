@@ -10,6 +10,7 @@ export interface ModelRecord {
   model_id: string;
   api_key: string;
   endpoint_url: string | null;
+  api_protocol: 'chat_completions' | 'responses';
   is_default: number;
   is_active: number;
 }
@@ -111,6 +112,7 @@ export async function createProviderFromModel(modelId: number, userId?: number):
     apiKey: model.api_key,
     model: model.model_id || undefined,
     customEndpoint: model.endpoint_url || undefined,
+    apiProtocol: model.api_protocol || 'chat_completions',
   });
 }
 

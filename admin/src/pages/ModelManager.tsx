@@ -1,7 +1,16 @@
 import { useState, useEffect } from 'react';
-import { Table, Button, Modal, Input, Select, Switch, Tag, Popconfirm, message, Space } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, StarOutlined } from '@ant-design/icons';
-import { fetchAllModels, createModel, updateModel, deleteModel, setDefaultModel, type ModelData } from '../services/admin-api';
+import { Table, Button, Modal, Input, Select, Switch, Tag, Popconfirm, message, Space, Alert } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, StarOutlined, ExperimentOutlined } from '@ant-design/icons';
+import {
+  fetchAllModels,
+  createModel,
+  updateModel,
+  deleteModel,
+  setDefaultModel,
+  testModel,
+  type ModelData,
+  type ModelTestResult,
+} from '../services/admin-api';
 import './ModelManager.scss';
 
 const PROVIDERS = [
@@ -12,6 +21,7 @@ const PROVIDERS = [
 
 const emptyForm: Partial<ModelData> = {
   name: '', provider: 'compatible', model_id: '', api_key: '', endpoint_url: '',
+  api_protocol: 'chat_completions',
   is_active: 1, is_default: 0, sort_order: 0,
 };
 
@@ -22,6 +32,8 @@ export default function ModelManager() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<Partial<ModelData>>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [testingId, setTestingId] = useState<number | null>(null);
+  const [testResult, setTestResult] = useState<ModelTestResult | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -86,6 +98,35 @@ export default function ModelManager() {
     load();
   };
 
+  const handleTest = async (model: ModelData) => {
+    setTestingId(model.id);
+    try {
+      const result = await testModel(model.id);
+      setTestResult(result);
+      if (result.ok) message.success(`模型连接成功，耗时 ${result.elapsedMs} ms`);
+      else message.error('模型测试失败，详细错误已展开');
+    } catch (error: any) {
+      setTestResult({
+        ok: false,
+        modelId: model.id,
+        name: model.name,
+        provider: model.provider,
+        configuredModel: model.model_id,
+        configuredEndpoint: model.endpoint_url || null,
+        apiProtocol: model.api_protocol || 'chat_completions',
+        apiKey: model.api_key_masked || '已保存',
+        elapsedMs: 0,
+        error: {
+          message: error?.message || String(error),
+          note: '请求未能到达模型测试接口或接口返回了非预期响应。',
+        },
+      });
+      message.error('模型测试请求失败');
+    } finally {
+      setTestingId(null);
+    }
+  };
+
   return (
     <div className="model-manager">
       <div className="admin-page-header">
@@ -115,6 +156,10 @@ export default function ModelManager() {
             ),
           },
           { title: '模型 ID', dataIndex: 'model_id', key: 'model_id', ellipsis: true },
+          { title: '协议', dataIndex: 'api_protocol', key: 'api_protocol', width: 110,
+            render: (v: ModelData['api_protocol'], record: ModelData) => record.provider === 'compatible'
+              ? <Tag>{v === 'responses' ? 'Responses' : 'Chat'}</Tag>
+              : null },
           { title: 'API Key', dataIndex: 'api_key', key: 'api_key', width: 140, ellipsis: true,
             render: (_: string, record: ModelData) => <span style={{ color: 'var(--admin-text-tertiary)', fontSize: 12 }}>{record.api_key_masked || '已保存'}</span> },
           { title: 'Endpoint', dataIndex: 'endpoint_url', key: 'endpoint_url', width: 120, ellipsis: true,
@@ -126,9 +171,17 @@ export default function ModelManager() {
               <Switch size="small" checked={v === 1} onChange={() => handleToggleActive(r)} />
             ),
           },
-          { title: '操作', key: 'actions', width: 160,
+          { title: '操作', key: 'actions', width: 200,
             render: (_: any, r: ModelData) => (
               <Space size={0}>
+                <Button
+                  size="small"
+                  type="text"
+                  icon={<ExperimentOutlined />}
+                  loading={testingId === r.id}
+                  onClick={() => handleTest(r)}
+                  title="测试模型配置"
+                />
                 <Button size="small" type="text" icon={<EditOutlined />} onClick={() => openEdit(r)} />
                 {!r.is_default && (
                   <Button size="small" type="text" icon={<StarOutlined />} onClick={() => handleSetDefault(r.id)}
@@ -177,9 +230,27 @@ export default function ModelManager() {
           </div>
           <div className="model-form__field">
             <label>Endpoint URL（兼容接口时填写）</label>
-            <Input placeholder="https://api.deepseek.com/v1/chat/completions" value={form.endpoint_url}
+            <Input
+              placeholder={form.api_protocol === 'responses'
+                ? 'https://example.com 或完整的 /responses 地址'
+                : 'https://api.deepseek.com 或完整的 /chat/completions 地址'}
+              value={form.endpoint_url}
               onChange={e => setForm({ ...form, endpoint_url: e.target.value })} />
           </div>
+          {form.provider === 'compatible' && (
+            <div className="model-form__field">
+              <label>API 协议</label>
+              <Select
+                value={form.api_protocol || 'chat_completions'}
+                onChange={v => setForm({ ...form, api_protocol: v })}
+                options={[
+                  { value: 'chat_completions', label: 'Chat Completions' },
+                  { value: 'responses', label: 'Responses API' },
+                ]}
+                style={{ width: '100%' }}
+              />
+            </div>
+          )}
           <div className="model-form__row">
             <div className="model-form__field">
               <label>排序</label>
@@ -192,6 +263,29 @@ export default function ModelManager() {
             </div>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        title={`模型测试：${testResult?.name || ''}`}
+        open={!!testResult}
+        onCancel={() => setTestResult(null)}
+        footer={<Button onClick={() => setTestResult(null)}>关闭</Button>}
+        width={820}
+        destroyOnClose
+      >
+        {testResult && (
+          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+            <Alert
+              type={testResult.ok ? 'success' : 'error'}
+              showIcon
+              message={testResult.ok ? '模型连接成功' : '模型连接失败'}
+              description={`Provider: ${testResult.provider} · Model: ${testResult.configuredModel} · 耗时: ${testResult.elapsedMs} ms`}
+            />
+            <pre className="model-test-result">
+              {JSON.stringify(testResult, null, 2)}
+            </pre>
+          </Space>
+        )}
       </Modal>
     </div>
   );

@@ -1,26 +1,96 @@
 // OpenAI-compatible provider (DeepSeek, Qwen, Ollama, Groq, etc.)
 import type { AIProviderConfig, AIProviderResponse, IAIProvider, PromptPayload } from './provider.interface';
 
+export type CompatibleApiProtocol = 'chat_completions' | 'responses';
+
+export function resolveCompatibleEndpoint(url: string | null | undefined, protocol: CompatibleApiProtocol): string {
+  const base = String(url || '').replace(/\/+$/, '');
+  if (base.endsWith('/chat/completions') || base.endsWith('/responses')) return base;
+  return `${base}/${protocol === 'responses' ? 'responses' : 'chat/completions'}`;
+}
+
+export function buildCompatibleRequest(
+  model: string,
+  payload: PromptPayload,
+  protocol: CompatibleApiProtocol,
+) {
+  if (protocol === 'responses') {
+    return {
+      model,
+      max_output_tokens: Math.min(payload.maxTokens, 8192),
+      reasoning: { effort: 'low' },
+      instructions: payload.systemPrompt,
+      input: payload.userPrompt,
+    };
+  }
+
+  return {
+    model,
+    max_tokens: payload.maxTokens,
+    temperature: payload.temperature,
+    messages: [
+      { role: 'system', content: payload.systemPrompt },
+      { role: 'user', content: payload.userPrompt },
+    ],
+  };
+}
+
+export function parseCompatibleResponse(data: any, protocol: CompatibleApiProtocol) {
+  if (protocol === 'responses') {
+    const outputText = typeof data?.output_text === 'string'
+      ? data.output_text
+      : data?.output
+        ?.flatMap((item: any) => item?.content || [])
+        ?.filter((item: any) => item?.type === 'output_text' && typeof item?.text === 'string')
+        ?.map((item: any) => item.text)
+        ?.join('') || '';
+
+    return {
+      text: outputText,
+      model: data?.model,
+      finishReason: data?.status || 'completed',
+      usage: data?.usage ? {
+        promptTokens: data.usage.input_tokens,
+        completionTokens: data.usage.output_tokens,
+        totalTokens: data.usage.total_tokens,
+        promptCacheHitTokens: data.usage.input_tokens_details?.cached_tokens,
+      } : undefined,
+      apiError: data?.error,
+    };
+  }
+
+  const message = data?.choices?.[0]?.message;
+  return {
+    text: message?.content || '',
+    reasoning: message?.reasoning_content || '',
+    model: data?.model,
+    finishReason: data?.choices?.[0]?.finish_reason || 'stop',
+    usage: data?.usage ? {
+      promptTokens: data.usage.prompt_tokens,
+      completionTokens: data.usage.completion_tokens,
+      totalTokens: data.usage.total_tokens,
+      promptCacheHitTokens: data.usage.prompt_cache_hit_tokens,
+      promptCacheMissTokens: data.usage.prompt_cache_miss_tokens,
+    } : undefined,
+    apiError: data?.error,
+  };
+}
+
 export class CompatibleProvider implements IAIProvider {
   readonly providerName = 'compatible';
   readonly model: string;
   private endpoint: string;
   private apiKey: string;
+  private apiProtocol: CompatibleApiProtocol;
 
   constructor(config: AIProviderConfig) {
     this.model = config.model || 'default';
-    this.endpoint = this.normalizeEndpoint(config.customEndpoint || 'http://localhost:11434/v1');
+    this.apiProtocol = config.apiProtocol || 'chat_completions';
+    this.endpoint = resolveCompatibleEndpoint(
+      config.customEndpoint || 'http://localhost:11434/v1',
+      this.apiProtocol,
+    );
     this.apiKey = config.apiKey;
-  }
-
-  private normalizeEndpoint(url: string): string {
-    // Strip trailing slash
-    let base = url.replace(/\/+$/, '');
-    // Auto-append /chat/completions if not already present
-    if (!base.endsWith('/chat/completions')) {
-      base = `${base}/chat/completions`;
-    }
-    return base;
   }
 
   private describeNetworkError(err: unknown): string {
@@ -45,18 +115,17 @@ export class CompatibleProvider implements IAIProvider {
   }
 
   async generate(payload: PromptPayload): Promise<AIProviderResponse> {
-    const body = {
-      model: this.model,
-      max_tokens: payload.maxTokens,
-      temperature: payload.temperature,
-      messages: [
-        { role: 'system', content: payload.systemPrompt },
-        { role: 'user', content: payload.userPrompt },
-      ],
-    };
+    const body = buildCompatibleRequest(this.model, payload, this.apiProtocol);
+    const effectiveMaxTokens = this.apiProtocol === 'responses'
+      ? Math.min(payload.maxTokens, 8192)
+      : payload.maxTokens;
 
     console.log(`[CompatibleProvider] Calling ${this.endpoint}`);
-    console.log(`[CompatibleProvider] Model: ${this.model}, maxTokens: ${payload.maxTokens}, temperature: ${payload.temperature}`);
+    console.log(
+      `[CompatibleProvider] Protocol: ${this.apiProtocol}, model: ${this.model}, ` +
+      `maxTokens: ${effectiveMaxTokens}, temperature: ${this.apiProtocol === 'responses' ? 'omitted' : payload.temperature}, ` +
+      `reasoningEffort: ${this.apiProtocol === 'responses' ? 'low' : 'default'}`,
+    );
 
     let resp: Response;
     try {
@@ -84,18 +153,7 @@ export class CompatibleProvider implements IAIProvider {
 
     console.log(`[CompatibleProvider] Response body length: ${rawBody.length}`);
 
-    let data: {
-      choices?: { message?: { content?: string }; finish_reason?: string }[];
-      usage?: {
-        prompt_tokens?: number;
-        completion_tokens?: number;
-        total_tokens?: number;
-        prompt_cache_hit_tokens?: number;
-        prompt_cache_miss_tokens?: number;
-      };
-      model?: string;
-      error?: { message?: string };
-    };
+    let data: any;
 
     try {
       data = JSON.parse(rawBody);
@@ -105,22 +163,23 @@ export class CompatibleProvider implements IAIProvider {
     }
 
     // Check for API-level errors hidden in 200 responses
-    if (data.error?.message) {
-      console.error(`[CompatibleProvider] API error in response: ${data.error.message}`);
-      throw new Error(`AI API error: ${data.error.message}`);
+    const parsed = parseCompatibleResponse(data, this.apiProtocol);
+    const apiErrorMessage = typeof parsed.apiError === 'string'
+      ? parsed.apiError
+      : parsed.apiError?.message;
+    if (apiErrorMessage) {
+      console.error(`[CompatibleProvider] API error in response: ${apiErrorMessage}`);
+      throw new Error(`AI API error: ${apiErrorMessage}`);
     }
 
-    // Handle reasoning models (e.g., DeepSeek-R1, DeepSeek-v4-pro)
-    // These put thinking in `reasoning_content`, and the actual answer in `content`
-    const message = data.choices?.[0]?.message;
-    let text = message?.content || '';
-    const reasoning = (message as { reasoning_content?: string } | undefined)?.reasoning_content || '';
+    const text = parsed.text;
+    const reasoning = 'reasoning' in parsed ? parsed.reasoning || '' : '';
 
     // If content is empty but reasoning exists, the model used all tokens on thinking
     if (!text && reasoning) {
       console.error(`[CompatibleProvider] Reasoning model exhausted tokens on thinking.`);
       console.error(`[CompatibleProvider] Reasoning length: ${reasoning.length}, preview: ${reasoning.slice(0, 300)}`);
-      console.error(`[CompatibleProvider] Token budget: max_tokens=${payload.maxTokens}, finish_reason=${data.choices?.[0]?.finish_reason}`);
+      console.error(`[CompatibleProvider] Token budget: max_tokens=${payload.maxTokens}, finish_reason=${parsed.finishReason}`);
 
       throw new Error(
         `推理模型 "${this.model}" 在思考阶段耗尽了所有 tokens（${payload.maxTokens}），没有留下空间输出 JSON。\n\n` +
@@ -131,31 +190,25 @@ export class CompatibleProvider implements IAIProvider {
     }
 
     if (!text) {
-      console.error(`[CompatibleProvider] Empty response. Finish reason: ${data.choices?.[0]?.finish_reason || 'none'}. Full keys:`, Object.keys(data).join(', '));
+      console.error(`[CompatibleProvider] Empty response. Finish reason: ${parsed.finishReason || 'none'}. Full keys:`, Object.keys(data).join(', '));
       throw new Error(
-        `AI 返回了空内容（finish_reason: ${data.choices?.[0]?.finish_reason || 'none'}）。\n` +
+        `AI 返回了空内容（finish_reason: ${parsed.finishReason || 'none'}）。\n` +
         `模型 "${this.model}" 可能不存在或无权访问。请检查模型名称是否正确。`
       );
     }
 
     console.log(
-      `[CompatibleProvider] Success. model=${data.model || this.model}, finish=${data.choices?.[0]?.finish_reason || 'stop'}, ` +
-      `tokens=${data.usage?.total_tokens ?? 'n/a'}, textLength=${text.length}`,
+      `[CompatibleProvider] Success. model=${parsed.model || this.model}, finish=${parsed.finishReason}, ` +
+      `tokens=${parsed.usage?.totalTokens ?? 'n/a'}, textLength=${text.length}`,
     );
     console.log(`[CompatibleProvider] Text preview: ${text.slice(0, 500)}`);
 
     return {
       text,
-      tokensUsed: data.usage?.total_tokens,
-      usage: data.usage ? {
-        promptTokens: data.usage.prompt_tokens,
-        completionTokens: data.usage.completion_tokens,
-        totalTokens: data.usage.total_tokens,
-        promptCacheHitTokens: data.usage.prompt_cache_hit_tokens,
-        promptCacheMissTokens: data.usage.prompt_cache_miss_tokens,
-      } : undefined,
-      model: data.model || this.model,
-      finishReason: data.choices?.[0]?.finish_reason || 'stop',
+      tokensUsed: parsed.usage?.totalTokens,
+      usage: parsed.usage,
+      model: parsed.model || this.model,
+      finishReason: parsed.finishReason,
     };
   }
 }

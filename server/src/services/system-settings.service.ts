@@ -5,6 +5,7 @@ export interface SystemSettings {
   freeUserDailyGenerationLimit: number;
   guestHistoryGroupLimit: number;
   hideCompleteBeatMode: boolean;
+  beatIdeaGenerationCount: number;
   deepseekFlashCacheHitInputCnyPerMTokens: number;
   deepseekFlashCacheMissInputCnyPerMTokens: number;
   deepseekFlashOutputCnyPerMTokens: number;
@@ -18,6 +19,7 @@ const DEFAULT_SETTINGS: SystemSettings = {
   freeUserDailyGenerationLimit: 2,
   guestHistoryGroupLimit: 5,
   hideCompleteBeatMode: false,
+  beatIdeaGenerationCount: 6,
   deepseekFlashCacheHitInputCnyPerMTokens: 0.02,
   deepseekFlashCacheMissInputCnyPerMTokens: 1,
   deepseekFlashOutputCnyPerMTokens: 2,
@@ -46,6 +48,11 @@ const SETTING_META: Record<keyof SystemSettings, { key: string; label: string; d
     key: 'hide_complete_beat_mode',
     label: '隐藏完整 Beat 模式',
     description: '开启后，客户端隐藏完整 Beat 生成入口和历史入口。',
+  },
+  beatIdeaGenerationCount: {
+    key: 'beat_idea_generation_count',
+    label: 'Beat 灵感一次生成条数',
+    description: '每次生成 Beat 灵感时要求 AI 返回的灵感数量，范围 1-12。',
   },
   deepseekFlashCacheHitInputCnyPerMTokens: {
     key: 'deepseek_flash_cache_hit_input_cny_per_m_tokens',
@@ -88,6 +95,7 @@ const INTEGER_FIELDS = new Set<keyof SystemSettings>([
   'guestDailyGenerationLimit',
   'freeUserDailyGenerationLimit',
   'guestHistoryGroupLimit',
+  'beatIdeaGenerationCount',
 ]);
 
 const BOOLEAN_FIELDS = new Set<keyof SystemSettings>([
@@ -122,6 +130,9 @@ function normalizeSettingValue<T extends keyof SystemSettings>(
   fallback: SystemSettings[T],
 ): SystemSettings[T] {
   if (BOOLEAN_FIELDS.has(field)) return normalizeBoolean(value, fallback as boolean) as SystemSettings[T];
+  if (field === 'beatIdeaGenerationCount') {
+    return Math.max(1, Math.min(12, normalizePositiveInteger(value, fallback as number))) as SystemSettings[T];
+  }
   if (INTEGER_FIELDS.has(field)) return normalizePositiveInteger(value, fallback as number) as SystemSettings[T];
   return normalizePositiveNumber(value, fallback as number) as SystemSettings[T];
 }

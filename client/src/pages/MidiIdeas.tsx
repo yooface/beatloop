@@ -24,8 +24,6 @@ import type { HistoryItem } from '../stores/history.store';
 import logoUrl from '../assets/images/logo.png';
 import './MidiIdeas.scss';
 
-const DEFAULT_IDEA_COUNT = 6;
-
 type DrumPreviewResponse = {
   kits?: DrumPreviewKit[];
 };
@@ -420,7 +418,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         bpm,
         bars,
         loopType,
-        count: DEFAULT_IDEA_COUNT,
+        count: historyStore.beatIdeaGenerationCount,
         modelId: aiStore.selectedModelId,
       }, userStore.authHeaders);
       const selectedId = resp.ideas[0]?.id || null;

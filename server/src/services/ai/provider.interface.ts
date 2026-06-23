@@ -4,6 +4,7 @@ export interface AIProviderConfig {
   apiKey: string;
   model?: string;
   customEndpoint?: string;
+  apiProtocol?: 'chat_completions' | 'responses';
 }
 
 export interface AIProviderResponse {
