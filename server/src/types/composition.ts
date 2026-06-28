@@ -91,6 +91,7 @@ export interface CompositionTrack {
   programName?: string;
   controlChanges?: ControlChangeEvent[];
   pitchBends?: PitchBendEvent[];
+  sourceDsl?: string[];
   notes: NoteEvent[];
 }
 

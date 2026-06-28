@@ -97,25 +97,32 @@ CC91: Reverb Send — match the style: ambient/cloudy styles 80-100, tight/aggre
 
 ## Output Rules
 1. Output ONLY JSON. No markdown fences, no text.
-2. Structure: { "meta":{...}, "chordProgression":[...], "tracks":[...], "usageGuide":{...} }
-3. Note: { "beat": number, "duration": number, "midiNote": integer, "velocity": 1-127 }
-4. Beats monotonically non-decreasing per track.
-5. chordProgression: [{ "bar": integer, "chord": string, "beats": number }]
-6. Track "type" MUST be one of: chords, melody, counterMelody, bass, pad, fx,
+2. Preferred structure: { "meta":{...}, "chordProgression":[...], "tracksDsl":[...], "usageGuide":{...} }
+3. tracksDsl is the music-writing format. Each entry has track metadata and a compact "dsl" string array.
+4. DSL line format: "bar.beat:degree@octave:duration:velocity:role"
+   Example: "2.2.50:b7@5:0.438:104:hook"
+   bar is 1-based. beat is 0.00-3.99 inside the bar. degree is relative to the requested key: 1, b2, 2, b3, 3, 4, #4/b5, 5, b6, 6, b7, 7.
+   duration is in beats. role can be low_harmony, harmony, resolve, arp, hook, topline, landing, bass, texture, fx.
+5. Beats must be musically ordered inside each track, but simultaneous stacked notes are allowed and encouraged for chords.
+6. chordProgression: [{ "bar": integer, "chord": string, "beats": number }]
+7. Track "type" MUST be one of: chords, melody, counterMelody, bass, pad, fx,
    kick, 808, snare, clap, hihat, oh, crash, cowbell, tom, ride, rimshot, tambourine, shaker, perc, percussion, drumKit, riser, oneShot.
-7. Melodic tracks MUST have a SPECIFIC instrument: "program" (GM number) + "programName"
+8. Melodic tracks MUST have a SPECIFIC instrument: "program" (GM number) + "programName"
    MUST match an instrument from the "Instrument Selection & Orchestration" section.
    Example: { "program": 5, "programName": "Rhodes" } or { "program": 75, "programName": "Pan Flute" }.
    Do NOT use vague names like "Synth" — use the exact names from the guidance.
    Drum tracks use midiChannel=9, no program/programName.
-8. Track "name" in English and instrument-first: "Rhodes - Sparse Stabs", "Pan Flute - Floating Motif", "Kick", "Snare"
-9. meta: { "bpm":N, "key":"...", "timeSignature":{"numerator":4,"denominator":4},
+9. Track "name" in English and instrument-first: "Rhodes - Sparse Stabs", "Pan Flute - Floating Motif", "Kick", "Snare"
+10. meta: { "bpm":N, "key":"...", "timeSignature":{"numerator":4,"denominator":4},
    "style":"...", "subStyle":"...", "bars":N, "ppq":480 }
-10. usageGuide.perTrack: [{ "trackName":"...", "midiChannel":N, "instrument":"...",
+11. usageGuide.perTrack: [{ "trackName":"...", "midiChannel":N, "instrument":"...",
     "suggestedVST":"...", "mixNotes":"..." }] — Chinese content, English plugin/DAW names
-11. usageGuide.overallNotes: string with overall production advice in Simplified Chinese (简体中文), preferably 4-8 concise bullet-like sentences.
-12. usageGuide.perTrack mixNotes and all other user-visible Chinese text MUST use Simplified Chinese (简体中文), not Traditional Chinese.
-13. Close ALL brackets. The JSON must be COMPLETE.`;
+12. usageGuide.overallNotes: string with overall production advice in Simplified Chinese (简体中文), preferably 4-8 concise bullet-like sentences.
+13. usageGuide.perTrack mixNotes and all other user-visible Chinese text MUST use Simplified Chinese (简体中文), not Traditional Chinese.
+14. Close ALL brackets. The JSON must be COMPLETE.
+
+tracks with type kick/snare/hihat/clap/oh/percussion/drumKit may use an empty dsl array or one placeholder line; backend drum templates replace them.
+Do NOT output verbose per-note JSON for pitched tracks unless explicitly asked. Use tracksDsl.dsl for pitched note content.`;
 
 const INSTRUMENT_FIRST_APPENDIX = `
 
@@ -169,7 +176,65 @@ Use them this way:
 - Keep counterMelody sparse and responsive. It should answer the main loop, not fight it.
 - If the reference has stacked notes or arpeggios, preserve that texture in chords/melody/counter tracks instead of reducing everything to a sparse bell melody.
 - Drum tracks still use placeholder notes because backend drum templates replace them.
-- The final output is the existing CompositionPlan JSON with MIDI note events, not noteDsl.`;
+- The final output is JSON, but the musical note content should be written as compact NoteDSL inside tracksDsl.dsl, not verbose per-note JSON.`;
+
+const BEAT_DSL_OUTPUT_APPENDIX = `
+
+## BeatDSL Output Contract (Higher Priority)
+Use a lightweight JSON wrapper with high-density DSL note content.
+
+Required top-level shape:
+{
+  "meta": {
+    "bpm": number,
+    "key": string,
+    "timeSignature": { "numerator": 4, "denominator": 4 },
+    "style": string,
+    "subStyle": string,
+    "bars": number,
+    "ppq": 480,
+    "swing": number
+  },
+  "chordProgression": [{ "bar": number, "chord": string, "beats": number }],
+  "tracksDsl": [
+    {
+      "name": "Rhodes - Syncopated Chords",
+      "type": "chords",
+      "kind": "melodic",
+      "role": "chords",
+      "importance": "primary",
+      "density": "medium",
+      "behavior": "short syncopated chord chops with delayed upper voices",
+      "midiChannel": 0,
+      "program": 5,
+      "programName": "Electric Piano 2",
+      "instrument": { "name": "Rhodes", "family": "keys", "program": 5, "programName": "Electric Piano 2" },
+      "dsl": [
+        "1.0.00:1@3:1.50:86:low_harmony",
+        "1.0.00:b3@3:1.50:84:low_harmony",
+        "1.0.50:5@4:1.00:90:harmony",
+        "1.2.50:b7@4:0.75:82:harmony"
+      ]
+    }
+  ],
+  "usageGuide": { "perTrack": [...], "overallNotes": "..." }
+}
+
+DSL is the standard music language for generated notes.
+Do not write pitched tracks as verbose {"beat","duration","midiNote","velocity"} arrays.
+The backend will parse DSL into exact MIDI notes.
+
+Important musical rule:
+Avoid one-chord-per-bar block writing unless the style truly needs it.
+For chord, pad, Rhodes, guitar, bell, and chord-melody tracks, use real harmonic rhythm:
+- offbeat stabs such as beat 1.00, 1.50, 2.50, or 3.00
+- delayed upper voices, anticipations, suspensions, and notes that overlap across bar lines
+- short chord chops mixed with longer low_harmony anchors
+- rests and gaps, not constant full-bar pads
+- stacked notes at the same bar.beat for voicings, plus slight delayed entries like 2.1.01 or 2.1.05 when useful
+
+Reference NoteDSL should be imitated at the level of rhythm placement, voicing behavior, note density, role balance, and loop repetition.
+Do not reduce reference chord-melody or arp logic into one chord label per bar.`;
 
 // ─── Style Knowledge Injection ──────────────────────────────────────
 
@@ -335,6 +400,7 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
   // override the fallback system prompt.
   systemPrompt += INSTRUMENT_FIRST_APPENDIX;
   systemPrompt += FULL_BEAT_REFERENCE_APPENDIX;
+  systemPrompt += BEAT_DSL_OUTPUT_APPENDIX;
 
   // 2. Append style knowledge
   if (preset) {
@@ -380,6 +446,7 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
 
   userPrompt += `\n\nInstrument-first reminder: choose instruments first, then assign each instrument a role. Do not force chords, pad, bass, or FX unless this beat needs them.`;
   userPrompt += `\n\nComplete-beat reminder: the main melody/harmony, bass/808, counters, pads, and drums must feel like one beat loop, not separate sketches. If reference examples are present, use them as the musical seed and expand them into a full coherent beat.`;
+  userPrompt += `\n\nBeatDSL output reminder: return JSON with tracksDsl[].dsl for pitched note content. Do not output verbose per-note JSON arrays for pitched tracks. Use syncopated harmonic rhythm, chord chops, delayed voices, overlaps, and rests instead of one full-bar chord per bar.`;
 
   return {
     systemPrompt,

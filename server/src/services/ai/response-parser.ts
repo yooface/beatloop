@@ -162,6 +162,154 @@ function repairTruncated(text: string): string | null {
 
 const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
 
+const DEGREE_TO_SEMITONE: Record<string, number> = {
+  '1': 0,
+  '#1': 1,
+  b2: 1,
+  '2': 2,
+  '#2': 3,
+  b3: 3,
+  '3': 4,
+  '4': 5,
+  '#4': 6,
+  b5: 6,
+  '5': 7,
+  '#5': 8,
+  b6: 8,
+  '6': 9,
+  '#6': 10,
+  b7: 10,
+  '7': 11,
+};
+
+const KEY_ROOT_TO_PC: Record<string, number> = {
+  C: 0,
+  'C#': 1,
+  Db: 1,
+  D: 2,
+  'D#': 3,
+  Eb: 3,
+  E: 4,
+  F: 5,
+  'F#': 6,
+  Gb: 6,
+  G: 7,
+  'G#': 8,
+  Ab: 8,
+  A: 9,
+  'A#': 10,
+  Bb: 10,
+  B: 11,
+};
+
+function parseKeyRootPc(key: unknown): number {
+  if (typeof key !== 'string') return 0;
+  const match = key.trim().match(/^([A-G](?:#|b)?)/);
+  return match ? KEY_ROOT_TO_PC[match[1]] ?? 0 : 0;
+}
+
+function dslDegreeToMidi(degree: string, octave: number, keyRootPc: number): number | null {
+  const semitone = DEGREE_TO_SEMITONE[degree.trim()];
+  if (semitone === undefined || !Number.isFinite(octave)) return null;
+  const pc = (keyRootPc + semitone) % 12;
+  return Math.max(0, Math.min(127, Math.round((octave + 1) * 12 + pc)));
+}
+
+function parseDslLines(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value
+      .filter((line): line is string => typeof line === 'string')
+      .map(line => line.trim())
+      .filter(Boolean);
+  }
+  if (typeof value === 'string') {
+    return value
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function parseNoteDslLine(line: string, keyRootPc: number) {
+  const clean = line.trim();
+  if (!clean || clean.startsWith('#') || clean.startsWith('//')) return null;
+  const parts = clean.split(':');
+  if (parts.length < 4) return null;
+
+  const time = parts[0];
+  const pitch = parts[1];
+  const duration = Number(parts[2]);
+  const velocity = Number(parts[3]);
+  const timeMatch = time.match(/^(\d+)\.(.+)$/);
+  const pitchMatch = pitch.match(/^([#b]?\d)@(-?\d+)$/);
+  if (!timeMatch || !pitchMatch || !Number.isFinite(duration) || !Number.isFinite(velocity)) return null;
+
+  const bar = Number(timeMatch[1]);
+  const beatInBar = Number(timeMatch[2]);
+  const octave = Number(pitchMatch[2]);
+  const midiNote = dslDegreeToMidi(pitchMatch[1], octave, keyRootPc);
+  if (!Number.isFinite(bar) || !Number.isFinite(beatInBar) || midiNote === null) return null;
+
+  return {
+    beat: Math.max(0, Math.round((((bar - 1) * 4) + beatInBar) * 1000) / 1000),
+    duration: Math.max(0.031, Math.round(duration * 1000) / 1000),
+    midiNote,
+    velocity: Math.max(1, Math.min(127, Math.round(velocity))),
+  };
+}
+
+function normalizeDslTracks(plan: Record<string, unknown>): void {
+  if (Array.isArray(plan.tracks) && plan.tracks.length > 0) return;
+  if (!Array.isArray(plan.tracksDsl)) return;
+
+  const meta = plan.meta && typeof plan.meta === 'object' ? plan.meta as Record<string, unknown> : {};
+  const keyRootPc = parseKeyRootPc(meta.key);
+  plan.tracks = (plan.tracksDsl as unknown[]).map((raw, index) => {
+    const track = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+    const dsl = parseDslLines(track.dsl ?? track.noteDsl ?? track.notesDsl ?? track.sourceDsl);
+    const type = typeof track.type === 'string' ? track.type : inferTrackRole(track.role) === 'bass' ? 'bass' : 'melody';
+    const midiChannel = typeof track.midiChannel === 'number'
+      ? track.midiChannel
+      : typeof track.channel === 'number'
+        ? track.channel
+        : DRUM_TYPES.has(type)
+          ? 9
+          : Math.min(index, 8);
+    const notes = dsl
+      .map(line => parseNoteDslLine(line, keyRootPc))
+      .filter((note): note is NonNullable<ReturnType<typeof parseNoteDslLine>> => note !== null)
+      .sort((a, b) => a.beat - b.beat || a.midiNote - b.midiNote);
+
+    return {
+      name: typeof track.name === 'string' && track.name.trim() ? track.name : `Track ${index + 1}`,
+      type,
+      kind: typeof track.kind === 'string' ? track.kind : inferTrackKind(type),
+      instrument: track.instrument,
+      role: typeof track.role === 'string' ? track.role : inferTrackRole(type),
+      importance: typeof track.importance === 'string' ? track.importance : (index === 0 ? 'primary' : 'support'),
+      density: typeof track.density === 'string' ? track.density : 'medium',
+      behavior: typeof track.behavior === 'string' ? track.behavior : 'NoteDSL generated track',
+      midiChannel,
+      program: typeof track.program === 'number'
+        ? track.program
+        : track.instrument && typeof track.instrument === 'object' && typeof (track.instrument as Record<string, unknown>).program === 'number'
+          ? (track.instrument as Record<string, unknown>).program
+          : undefined,
+      programName: typeof track.programName === 'string'
+        ? track.programName
+        : track.instrument && typeof track.instrument === 'object' && typeof (track.instrument as Record<string, unknown>).programName === 'string'
+          ? (track.instrument as Record<string, unknown>).programName
+          : undefined,
+      controlChanges: Array.isArray(track.controlChanges) ? track.controlChanges : undefined,
+      pitchBends: Array.isArray(track.pitchBends) ? track.pitchBends : undefined,
+      sourceDsl: dsl,
+      notes,
+    };
+  });
+  console.log(`[Parser] Converted ${(plan.tracksDsl as unknown[]).length} tracksDsl entries to tracks`);
+}
+
 function inferTrackKind(type: unknown): string {
   if (typeof type !== 'string') return 'melodic';
   if (DRUM_TYPES.has(type)) return 'drum';
@@ -195,6 +343,8 @@ function inferInstrumentName(track: Record<string, unknown>): string {
 function normalizePlan(plan: unknown): void {
   if (!plan || typeof plan !== 'object') return;
   const p = plan as Record<string, unknown>;
+
+  normalizeDslTracks(p);
 
   // Fix meta.timeSignature: "4/4" → { numerator: 4, denominator: 4 }
   if (p.meta && typeof p.meta === 'object') {
