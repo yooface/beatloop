@@ -81,6 +81,10 @@ async function incrementUsed(key: string) {
   );
 }
 
+export async function consumeFreeQuota(req: Request) {
+  await incrementUsed(quotaKey(req));
+}
+
 export async function getFreeQuotaStatus(req: Request): Promise<FreeQuotaStatus> {
   const key = quotaKey(req);
   const limit = await quotaLimit(req);
@@ -120,7 +124,6 @@ export async function getUserQuotaStatus(userId: number): Promise<UserQuotaStatu
 
 export async function freeGenerationQuota(req: Request, res: Response, next: NextFunction) {
   try {
-    const key = quotaKey(req);
     const status = await getFreeQuotaStatus(req);
     if (status.remaining <= 0) {
       res.status(429).json({
@@ -132,7 +135,12 @@ export async function freeGenerationQuota(req: Request, res: Response, next: Nex
       });
       return;
     }
-    await incrementUsed(key);
+    let consumed = false;
+    res.locals.consumeFreeGenerationQuota = async () => {
+      if (consumed) return;
+      consumed = true;
+      await consumeFreeQuota(req);
+    };
     next();
   } catch (error) {
     next(error);

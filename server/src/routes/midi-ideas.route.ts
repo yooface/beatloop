@@ -220,6 +220,8 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
       meta: generationMeta,
     };
 
+    await res.locals.consumeFreeGenerationQuota?.();
+
     console.log(`[MidiIdeas:${batchId}] Completed`, {
       ideas: ideas.length,
       elapsedMs: response.meta.generationTimeMs,

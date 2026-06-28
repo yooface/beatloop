@@ -177,6 +177,56 @@ const LOOP_TYPE_FAMILIES: Record<IdeaLoopType, string[]> = {
   chord_melody: ['piano', 'keys', 'guitar', 'pad', 'strings', 'rhodes'],
 };
 
+const FAMILY_LOOP_BIAS: Record<string, IdeaLoopType[]> = {
+  guitar: ['arp_loop', 'chord_melody', 'hook_melody'],
+  piano: ['chord_melody', 'arp_loop', 'hook_melody'],
+  keys: ['chord_melody', 'arp_loop', 'hook_melody'],
+  organ: ['chord_melody', 'arp_loop'],
+  pad: ['chord_melody', 'hook_melody'],
+  strings: ['chord_melody', 'hook_melody'],
+  choir: ['chord_melody', 'hook_melody'],
+  bell: ['hook_melody', 'arp_loop'],
+  flute: ['hook_melody', 'arp_loop'],
+  lead: ['hook_melody', 'arp_loop'],
+  brass: ['hook_melody', 'chord_melody'],
+  reed: ['hook_melody', 'arp_loop'],
+  fx: ['hook_melody', 'chord_melody'],
+};
+
+function familyKey(family: unknown): string {
+  return typeof family === 'string' ? family.trim().toLowerCase() : '';
+}
+
+function topPrimaryFamilies(pool?: GMInstrumentPool, limit = 3): string[] {
+  if (!pool) return [];
+  const totals = new Map<string, number>();
+  for (const item of pool.primary.filter(item => item.enabled !== false)) {
+    const family = familyKey(item.family);
+    if (!family) continue;
+    totals.set(family, (totals.get(family) || 0) + Math.max(1, item.weight || 1));
+  }
+  return [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([family]) => family);
+}
+
+function styleLoopCycle(pool: GMInstrumentPool | undefined, count: number): IdeaLoopType[] {
+  const families = topPrimaryFamilies(pool, 4);
+  const cycle: IdeaLoopType[] = [];
+  for (const family of families) {
+    const biased = FAMILY_LOOP_BIAS[family] || ['hook_melody', 'arp_loop', 'chord_melody'];
+    for (const loopType of biased) {
+      if (cycle.length >= count) break;
+      cycle.push(loopType);
+    }
+    if (cycle.length >= count) break;
+  }
+  const fallback: IdeaLoopType[] = ['hook_melody', 'arp_loop', 'chord_melody'];
+  while (cycle.length < count) cycle.push(fallback[cycle.length % fallback.length]);
+  return cycle.slice(0, count);
+}
+
 function gm(program: number, family: string, weight: number, hint: string): GMInstrumentPoolItem {
   return { program, programName: GM_MELODIC[program] || `GM ${program}`, family, weight, hint, enabled: true };
 }
@@ -352,18 +402,7 @@ function loopTypeFromLayoutValue(layout: unknown): IdeaLoopType {
 function buildTargetAssignments(loopTypeInput: MidiIdeaLoopType | undefined, count: number, pool?: GMInstrumentPool): TargetAssignment[] {
   const loopType = normalizeLoopType(loopTypeInput);
   const concrete: IdeaLoopType[] = loopType === 'mixed_batch'
-    ? Array.from({ length: count }, (_, index) => {
-        const fixed: Record<number, IdeaLoopType[]> = {
-          1: ['arp_loop'],
-          2: ['hook_melody', 'arp_loop'],
-          3: ['hook_melody', 'arp_loop', 'chord_melody'],
-          4: ['hook_melody', 'arp_loop', 'chord_melody', 'arp_loop'],
-          5: ['hook_melody', 'arp_loop', 'chord_melody', 'hook_melody', 'arp_loop'],
-          6: ['hook_melody', 'arp_loop', 'chord_melody', 'hook_melody', 'arp_loop', 'chord_melody'],
-        };
-        const cycle = fixed[count] || ['hook_melody', 'arp_loop', 'chord_melody'];
-        return cycle[index % cycle.length];
-      })
+    ? styleLoopCycle(pool, count)
     : Array.from({ length: count }, () => loopType as IdeaLoopType);
 
   const usedFamilies = new Map<string, number>();
@@ -391,20 +430,24 @@ function selectInstrumentCandidatesForLoopType(
   usedPrograms = new Set<number>(),
 ): GMInstrumentPoolItem[] {
   const preferred = new Set(LOOP_TYPE_FAMILIES[loopType]);
-  const source = [...pool.primary, ...pool.harmony, ...pool.texture]
-    .filter(item => item.enabled !== false)
-    .map(item => {
-      const family = (item.family || '').toLowerCase();
+  const source = [
+    ...pool.primary.map(item => ({ item, sourceWeight: 22 })),
+    ...pool.harmony.map(item => ({ item, sourceWeight: loopType === 'hook_melody' ? 0 : 10 })),
+    ...pool.texture.map(item => ({ item, sourceWeight: loopType === 'hook_melody' ? 8 : 2 })),
+  ]
+    .filter(entry => entry.item.enabled !== false)
+    .map(({ item, sourceWeight }) => {
+      const family = familyKey(item.family);
       const name = `${item.programName} ${item.hint || ''}`.toLowerCase();
       const matchesPreferred = preferred.has(family)
         || (preferred.has('rhodes') && name.includes('rhodes'))
         || (preferred.has('mallet') && /marimba|vibra|glock|celesta|music box/.test(name))
         || (preferred.has('pluck') && /pluck|muted|guitar/.test(name));
-      const familyPenalty = (usedFamilies.get(family) || 0) * 18;
-      const programPenalty = usedPrograms.has(item.program) ? 30 : 0;
+      const familyPenalty = (usedFamilies.get(family) || 0) * 4;
+      const programPenalty = usedPrograms.has(item.program) ? 14 : 0;
       return {
         item,
-        score: Math.max(1, item.weight + (matchesPreferred ? 28 : 0) - familyPenalty - programPenalty),
+        score: Math.max(1, item.weight * 1.5 + sourceWeight + (matchesPreferred ? 10 : 0) - familyPenalty - programPenalty),
       };
     })
     .sort((a, b) => b.score - a.score || a.item.program - b.item.program);
@@ -688,6 +731,9 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
   if (compiled.notes.length < Math.max(4, Math.ceil(requestedBars * 0.75))) return null;
   const primary = raw.primaryInstrument || raw.instrument || {};
   const context = raw.contextInstrument || {};
+  const contextProgram = context && typeof context === 'object' && typeof context.program === 'number'
+    ? Math.max(0, Math.min(127, Math.round(context.program)))
+    : null;
   const primaryProgram = Math.max(0, Math.min(127, Math.round(safeNumber(primary.program, 14))));
   const primaryProgramName = typeof primary.programName === 'string'
     ? primary.programName
@@ -723,10 +769,10 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
       family: typeof primary.family === 'string' ? primary.family : '',
       role: typeof primary.role === 'string' ? primary.role : '',
     },
-    contextInstrument: layout === 'melody_with_context' || layout === 'integrated'
+    contextInstrument: (layout === 'melody_with_context' || layout === 'integrated') && contextProgram !== null
       ? {
-        program: Math.max(0, Math.min(127, Math.round(safeNumber(context.program, 5)))),
-        programName: typeof context.programName === 'string' ? context.programName : (GM_MELODIC[Math.round(safeNumber(context.program, 5))] || 'Electric Piano 2 (Rhodes)'),
+        program: contextProgram,
+        programName: typeof context.programName === 'string' ? context.programName : (GM_MELODIC[contextProgram] || `GM ${contextProgram}`),
         family: typeof context.family === 'string' ? context.family : '',
         role: typeof context.role === 'string' ? context.role : 'harmony',
       }
@@ -914,8 +960,10 @@ Music theory rules:
 - Avoid random jumping. Use motifs, repetition, rests, and small variations.
 - A producer should be able to drag the compiled MIDI into a DAW and hear a coherent loop.
 
-Use ONLY this request's weighted GM instrument pool. The pool is style-managed in Admin.
-Pick varied instruments across the batch; do not repeat the same family unless the musical idea is clearly different.
+Use ONLY this request's weighted GM instrument pool. The pool is style-managed in Admin and is the main source of truth for style-appropriate instruments.
+Do not use a generic quota of pad + electric piano + piano + guitar.
+If the style pool is dominated by one family, it is correct to use that family repeatedly across the batch.
+Create variety through rhythm, voicing, register, density, articulation, and motif shape first; instrument-family variety is optional and secondary.
 
 ${formatInstrumentCandidates('Primary / one-instrument idea candidates', instrumentContext.primary)}
 
@@ -924,12 +972,12 @@ ${formatInstrumentCandidates('Harmony / context candidates', instrumentContext.h
 ${formatInstrumentCandidates('Texture / color candidates', instrumentContext.texture)}
 
 Layout rules:
-- integrated: one harmony-capable instrument carries both chord tones and melody. Use for piano, electric piano, guitar, organ, pad, strings, choir.
-- melody_with_context: a lead/bell/flute/synth line plus a light context instrument. Context must come from harmony candidates.
+- integrated: one harmony-capable instrument carries both chord tones and melody. Use only when the chosen instrument naturally does this in the target style.
+- melody_with_context: a lead/bell/flute/synth line plus a light context instrument. Context must come from harmony candidates and may be omitted when the style is usually one-instrument-led.
 - single_line: pure melody line; use only when the line stands alone. No forced chord bed.
-- Use a mix of layouts in the batch. Do not make every idea melody_with_context.
+- Do not force a mix of layouts. Let the style pool and references decide whether the batch is guitar-led, piano-led, flute-led, synth-led, pad-led, or mixed.
 - For integrated ideas, primaryInstrument should be harmony-capable and contextInstrument may be omitted.
-- For melody_with_context ideas, primaryInstrument should be the melodic color and contextInstrument should be subtle.
+- For melody_with_context ideas, primaryInstrument should be the melodic color and contextInstrument should be subtle. Do not add pad/keys context just to fill space.
 
 Output shape:
 {
@@ -950,7 +998,7 @@ Output shape:
       "layout": "integrated",
       "voicingStyle": "topline_over_chords",
       "primaryInstrument": { "program": 5, "programName": "Electric Piano 2 (Rhodes)", "family": "keys", "role": "lead+harmony" },
-      "contextInstrument": { "program": 89, "programName": "Pad 2 (Warm)", "family": "pad", "role": "optional context" },
+      "contextInstrument": null,
       "moodTags": ["dark", "sparse"],
       "chords": [{ "bar": 1, "degree": "i" }, { "bar": 2, "degree": "VI" }],
       "melody": [
@@ -975,7 +1023,7 @@ Hard requirements:
 - Use chord degrees such as i, VI, III, VII, iv, v, bVII.
 - Use scale-degree melody, never midiNote.
 - Make each idea a coherent beatmaker-style melody/chord loop, not random notes.
-- Return a balanced batch: some integrated chord/melody loops, some single melodic hooks, and some melody-with-context ideas.`,
+- Return a style-faithful batch. Do not balance instruments or layouts artificially; repeat the style's core instrument family when that is what the genre needs.`,
   };
 }
 
@@ -1073,11 +1121,12 @@ Rules:
 Instrument selection:
 - Loop Type provides structural direction and instrument-family preference, not a hard instrument rule.
 - Choose primaryInstrument only from the provided idea-level instrumentCandidates.
-- Prefer variety across the batch while staying style-appropriate.
-- Across the batch, vary instrument families intentionally. Avoid reusing the same family more than twice unless the assigned candidates make it unavoidable.
-- Do not always use bell/music box for hook melodies.
-- Do not always use guitar for arp loops.
-- Do not use bell/music box for every idea.
+- The provided idea-level instrumentCandidates are already style-ranked. Higher-weight candidates should usually win over generic loop-type habits.
+- Do not use a generic quota such as pad + electric piano + piano + guitar.
+- If the style or references are clearly guitar-led, piano-led, flute-led, synth-led, pad-led, bell-led, string-led, or choir-led, it is correct for multiple ideas to use that same family.
+- Create contrast through rhythm placement, chord rhythm, register, voicing, density, articulation, phrase ending, and note roles before changing instrument family.
+- Do not add a contextInstrument, pad, keys, or harmony layer just to make the idea look complete.
+- Do not use an instrument family that is stylistically unlikely just for variety.
 
 Loop Type rules:
 - hook_melody: Generate a simple catchy single-line hook. Use hook, topline, landing, ornament, repeat roles. Do not generate sustained chord stacks or dense arpeggios.
@@ -1141,7 +1190,7 @@ Hard requirements:
 - The ${count} ideas must feel like separate beat ideas, not variations of one idea.
 - Do not reuse the same noteDsl rhythm skeleton across ideas.
 - Do not reuse the same chord progression, first-bar motif, landing pattern, or contour in more than one idea.
-- Across the batch, include contrast in at least five of these dimensions: layout, chord rhythm, density, register, syncopation, phrase length, instrument family, harmonic movement, role balance.
+- Across the batch, include contrast in at least five of these dimensions: layout, chord rhythm, density, register, syncopation, phrase length, articulation, voicing, harmonic movement, role balance.
 - If two ideas share a layout, they must still differ strongly in rhythm, register, motif shape, and harmonic movement.
 - Every idea.id must match its assigned label: ${assignments.map(assignment => assignment.label).join(', ')}.
 - Every idea.title must be English only, 2 to 5 words, like "Nylon Arp Loop", "Rhodes Chord Hook", or "Muted Pluck Topline". Do not use Chinese in title.
@@ -1153,7 +1202,7 @@ Hard requirements:
 - Every idea.dawTips must contain 2 to 3 short Simplified Chinese (简体中文) tips for how to place, duplicate, edit, or arrange this MIDI loop in a DAW. Do not use Traditional Chinese.
 - Every idea.vstSuggestions must contain 2 to 3 Simplified Chinese (简体中文) VST or sound-design suggestions, such as instrument family, texture, effects, or preset direction. Do not use Traditional Chinese.
 - Every idea.instrumentChoice must be Simplified Chinese (简体中文), not Traditional Chinese (繁體中文), and explain the chosen instrument type plus one possible alternative color.
-- Every idea.primaryInstrument must be chosen from that idea's instrumentCandidates.
+- Every idea.primaryInstrument must be chosen from that idea's instrumentCandidates, preferably from the highest-weight candidates unless the reference group strongly suggests another listed candidate.
 - Each idea must include noteDsl covering the requested loop shape.
 - If layout = single_line, use 1 to 6 topline notes per bar.
 - If layout = arp_with_topline or integrated_chord_melody, allow harmony/arp notes in addition to topline notes.
@@ -1163,8 +1212,8 @@ Hard requirements:
 - Use roles only from: topline, hook, arp, harmony, low_harmony, ornament, landing, repeat, resolve.
 - Beat is bar-local and must be 0 to 3.999.
 - Duration is in beats and must be at least 0.125.
-- Choose one primaryInstrument based on layout.
-- Do not use bell/music box for every idea.
+- Choose one primaryInstrument based on style first, then layout.
+- Do not add or swap instruments only to make the batch look balanced.
 - Keep enough space for drums and 808.
 - Do not include MIDI note numbers.
 - Do not include drums, bass, or full beat tracks.`,

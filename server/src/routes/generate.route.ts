@@ -334,6 +334,8 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       meta: generationMeta,
     };
 
+    await res.locals.consumeFreeGenerationQuota?.();
+
     logGenerate(requestId, 'Request completed', {
       id,
       fileName,
