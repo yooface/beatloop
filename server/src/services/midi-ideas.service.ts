@@ -829,7 +829,11 @@ function parseIdeas(text: string, req: MidiIdeaGenerateRequest): MidiIdea[] {
 }
 
 function parseNoteDsl(noteDsl: unknown, bars: number): CompactMelodyBar[] {
-  const lines = Array.isArray(noteDsl) ? noteDsl.filter((line): line is string => typeof line === 'string') : [];
+  const lines = Array.isArray(noteDsl)
+    ? noteDsl.filter((line): line is string => typeof line === 'string')
+    : typeof noteDsl === 'string'
+      ? noteDsl.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+      : [];
   const byBar = new Map<number, CompactMelodyNote[]>();
   const allowedDegrees = new Set(Object.keys(DEGREE_PC));
   const allowedRoles = new Set(['topline', 'hook', 'arp', 'harmony', 'low_harmony', 'ornament', 'landing', 'repeat', 'resolve']);
@@ -916,7 +920,18 @@ function compactFromReferenceIdea(raw: any, index: number, req: MidiIdeaGenerate
     primaryInstrument,
     moodTags: ['reference-guided', req.subStyle],
     chords: Array.isArray(source.chords) ? source.chords : DEFAULT_CHORDS.map((chord, chordIndex) => ({ bar: chordIndex + 1, degree: chord.degree })),
-    melody: parseNoteDsl(source.noteDsl || source.loopDsl || source.melodyDsl, bars),
+    melody: parseNoteDsl(
+      source.noteDsl
+        || source.noteDSL
+        || source.notesDsl
+        || source.notesDSL
+        || source.loopDsl
+        || source.loopDSL
+        || source.melodyDsl
+        || source.melodyDSL
+        || source.dsl,
+      bars,
+    ),
   };
 }
 
@@ -926,9 +941,11 @@ function parseReferenceBasedIdeas(text: string, req: MidiIdeaGenerateRequest): M
   const parsed = JSON.parse(jsonText);
   const rawIdeas = Array.isArray(parsed?.ideas)
     ? parsed.ideas
-    : parsed?.idea
-      ? [parsed.idea]
-      : [];
+    : Array.isArray(parsed)
+      ? parsed
+      : parsed?.idea
+        ? [parsed.idea]
+        : [];
   return rawIdeas
     .map((raw: any, index: number) => compactToIdea(compactFromReferenceIdea(raw, index, req), index, req))
     .filter((idea: MidiIdea | null): idea is MidiIdea => Boolean(idea))
@@ -1337,13 +1354,55 @@ export async function generateMidiIdeas(
     usage = mergeUsage(usage, response.usage);
   }
 
-  const ideas = referencePrompt
+  let ideas = referencePrompt
     ? parseReferenceBasedIdeas(response.text, req)
     : parseIdeas(response.text, req);
+
   if (ideas.length === 0) {
-    throw new Error(referencePrompt
-      ? 'AI did not return valid Melody DSL ideas'
-      : 'AI did not return valid compact melody ideas');
+    console.warn(`[MidiIdeas] Parsed 0 valid ideas, retrying once with strict schema feedback. Response preview: ${response.text.slice(0, 1200)}`);
+    const retryPrompt: PromptPayload = {
+      ...prompt,
+      temperature: Math.min(prompt.temperature, 0.65),
+      maxTokens: Math.max(prompt.maxTokens, 32768),
+      userPrompt: `${prompt.userPrompt}
+
+Previous output could not be converted into valid Melody DSL ideas.
+Return ONLY valid JSON. No markdown fences.
+Use this exact top-level shape:
+{
+  "ideas": [
+    {
+      "id": "A",
+      "title": "English Title",
+      "description": "简体中文说明。",
+      "productionNotes": "简体中文制作备注。",
+      "dawTips": ["简体中文提示1", "简体中文提示2"],
+      "vstSuggestions": ["简体中文建议1", "简体中文建议2"],
+      "instrumentChoice": "简体中文说明。",
+      "loopType": "hook_melody",
+      "key": "${req.key || 'F minor'}",
+      "scale": "natural_minor",
+      "bpm": ${req.bpm},
+      "bars": ${req.bars},
+      "layout": "single_line",
+      "primaryInstrument": { "program": 14, "programName": "Tubular Bells", "family": "bell", "role": "hook" },
+      "chords": [{ "bar": 1, "degree": "i" }],
+      "noteDsl": ["1.0.00:1@5:0.5:84:hook", "1.2.50:5@5:0.5:86:landing"]
+    }
+  ]
+}
+Every idea must include noteDsl as an array of strings using bar.beat:degree@octave:duration:velocity:role.`,
+    };
+    response = await provider.generate(retryPrompt);
+    usage = mergeUsage(usage, response.usage);
+    ideas = referencePrompt
+      ? parseReferenceBasedIdeas(response.text, req)
+      : parseIdeas(response.text, req);
+    if (ideas.length === 0) {
+      throw new Error(referencePrompt
+        ? 'AI did not return valid Melody DSL ideas'
+        : 'AI did not return valid compact melody ideas');
+    }
   }
   return {
     ideas,
