@@ -221,6 +221,17 @@ const BottomPlayer = observer(function BottomPlayer() {
       </div>
 
       <div className="bottom-player__actions">
+        {canStar && (
+          <button
+            type="button"
+            className={`bottom-player__tool-btn bottom-player__tool-btn--icon-only${isStarred ? ' bottom-player__tool-btn--star' : ''}`}
+            onClick={handleToggleStar}
+            title={isStarred ? '取消星标' : '标为星标'}
+            aria-label={isStarred ? '取消星标' : '标为星标'}
+          >
+            <Icon icon={isStarred ? 'mdi:star' : 'mdi:star-outline'} />
+          </button>
+        )}
         <div
           className={`bottom-player__volume${volumeOpen ? ' bottom-player__volume--open' : ''}`}
           onMouseEnter={handleVolumeEnter}
@@ -249,17 +260,6 @@ const BottomPlayer = observer(function BottomPlayer() {
             </div>
           </div>
         </div>
-        {canStar && (
-          <button
-            type="button"
-            className={`bottom-player__tool-btn bottom-player__tool-btn--icon-only${isStarred ? ' bottom-player__tool-btn--star' : ''}`}
-            onClick={handleToggleStar}
-            title={isStarred ? '取消星标' : '标为星标'}
-            aria-label={isStarred ? '取消星标' : '标为星标'}
-          >
-            <Icon icon={isStarred ? 'mdi:star' : 'mdi:star-outline'} />
-          </button>
-        )}
         <button
           type="button"
           className="bottom-player__tool-btn bottom-player__tool-btn--icon-only"

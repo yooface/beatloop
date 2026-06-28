@@ -5,7 +5,7 @@ import { observer } from 'mobx-react-lite';
 import Header from './components/layout/Header';
 import LoginModal from './components/auth/LoginModal';
 import BottomPlayer from './components/player/BottomPlayer';
-import { historyStore, themeStore } from './stores';
+import { historyStore, playerStore, themeStore } from './stores';
 import './App.scss';
 
 const Generator = lazy(() => import('./pages/Generator'));
@@ -21,11 +21,40 @@ const PageLoader = () => (
   </div>
 );
 
+function isTypingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  const tagName = target.tagName.toLowerCase();
+  return (
+    target.isContentEditable ||
+    tagName === 'input' ||
+    tagName === 'textarea' ||
+    tagName === 'select' ||
+    target.closest('[contenteditable="true"]') !== null ||
+    target.closest('.ant-select') !== null ||
+    target.closest('.ant-slider') !== null
+  );
+}
+
 const App = observer(function App() {
   const isLight = themeStore.isLight;
 
   useEffect(() => {
     historyStore.fetchPublicSettings().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Space') return;
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      if (!playerStore.hasPlan || playerStore.isLoading) return;
+
+      event.preventDefault();
+      playerStore.toggle();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   return (

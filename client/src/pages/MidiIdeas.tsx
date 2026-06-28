@@ -241,7 +241,7 @@ const MidiIdeas = observer(function MidiIdeas() {
       : null,
     [activeCategory, selectedIdea, selectedSubStyle],
   );
-  const isSelectedIdeaInPlayer = playerStore.source === 'idea' && playerStore.title === selectedIdea?.title;
+  const isSelectedIdeaInPlayer = playerStore.source === 'idea' && playerStore.resultId === selectedIdea?.id;
 
   useEffect(() => {
     setDrumPreviewKits([]);
@@ -351,10 +351,10 @@ const MidiIdeas = observer(function MidiIdeas() {
     setSelectedIdeaId(idea.id);
   };
 
-  const getPlaybackPlan = useCallback(async (idea: MidiIdea): Promise<CompositionPlan | null> => {
+  const getPlaybackPlan = useCallback(async (idea: MidiIdea, drumKitId = selectedDrumPreviewKitId): Promise<CompositionPlan | null> => {
     if (!selectedSubStyle) return null;
     const plan = ideaToPlan(idea, activeCategory, selectedSubStyle);
-    if (!selectedDrumPreviewKitId) return plan;
+    if (!drumKitId) return plan;
 
     let kits = drumPreviewKits;
     if (kits.length === 0) {
@@ -372,24 +372,47 @@ const MidiIdeas = observer(function MidiIdeas() {
       }
     }
 
-    const kit = kits.find(item => item.id === selectedDrumPreviewKitId);
+    const kit = kits.find(item => item.id === drumKitId);
     return kit
       ? { ...plan, tracks: [...plan.tracks, ...kit.tracks] }
       : plan;
   }, [activeCategory, drumPreviewKits, selectedDrumPreviewKitId, selectedSubStyle]);
 
-  const handlePlayIdea = useCallback(async (idea: MidiIdea) => {
-    const plan = await getPlaybackPlan(idea);
-    if (!plan) return;
-    setSelectedIdeaId(idea.id);
-    playerStore.loadAndPlay(plan, {
+  const loadIdeaIntoPlayer = useCallback(async (idea: MidiIdea, plan: CompositionPlan, autoPlay: boolean, startBeat = 0) => {
+    await playerStore.load(plan, {
       source: 'idea',
       title: idea.title,
       subtitle: `${idea.instrument.programName} · ${idea.key} · ${idea.bpm} BPM`,
       fileName: idea.fileName,
       resultId: idea.id,
-    }).catch(() => {});
-  }, [getPlaybackPlan]);
+      autoPlay: false,
+    });
+    if (startBeat > 0) playerStore.seek(startBeat);
+    if (autoPlay) playerStore.play();
+  }, []);
+
+  const handlePlayIdea = useCallback(async (idea: MidiIdea) => {
+    const plan = await getPlaybackPlan(idea);
+    if (!plan) return;
+    setSelectedIdeaId(idea.id);
+    loadIdeaIntoPlayer(idea, plan, true).catch(() => {});
+  }, [getPlaybackPlan, loadIdeaIntoPlayer]);
+
+  const handleDrumPreviewKitToggle = useCallback((kitId: string) => {
+    const nextKitId = selectedDrumPreviewKitId === kitId ? null : kitId;
+    setSelectedDrumPreviewKitId(nextKitId);
+
+    if (!selectedIdea || playerStore.source !== 'idea' || playerStore.resultId !== selectedIdea.id) return;
+
+    const wasPlaying = playerStore.isPlaying;
+    const resumeBeat = playerStore.currentBeat;
+    getPlaybackPlan(selectedIdea, nextKitId)
+      .then(plan => {
+        if (!plan) return;
+        return loadIdeaIntoPlayer(selectedIdea, plan, wasPlaying, resumeBeat);
+      })
+      .catch(() => {});
+  }, [getPlaybackPlan, loadIdeaIntoPlayer, selectedDrumPreviewKitId, selectedIdea]);
 
   useEffect(() => {
     playerStore.setEndedHandler(() => {
@@ -645,7 +668,7 @@ const MidiIdeas = observer(function MidiIdeas() {
                         <button
                           type="button"
                           className={selectedDrumPreviewKitId === kit.id ? 'is-active' : ''}
-                          onClick={() => setSelectedDrumPreviewKitId(current => current === kit.id ? null : kit.id)}
+                          onClick={() => handleDrumPreviewKitToggle(kit.id)}
                         >
                           <Icon icon="game-icons:drum-kit" />
                           <span>{kit.label}</span>
