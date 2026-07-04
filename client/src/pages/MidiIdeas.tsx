@@ -42,6 +42,29 @@ type IdeaGenerationMeta = {
   generationTimeMs?: number;
 };
 
+const IDEA_NOTE_COLORS = [
+  '#1DB954',
+  '#2F80ED',
+  '#F2994A',
+  '#BB6BD9',
+  '#00A6A6',
+  '#EB5757',
+  '#F2C94C',
+  '#6FCF97',
+  '#56CCF2',
+  '#FF6F91',
+];
+
+function ideaNoteColor(idea?: MidiIdea | null) {
+  if (!idea) return undefined;
+  const seed = `${idea.id}|${idea.title}|${idea.instrument?.programName || ''}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return IDEA_NOTE_COLORS[hash % IDEA_NOTE_COLORS.length];
+}
+
 function ideaToPlan(idea: MidiIdea, style: string, subStyle: string, generationMeta?: IdeaGenerationMeta): CompositionPlan {
   const tracks: CompositionTrack[] = [];
   const layout = idea.layout || 'melody_with_context';
@@ -175,6 +198,8 @@ function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
   const contextTrack = plan.tracks.find(track => track.type === 'chords' && track !== melodicTrack);
   return {
     id: ideaIdFromHistoryItem(item, index),
+    historyId: item.id,
+    isStarred: item.isStarred,
     title: details?.title || melodicTrack?.name || `${item.subStyle} Idea ${index + 1}`,
     description: details?.description || plan.usageGuide?.overallNotes || melodicTrack?.behavior || '',
     type: 'melody',
@@ -227,6 +252,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [selectedDrumPreviewKitId, setSelectedDrumPreviewKitId] = useState<string | null>(null);
   const [drumPreviewError, setDrumPreviewError] = useState<string | null>(null);
   const restoredFromHistoryRef = useRef(false);
+  const pendingHistoryPlayerLoadRef = useRef(false);
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
   const ideas = midiIdeasStore.ideas;
@@ -241,6 +267,7 @@ const MidiIdeas = observer(function MidiIdeas() {
       : null,
     [activeCategory, selectedIdea, selectedSubStyle],
   );
+  const activeIdeaNoteColor = useMemo(() => ideaNoteColor(selectedIdea), [selectedIdea]);
   const isSelectedIdeaInPlayer = playerStore.source === 'idea' && playerStore.resultId === selectedIdea?.id;
 
   useEffect(() => {
@@ -320,6 +347,7 @@ const MidiIdeas = observer(function MidiIdeas() {
       tokensUsed: restoredMeta.tokensUsed,
       generationTimeMs: restoredMeta.generationTimeMs || 0,
     } : null);
+    pendingHistoryPlayerLoadRef.current = true;
     setSelectedIdeaId(selectedId);
   }, []);
 
@@ -385,6 +413,8 @@ const MidiIdeas = observer(function MidiIdeas() {
       subtitle: `${idea.instrument.programName} · ${idea.key} · ${idea.bpm} BPM`,
       fileName: idea.fileName,
       resultId: idea.id,
+      historyId: idea.historyId,
+      isStarred: idea.isStarred,
       autoPlay: false,
     });
     if (startBeat > 0) playerStore.seek(startBeat);
@@ -397,6 +427,22 @@ const MidiIdeas = observer(function MidiIdeas() {
     setSelectedIdeaId(idea.id);
     loadIdeaIntoPlayer(idea, plan, true).catch(() => {});
   }, [getPlaybackPlan, loadIdeaIntoPlayer]);
+
+  useEffect(() => {
+    if (!pendingHistoryPlayerLoadRef.current || !selectedIdea) return;
+    if (playerStore.source === 'idea' && playerStore.resultId === selectedIdea.id) {
+      pendingHistoryPlayerLoadRef.current = false;
+      return;
+    }
+
+    pendingHistoryPlayerLoadRef.current = false;
+    getPlaybackPlan(selectedIdea, null)
+      .then(plan => {
+        if (!plan) return;
+        return loadIdeaIntoPlayer(selectedIdea, plan, false);
+      })
+      .catch(() => {});
+  }, [getPlaybackPlan, loadIdeaIntoPlayer, selectedIdea]);
 
   const handleDrumPreviewKitToggle = useCallback((kitId: string) => {
     const nextKitId = selectedDrumPreviewKitId === kitId ? null : kitId;
@@ -688,6 +734,7 @@ const MidiIdeas = observer(function MidiIdeas() {
                 tracks={activePlan.tracks}
                 bars={activePlan.meta.bars}
                 bpm={activePlan.meta.bpm}
+                noteColor={activeIdeaNoteColor}
                 filterTrack={midiView === 'overview' ? undefined : midiView}
                 playheadBeat={isSelectedIdeaInPlayer ? playerStore.currentBeat : 0}
                 showPlayhead={isSelectedIdeaInPlayer}

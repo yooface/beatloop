@@ -10,6 +10,7 @@ interface Props {
   tracks: CompositionTrack[];
   bars: number;
   bpm: number;
+  noteColor?: string;
   filterTrack?: string;
   playheadBeat?: number;
   showPlayhead?: boolean;
@@ -96,6 +97,7 @@ function lightColors() {
 const PianoRollContent = observer(function PianoRollContent({
   tracks,
   bars,
+  noteColor,
   filterTrack,
   playheadBeat,
   showPlayhead,
@@ -230,12 +232,12 @@ const PianoRollContent = observer(function PianoRollContent({
         y: (maxNote - note.midiNote) * rowH + pad,
         w: Math.max(note.duration * pxBeat, 3),
         h: noteH,
-        color: getTrackColor(track.type),
+        color: noteColor || getTrackColor(track.type),
         vel: note.velocity,
         key: `${track.name}-${index}`,
       })),
     );
-  }, [displayTracks, maxNote, rowH, pxBeat]);
+  }, [displayTracks, maxNote, noteColor, rowH, pxBeat]);
 
   useEffect(() => {
     const element = scrollRef.current;

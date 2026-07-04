@@ -204,6 +204,8 @@ export interface MidiIdeaGenerateRequest {
 
 export interface MidiIdea {
   id: string;
+  historyId?: number;
+  isStarred?: boolean;
   title: string;
   description: string;
   type: 'melody';
