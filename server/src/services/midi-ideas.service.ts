@@ -10,6 +10,7 @@ import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-
 import { config } from '../config';
 import { findCuratedMidiReferences, formatReferencesForPrompt, type ReferenceLayout } from './midi-reference.service';
 import { mergeUsage } from './ai/usage-cost';
+import { normalizeCompositionVelocity } from './velocity-normalizer.service';
 
 type ScaleName = 'natural_minor' | 'harmonic_minor' | 'minor_pentatonic' | 'blues_minor';
 type IdeaLayout = 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
@@ -644,6 +645,8 @@ function validateAndCompileMelody(
   const notesInfo: string[] = [];
   const output: NoteEvent[] = [];
   let lastMidi: number | null = null;
+  let lastBeat: number | null = null;
+  let repeatRun = 1;
 
   for (const bar of compactBars) {
     const chord = currentChord(chords, bar.bar);
@@ -670,10 +673,23 @@ function validateAndCompileMelody(
       if (lastMidi !== null && Math.abs(midiNote - lastMidi) > 12) {
         penalties += 5;
       }
+      const absoluteBeat = (bar.bar - 1) * 4 + rawNote.beat;
+      if (lastMidi === midiNote && lastBeat !== null && absoluteBeat - lastBeat <= 1.25) {
+        repeatRun++;
+        if (repeatRun === 3) {
+          penalties += 5;
+          notesInfo.push(`bar ${bar.bar}: repeated same pitch 3 times in a row`);
+        } else if (repeatRun > 3) {
+          penalties += 8;
+        }
+      } else {
+        repeatRun = 1;
+      }
       lastMidi = midiNote;
+      lastBeat = absoluteBeat;
 
       output.push({
-        beat: (bar.bar - 1) * 4 + rawNote.beat,
+        beat: absoluteBeat,
         duration: rawNote.duration,
         midiNote,
         velocity: rawNote.velocity ?? 82,
@@ -696,19 +712,71 @@ function validateAndCompileMelody(
 function buildChordNotes(chords: CompactChord[], key: string, bars: number): NoteEvent[] {
   const rootPc = parseRootPc(key);
   const notes: NoteEvent[] = [];
+  const rhythmTemplates = [
+    [{ beat: 0, duration: 3.75, velocity: 52, tones: 4 }],
+    [{ beat: 0, duration: 1.5, velocity: 50, tones: 3 }, { beat: 2.5, duration: 1.25, velocity: 56, tones: 4 }],
+    [{ beat: 0, duration: 2, velocity: 50, tones: 3 }, { beat: 1.5, duration: 2.25, velocity: 54, tones: 2, topOnly: true }],
+    [{ beat: 1, duration: 1.25, velocity: 54, tones: 4 }, { beat: 2.5, duration: 1.25, velocity: 52, tones: 3 }],
+  ];
+
   for (let bar = 1; bar <= bars; bar++) {
     const chord = currentChord(chords, bar);
     const tones = chordToneDegrees(chord.degree);
-    for (const degree of tones.slice(0, 4)) {
-      notes.push({
-        beat: (bar - 1) * 4,
-        duration: chord.beats ?? 4,
-        midiNote: degreeToMidi(rootPc, degree, 3),
-        velocity: 54,
-      });
+    const template = rhythmTemplates[(bar - 1) % rhythmTemplates.length];
+    for (const event of template) {
+      const selectedTones = event.topOnly
+        ? tones.slice(Math.max(0, tones.length - event.tones))
+        : tones.slice(0, event.tones);
+      for (const [toneIndex, degree] of selectedTones.entries()) {
+        const octave = event.topOnly ? 4 : toneIndex >= 2 ? 4 : 3;
+        notes.push({
+          beat: (bar - 1) * 4 + event.beat,
+          duration: Math.min(event.duration, 4 - event.beat),
+          midiNote: degreeToMidi(rootPc, degree, octave),
+          velocity: event.velocity,
+        });
+      }
     }
   }
   return notes;
+}
+
+function repeatedPitchPenalty(notes: NoteEvent[]): { penalty: number; info: string[] } {
+  const sorted = [...notes].sort((a, b) => a.beat - b.beat || a.midiNote - b.midiNote);
+  let penalty = 0;
+  const info: string[] = [];
+  let run = 1;
+  let longestRun = 1;
+  let closeRepeatCount = 0;
+
+  for (let index = 1; index < sorted.length; index++) {
+    const prev = sorted[index - 1];
+    const current = sorted[index];
+    const close = current.beat - prev.beat <= 1.25;
+    if (current.midiNote === prev.midiNote && close) {
+      run++;
+      closeRepeatCount++;
+      longestRun = Math.max(longestRun, run);
+    } else {
+      run = 1;
+    }
+  }
+
+  if (longestRun >= 4) {
+    penalty += (longestRun - 3) * 12;
+    info.push(`long repeated-pitch run: ${longestRun}`);
+  } else if (longestRun === 3) {
+    penalty += 6;
+    info.push('same pitch repeated 3 times');
+  }
+
+  const repeatRatio = closeRepeatCount / Math.max(1, sorted.length - 1);
+  if (repeatRatio > 0.28 && sorted.length >= 8) {
+    penalty += Math.round((repeatRatio - 0.28) * 80);
+    info.push(`high close-repeat ratio: ${Math.round(repeatRatio * 100)}%`);
+  }
+
+  return { penalty, info };
 }
 
 function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateRequest): MidiIdea | null {
@@ -783,11 +851,13 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
     chordNotes: buildChordNotes(chords, key, requestedBars),
   };
 
+  const repeatPenalty = repeatedPitchPenalty(compiled.notes);
   const score = scoreIdea(idea) - compiled.penalties;
   idea.score = score;
   idea.scoreNotes = [
     ...(score >= 50 ? ['passed theory guard'] : ['weak theory score']),
     ...compiled.notesInfo,
+    ...repeatPenalty.info,
   ];
   return idea;
 }
@@ -814,6 +884,8 @@ function scoreIdea(idea: MidiIdea): number {
 
   if (idea.chordProgression.length === idea.bars) score += 12;
   if ((idea.chordNotes?.length || 0) >= idea.bars * 3) score += 8;
+  const repeat = repeatedPitchPenalty(melody);
+  score -= repeat.penalty;
   return Math.round(score);
 }
 
@@ -975,6 +1047,8 @@ Music theory rules:
 - Strong beats 0 and 2 should usually be chord tones.
 - Outside notes must be rare, short, offbeat, and resolve stepwise.
 - Avoid random jumping. Use motifs, repetition, rests, and small variations.
+- Repeated notes are allowed only when they sound intentional. Avoid do-do-do-do mechanical runs unless there is clear accent variation, rest, octave change, neighbor answer, or rhythmic purpose.
+- Do not repeat the exact same pitch more than 2-3 times in a row in the topline. If a motif needs repetition, vary the last repeat with a neighbor tone, octave shift, rest, or landing tone.
 - A producer should be able to drag the compiled MIDI into a DAW and hear a coherent loop.
 
 Use ONLY this request's weighted GM instrument pool. The pool is style-managed in Admin and is the main source of truth for style-appropriate instruments.
@@ -1110,6 +1184,7 @@ Study the reference Pattern Cards and Note DSL examples.
 Do not copy them exactly.
 Learn their phrase logic, rhythm placement, density, rests, motif reuse, landing notes, and variation style.
 References are intentionally sampled randomly from the same style, and may use different keys, BPMs, or bar lengths. Use them to learn writing style, not to match their metadata.
+Pay special attention to PATTERN CARD fields named MOTIF LOGIC, HARMONIC RHYTHM, and PHRASE ARC. These describe why the notes work, not just where notes are placed.
 
 Rules:
 - Generate new melodies, not copies of the references.
@@ -1122,6 +1197,7 @@ Rules:
 - Use the matching reference group for each idea's targetLayout.
 - If references contain stacked notes, long chord tones, or arpeggios, generate noteDsl with harmony/arp/topline roles.
 - Use simple but catchy minor-key motifs, repeated with small variations.
+- Every idea must have a clear motif logic: introduce a short cell, repeat it recognizably, answer it, then make a small turnaround. Do not scatter unrelated notes.
 - Keep enough space for drums and 808.
 - Avoid filling every beat, but do not remove sustained harmony tones when the layout needs them.
 - Avoid random scale runs.
@@ -1129,6 +1205,8 @@ Rules:
 - Avoid classical-sounding melody.
 - Avoid melody changing completely every bar.
 - Avoid constant 8th-note movement.
+- Avoid random note placement. Each note should function as one of: motif repeat, answer, pickup, landing, tension, release, or chord color.
+- Avoid mechanical repeated-note toplines. Repetition should feel like a hook with accents and response, not a stuck key.
 - Phrase endings should land on chord tones such as 1, b3, 5, or b7.
 - Final bar should loop naturally back to bar 1.
 - Prefer producer-like simplicity over musical complexity.
@@ -1150,6 +1228,12 @@ Loop Type rules:
 - arp_loop: Generate an arpeggiated loop with optional topline. Use arp, harmony, topline, landing roles. Use repeated rhythmic cells and small variations.
 - chord_melody: Generate an integrated chord-melody loop. Use harmony, low_harmony, topline, hook, landing roles. Include sustained harmony tones and a simple top melody without overcrowding low register.
 - mixed_batch: Follow each assigned idea target; do not output loopType=mixed_batch for any single idea.
+
+Harmonic rhythm rules:
+- Bar-level chord labels are only a map, not the actual rhythm.
+- It is fine for many bars to start with a chord on beat 0, but not every bar should be a full-bar block.
+- In some bars, add small variation: delayed upper voice, beat 1.0/1.5/2.5 chord stab, anticipation near beat 3.5, or a harmony note tied across the bar.
+- Do not overdo it. Use 1-3 harmonic rhythm variations in an 8-bar idea, enough to feel alive but still loop-friendly.
 
 Output ONLY JSON with this shape:
 {
@@ -1207,6 +1291,7 @@ Hard requirements:
 - The ${count} ideas must feel like separate beat ideas, not variations of one idea.
 - Do not reuse the same noteDsl rhythm skeleton across ideas.
 - Do not reuse the same chord progression, first-bar motif, landing pattern, or contour in more than one idea.
+- For each idea, internally reuse one motif cell across bars with small changes. Different ideas should use different motif cells.
 - Across the batch, include contrast in at least five of these dimensions: layout, chord rhythm, density, register, syncopation, phrase length, articulation, voicing, harmonic movement, role balance.
 - If two ideas share a layout, they must still differ strongly in rhythm, register, motif shape, and harmonic movement.
 - Every idea.id must match its assigned label: ${assignments.map(assignment => assignment.label).join(', ')}.
@@ -1225,6 +1310,9 @@ Hard requirements:
 - If layout = arp_with_topline or integrated_chord_melody, allow harmony/arp notes in addition to topline notes.
 - Do not count sustained harmony notes as melody density.
 - Do not force every output to be sparse single-line melody.
+- Do not write notes as isolated random events. Make bars 1-2 introduce the cell, bars 3-4 answer it, bars 5-6 repeat or lift it, and bars 7-8 turn it around.
+- Avoid long same-pitch runs. If the same pitch appears repeatedly, break it with a rest, neighbor degree, octave change, velocity accent, or phrase-ending landing.
+- For chord/harmony roles, do not place every harmony note only at beat 0 with duration 4. Use occasional delayed voices, short stabs, or overlap, but keep some simple downbeat anchors.
 - Use degree values: 1, b2, 2, b3, 3, 4, b5, 5, b6, 6, b7, 7.
 - Use roles only from: topline, hook, arp, harmony, low_harmony, ornament, landing, repeat, resolve.
 - Beat is bar-local and must be 0 to 3.999.
@@ -1293,7 +1381,7 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest, gen
     });
   }
 
-  return {
+  return normalizeCompositionVelocity({
     meta: {
       style: req.style,
       subStyle: req.subStyle,
@@ -1325,7 +1413,7 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest, gen
       primaryInstrument: idea.instrument,
     },
     generationMeta,
-  };
+  });
 }
 
 export function attachMidiToIdeas(ideas: MidiIdea[], _req: MidiIdeaGenerateRequest): MidiIdea[] {

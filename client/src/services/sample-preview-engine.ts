@@ -11,6 +11,10 @@ interface PreviewTrack {
 const DRUM_TYPES = new Set(['kick', '808', 'snare', 'clap', 'hihat', 'percussion', 'drumKit', 'oh', 'crash', 'cowbell', 'tom', 'ride', 'rimshot', 'tambourine', 'shaker', 'perc']);
 const PREVIEW_OUTPUT_BOOST = 1.9;
 const INTERNAL_MIX_GAIN = 0.95;
+const TARGET_PREVIEW_RMS = 0.72;
+const TARGET_PREVIEW_PEAK_DENSITY = 2.25;
+const MIN_PREVIEW_AUTO_GAIN = 0.58;
+const MAX_PREVIEW_AUTO_GAIN = 1.38;
 const GM_SOUNDFONT_URL = import.meta.env.VITE_SOUNDFONT_URL || '/soundfonts/default.sf3';
 
 function addKitAliases(kit: KitMap, role: string, entry: { filePath: string; keyRootMidi: number }) {
@@ -56,6 +60,7 @@ export class SamplePreviewEngine {
   private gmSynth: any | null = null;
   private gmReady = false;
   private gmLoading: Promise<boolean> | null = null;
+  private playbackNormalizationGain = 1;
 
   get isPlaying() { return this.playing; }
 
@@ -117,7 +122,7 @@ export class SamplePreviewEngine {
     if (!this.volumeGain) {
       const ctx = this.getCtx();
       this.volumeGain = ctx.createGain();
-      this.volumeGain.gain.value = this.volume * PREVIEW_OUTPUT_BOOST;
+      this.updateOutputGain();
       this.outputLimiter = ctx.createDynamicsCompressor();
       this.outputLimiter.threshold.value = -3;
       this.outputLimiter.knee.value = 0;
@@ -132,9 +137,12 @@ export class SamplePreviewEngine {
 
   setVolume(volume: number) {
     this.volume = Math.max(0, Math.min(1, volume));
-    if (this.volumeGain) {
-      this.volumeGain.gain.value = this.volume * PREVIEW_OUTPUT_BOOST;
-    }
+    this.updateOutputGain();
+  }
+
+  private updateOutputGain() {
+    if (!this.volumeGain) return;
+    this.volumeGain.gain.value = this.volume * PREVIEW_OUTPUT_BOOST * this.playbackNormalizationGain;
   }
 
   onStep(cb: (beat: number) => void) { this.onTick = cb; }
@@ -173,6 +181,7 @@ export class SamplePreviewEngine {
     this.playing = true;
     const ctx = this.getCtx();
     if (ctx.state === 'suspended') ctx.resume();
+    this.playbackNormalizationGain = this.calculatePlaybackNormalizationGain(tracks);
 
     this.compressor = ctx.createDynamicsCompressor();
     this.compressor.threshold.value = -18;
@@ -190,6 +199,7 @@ export class SamplePreviewEngine {
     this.reverb.buffer = this.buildImpulse(ctx);
 
     const volumeGain = this.ensureVolumeGain();
+    this.updateOutputGain();
 
     this.masterGain.connect(this.compressor);
     this.masterGain.connect(this.reverbGain);
@@ -307,6 +317,51 @@ export class SamplePreviewEngine {
     if (/pad|warm/.test(name)) return 89;
     if (/crystal/.test(name)) return 98;
     return 0;
+  }
+
+  private previewTypeWeight(track: PreviewTrack): number {
+    const type = `${track.type || ''}`.toLowerCase();
+    const name = `${track.instrument?.name || ''} ${track.instrument?.programName || ''} ${track.programName || ''}`.toLowerCase();
+    if (type === '808' || name.includes('808')) return 1.28;
+    if (type === 'kick' || type === 'snare' || type === 'clap') return 1.18;
+    if (type === 'hihat' || type === 'oh' || type === 'shaker' || type === 'tambourine') return 0.62;
+    if (type.includes('crash') || type.includes('perc')) return 0.82;
+    if (type.includes('pad') || name.includes('pad')) return 0.72;
+    if (type.includes('melody') || type.includes('lead')) return 1.05;
+    if (DRUM_TYPES.has(track.type)) return 0.95;
+    return 1;
+  }
+
+  private calculatePlaybackNormalizationGain(tracks: PreviewTrack[]): number {
+    const notes = tracks.flatMap(track => (track.notes || [])
+      .filter(note => Number.isFinite(note.beat) && Number.isFinite(note.duration) && Number.isFinite(note.velocity) && note.velocity > 0)
+      .map(note => ({ track, note })));
+    if (notes.length === 0) return 1;
+
+    const maxBeat = Math.max(...notes.map(({ note }) => note.beat + note.duration), 1);
+    const totalBeats = Math.max(1, Math.ceil(maxBeat));
+    let energy = 0;
+    const bucketSize = 0.25;
+    const buckets = Array.from({ length: Math.ceil(totalBeats / bucketSize) + 1 }, () => 0);
+
+    for (const { track, note } of notes) {
+      const velocity = Math.max(1, Math.min(127, note.velocity)) / 127;
+      const duration = Math.max(0.05, Math.min(4, note.duration || 0.125));
+      const weight = this.previewTypeWeight(track);
+      energy += velocity * velocity * duration * weight;
+
+      const start = Math.max(0, Math.min(buckets.length - 1, Math.floor(note.beat / bucketSize)));
+      const end = Math.max(start + 1, Math.min(buckets.length, Math.ceil((note.beat + duration) / bucketSize)));
+      for (let i = start; i < end; i++) buckets[i] += velocity * weight;
+    }
+
+    const rms = Math.sqrt(energy / totalBeats);
+    const peakDensity = Math.max(...buckets, 0);
+    if (rms <= 0) return 1;
+
+    const rmsGain = TARGET_PREVIEW_RMS / rms;
+    const peakGain = peakDensity > TARGET_PREVIEW_PEAK_DENSITY ? TARGET_PREVIEW_PEAK_DENSITY / peakDensity : MAX_PREVIEW_AUTO_GAIN;
+    return Math.max(MIN_PREVIEW_AUTO_GAIN, Math.min(MAX_PREVIEW_AUTO_GAIN, Math.min(rmsGain, peakGain)));
   }
 
   private scheduleGmProgramChange(channel: number, program: number, startTime: number) {

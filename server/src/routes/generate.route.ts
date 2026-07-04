@@ -23,6 +23,7 @@ import { anonymousGenerationIpDailyLimit, generationRateLimit } from '../middlew
 import { getSystemSettings } from '../services/system-settings.service';
 import { estimateDeepSeekCost, mergeUsage } from '../services/ai/usage-cost';
 import { freeGenerationQuota } from '../services/free-quota.service';
+import { calculateVelocityNormalizationGain, normalizeCompositionVelocity } from '../services/velocity-normalizer.service';
 
 const router = Router();
 
@@ -259,6 +260,9 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       }
     }
 
+    const velocityNormalizationGain = calculateVelocityNormalizationGain(compositionPlan);
+    normalizeCompositionVelocity(compositionPlan);
+
     logGenerate(requestId, 'MIDI compile start');
     const compileResult = await compileCompositionToMidi(compositionPlan);
     logGenerate(requestId, 'MIDI compile completed', {
@@ -292,6 +296,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       generationTimeMs: Date.now() - startTime,
       trackCount: compileResult.trackCount,
       totalNotes: compileResult.totalNotes,
+      velocityNormalizationGain: Number(velocityNormalizationGain.toFixed(3)),
     };
     compositionPlan.generationMeta = generationMeta;
 
@@ -374,8 +379,9 @@ router.post('/download-from-json', async (req, res) => {
       return;
     }
 
-    const compileResult = await compileCompositionToMidi(plan);
-    const fileName = generateFileName(plan);
+    const normalizedPlan = normalizeCompositionVelocity(plan);
+    const compileResult = await compileCompositionToMidi(normalizedPlan);
+    const fileName = generateFileName(normalizedPlan);
 
     res.setHeader('Content-Type', 'audio/midi');
     res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileName)}"`);

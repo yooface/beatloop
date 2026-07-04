@@ -332,6 +332,91 @@ function buildNoteDsl(notes: AnalyzedMidiNote[]): string[] {
     });
 }
 
+function formatBeat(value: number): string {
+  return value.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+function summarizeStarts(notes: AnalyzedMidiNote[], roles: NoteDslRole[], bars: number): string {
+  const byBar = new Map<number, number[]>();
+  for (const note of notes) {
+    if (!roles.includes(note.role)) continue;
+    if (!byBar.has(note.bar)) byBar.set(note.bar, []);
+    const starts = byBar.get(note.bar)!;
+    const rounded = Math.round(note.beat * 4) / 4;
+    if (!starts.some(start => Math.abs(start - rounded) < 0.01)) starts.push(rounded);
+  }
+  const parts = [...byBar.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, Math.min(bars, 6))
+    .map(([bar, starts]) => `bar ${bar}: ${starts.sort((a, b) => a - b).map(formatBeat).join(', ')}`);
+  return parts.length ? parts.join(' | ') : 'sparse starts, leave rests';
+}
+
+function buildHarmonicRhythmSummary(notes: AnalyzedMidiNote[], bars: number): string {
+  const byStart = new Map<string, AnalyzedMidiNote[]>();
+  for (const note of notes) {
+    const key = `${note.bar}.${formatBeat(Math.round(note.beat * 4) / 4)}`;
+    if (!byStart.has(key)) byStart.set(key, []);
+    byStart.get(key)!.push(note);
+  }
+
+  const events = [...byStart.entries()]
+    .map(([key, stack]) => {
+      const harmonicNotes = stack.filter(note => ['harmony', 'low_harmony', 'resolve', 'arp'].includes(note.role));
+      const longCount = harmonicNotes.filter(note => note.duration >= 1).length;
+      const stackSize = harmonicNotes.length;
+      if (stackSize < 2 && longCount === 0) return null;
+      const [barText, beatText] = key.split('.');
+      return {
+        bar: Number(barText),
+        beat: Number(beatText),
+        stackSize,
+        longCount,
+      };
+    })
+    .filter((event): event is { bar: number; beat: number; stackSize: number; longCount: number } => Boolean(event))
+    .sort((a, b) => a.bar - b.bar || a.beat - b.beat)
+    .slice(0, 10);
+
+  if (events.length === 0) return 'mostly melodic; avoid forcing full-bar block chords';
+  const offbeat = events.filter(event => Math.abs(event.beat - Math.round(event.beat)) > 0.01).length;
+  const longAnchors = events.filter(event => event.longCount >= 2).length;
+  const starts = events.map(event => `bar ${event.bar} beat ${formatBeat(event.beat)}${event.stackSize >= 3 ? ' stack' : ''}`).join(' | ');
+  const feel = offbeat >= Math.max(1, events.length * 0.3)
+    ? 'syncopated chord entries'
+    : longAnchors > 0
+      ? 'long anchors with occasional chord movement'
+      : 'short harmonic punctuations';
+  return `${feel}: ${starts}`;
+}
+
+function buildMotifLogicSummary(notes: AnalyzedMidiNote[], bars: number): string {
+  const topline = notes
+    .filter(note => ['topline', 'hook', 'landing'].includes(note.role))
+    .sort((a, b) => a.startBeat - b.startBeat);
+  const firstHalf = topline.filter(note => note.bar <= Math.ceil(bars / 2));
+  const secondHalf = topline.filter(note => note.bar > Math.ceil(bars / 2));
+  const firstDegrees = firstHalf.slice(0, 8).map(note => note.degree).join('-') || 'few top notes';
+  const secondDegrees = secondHalf.slice(0, 8).map(note => note.degree).join('-') || 'variation/answer';
+  const starts = summarizeStarts(topline, ['topline', 'hook', 'landing'], bars);
+  return `core cells use degrees ${firstDegrees}; later answer/variation ${secondDegrees}; topline starts: ${starts}`;
+}
+
+function buildPhraseArcSummary(notes: AnalyzedMidiNote[], bars: number): string {
+  const perBar = new Map<number, number>();
+  for (const note of notes) perBar.set(note.bar, (perBar.get(note.bar) || 0) + 1);
+  const density = Array.from({ length: bars }, (_, index) => perBar.get(index + 1) || 0);
+  const maxDensity = Math.max(1, ...density);
+  const densText = density
+    .slice(0, Math.min(8, density.length))
+    .map((count, index) => `bar ${index + 1}:${count}`)
+    .join(' ');
+  const peakBar = density.findIndex(count => count === maxDensity) + 1;
+  const lastBarNotes = notes.filter(note => note.bar === bars).sort((a, b) => a.beat - b.beat);
+  const endings = lastBarNotes.slice(-4).map(note => `${note.degree}@${formatBeat(note.beat)}`).join(', ') || 'simple loop-back';
+  return `${densText}; peak around bar ${peakBar}; ending gestures ${endings}`;
+}
+
 function buildPatternCard(input: {
   styleId: string;
   subStyleId: string;
@@ -381,6 +466,9 @@ function buildPatternCard(input: {
     `RANGE: ${range}`,
     `FEEL: ${feel}`,
     `MOTIF: short 1-bar or 2-bar motif repeated with small variation`,
+    `MOTIF LOGIC: ${buildMotifLogicSummary(notes, input.bars)}`,
+    `HARMONIC RHYTHM: ${buildHarmonicRhythmSummary(notes, input.bars)}`,
+    `PHRASE ARC: ${buildPhraseArcSummary(notes, input.bars)}`,
     `RHYTHM: ${offGrid / Math.max(1, noteCount) > 0.35 ? 'syncopated starts, ' : ''}leaves space for drums and 808`,
     `LANDING: phrase endings often land on ${[...new Set(landingDegrees.length ? landingDegrees : ['1', 'b3', '5', 'b7'])].join(', ')}`,
     `VARIATION: octave jumps, note omission, rhythmic displacement, soft turnaround`,
@@ -731,12 +819,25 @@ export async function deleteMidiReference(id: string, uploadRoot: string): Promi
 }
 
 export function formatReferencesForPrompt(references: MidiReference[]): string {
-  return references.map((ref, index) => [
-    `REFERENCE ${index + 1}:`,
-    `TITLE: ${ref.title}`,
-    'PATTERN CARD:',
-    ref.patternCard,
-    'NOTE DSL:',
-    ...ref.melodyDsl.slice(0, 40),
-  ].join('\n')).join('\n\n');
+  return references.map((ref, index) => {
+    const patternCard = Array.isArray(ref.analysisJson?.notes) && ref.analysisJson.notes.length > 0
+      ? buildPatternCard({
+        styleId: ref.styleId,
+        subStyleId: ref.subStyleId,
+        key: ref.key,
+        bpm: ref.bpm,
+        bars: ref.bars,
+        chords: ref.analysisJson.chords || [],
+        notes: ref.analysisJson.notes,
+      })
+      : ref.patternCard;
+    return [
+      `REFERENCE ${index + 1}:`,
+      `TITLE: ${ref.title}`,
+      'PATTERN CARD:',
+      patternCard,
+      'NOTE DSL:',
+      ...ref.melodyDsl.slice(0, 40),
+    ].join('\n');
+  }).join('\n\n');
 }
