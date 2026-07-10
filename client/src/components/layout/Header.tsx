@@ -52,7 +52,7 @@ const Header = observer(function Header() {
 
         <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
           <Icon icon="mdi:archive-music-outline" className="header__icon" />
-          生成历史
+          <span>生成历史</span>
         </NavLink>
 
         <button

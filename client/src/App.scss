@@ -466,3 +466,76 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+
+    &__main {
+      overflow: visible;
+    }
+  }
+
+  .sidebar-content {
+    padding: 14px 12px 18px;
+    gap: 14px;
+  }
+
+  .main-content {
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+    padding: 14px 12px 20px;
+
+    &__idle {
+      height: 36vh;
+      min-height: 220px;
+      padding: 0 16px;
+      text-align: center;
+    }
+  }
+
+  .beat-workbench {
+    gap: 12px;
+
+    &__detail,
+    &__guide,
+    &__midi {
+      border-radius: 7px;
+    }
+
+    &__detail,
+    &__midi {
+      padding: 14px;
+    }
+
+    &__header h2 {
+      font-size: 18px;
+    }
+
+    &__midi {
+      min-height: 280px;
+    }
+
+    .piano-roll__scroll {
+      min-height: 220px;
+      max-height: 340px !important;
+    }
+  }
+}
+
+@media (max-width: 420px) {
+  .beat-workbench {
+    &__actions .ant-btn,
+    &__actions .download-btn__link {
+      padding-inline: 9px;
+      font-size: 12px;
+    }
+
+    &__tabs button {
+      max-width: 126px;
+    }
+  }
+}

@@ -380,3 +380,48 @@
     }
   }
 }
+
+@media (max-width: 640px) {
+  .bottom-player {
+    flex-basis: 104px;
+    height: 104px;
+    padding: 7px 12px;
+    gap: 4px;
+
+    &__now {
+      gap: 8px;
+    }
+
+    &__art {
+      width: 34px;
+      height: 34px;
+    }
+
+    &__subtitle,
+    &__timeline span {
+      display: none;
+    }
+
+    &__center {
+      gap: 3px;
+    }
+
+    &__controls {
+      gap: 6px;
+    }
+
+    &__icon-btn {
+      width: 30px;
+      height: 30px;
+    }
+
+    &__play-btn {
+      width: 34px;
+      height: 34px;
+    }
+
+    &__timeline {
+      gap: 0;
+    }
+  }
+}

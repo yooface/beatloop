@@ -167,3 +167,51 @@
     color: var(--text-tertiary);
   }
 }
+
+@media (max-width: 640px) {
+  .settings-page {
+    padding: 24px 12px;
+
+    &__heading {
+      font-size: 23px;
+    }
+
+    &__sub {
+      margin-bottom: 22px;
+    }
+  }
+
+  .settings-section,
+  .settings-card,
+  .settings-actions {
+    max-width: none;
+  }
+
+  .settings-card {
+    &__profile {
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    &__nickname {
+      font-size: 19px;
+    }
+  }
+
+  .settings-actions {
+    flex-direction: column;
+    gap: 12px;
+
+    &__item {
+      padding: 16px !important;
+    }
+  }
+
+  .models-table {
+    overflow-x: auto;
+
+    .ant-table {
+      min-width: 540px;
+    }
+  }
+}

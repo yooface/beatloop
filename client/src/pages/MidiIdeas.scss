@@ -571,3 +571,77 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 640px) {
+  .midi-ideas-page {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 14px 12px 20px;
+
+    &__header {
+      margin-bottom: 14px;
+
+      h1 {
+        font-size: 22px;
+      }
+
+      p {
+        font-size: 13px;
+        line-height: 1.55;
+      }
+    }
+
+    &__idle {
+      height: 36vh;
+      min-height: 220px;
+      padding: 0 12px;
+    }
+  }
+
+  .midi-ideas-workbench {
+    gap: 12px;
+  }
+
+  .midi-ideas-detail,
+  .midi-ideas-list,
+  .midi-ideas-midi {
+    border-radius: 7px;
+  }
+
+  .midi-ideas-detail,
+  .midi-ideas-midi {
+    padding: 14px;
+  }
+
+  .midi-ideas-detail {
+    &__header h2 {
+      font-size: 18px;
+    }
+
+    &__actions {
+      flex-wrap: wrap;
+    }
+
+    &__notes-grid {
+      gap: 8px;
+
+      section {
+        padding: 10px;
+      }
+    }
+  }
+
+  .midi-ideas-list__items {
+    grid-template-columns: 1fr;
+  }
+
+  .midi-ideas-midi {
+    min-height: 270px;
+
+    .piano-roll__scroll {
+      min-height: 220px;
+      max-height: 340px !important;
+    }
+  }
+}

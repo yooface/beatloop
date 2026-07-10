@@ -30,3 +30,44 @@
     overflow: hidden;
    }
 }
+
+@media (max-width: 768px) {
+  .app-layout {
+    height: auto;
+    min-height: 100%;
+    flex-direction: column;
+    overflow: visible;
+
+    &__sidebar,
+    &__content {
+      width: 100%;
+      min-width: 0;
+      overflow: visible;
+    }
+
+    &__sidebar {
+      &--left,
+      &--right {
+        width: 100%;
+        min-width: 0;
+      }
+
+      &--left {
+        order: 1;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      &--right {
+        order: 2;
+        border-left: 0;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    &__content {
+      order: 3;
+      flex: 0 0 auto;
+    }
+  }
+}

@@ -208,9 +208,16 @@
     }
 
     &__title,
-    &__link,
+    &__link span,
     &__quota span {
       display: none;
+    }
+
+    &__link {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      justify-content: center;
     }
 
     &__mode-switch {
@@ -220,6 +227,60 @@
     &__mode {
       padding: 0 10px;
       font-size: 12px;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .header {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    &--single-mode {
+      display: flex;
+    }
+
+    &__brand {
+      flex: 1 1 0;
+    }
+
+    &__actions {
+      flex: 0 0 auto;
+      gap: 4px;
+    }
+
+    &__quota {
+      width: 30px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    &__mode-switch {
+      order: 3;
+      width: 100%;
+      height: 36px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &__mode {
+      height: 26px;
+      padding: 0 8px;
+    }
+
+    &__user {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      justify-content: center;
+
+      .header__icon {
+        width: 18px;
+        height: 18px;
+      }
     }
   }
 }

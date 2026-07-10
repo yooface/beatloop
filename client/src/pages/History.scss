@@ -292,3 +292,45 @@
     }
   }
 }
+
+@media (max-width: 640px) {
+  .history-page {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    padding: 20px 12px;
+
+    &__top {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    &__heading {
+      font-size: 23px;
+    }
+
+    &__actions,
+    &__filters {
+      justify-content: flex-start;
+    }
+
+    &__filters {
+      flex-wrap: wrap;
+    }
+
+    &__view-switch,
+    &__star-toggle {
+      min-height: 36px;
+    }
+  }
+
+  .history-table {
+    overflow-x: auto;
+
+    .ant-table {
+      min-width: 760px;
+    }
+  }
+}
