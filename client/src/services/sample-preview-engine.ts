@@ -15,6 +15,8 @@ const TARGET_PREVIEW_RMS = 0.72;
 const TARGET_PREVIEW_PEAK_DENSITY = 2.25;
 const MIN_PREVIEW_AUTO_GAIN = 0.58;
 const MAX_PREVIEW_AUTO_GAIN = 1.38;
+const PREVIEW_VELOCITY_MIN = 72;
+const PREVIEW_VELOCITY_MAX = 104;
 const GM_SOUNDFONT_URL = import.meta.env.VITE_SOUNDFONT_URL || '/soundfonts/default.sf3';
 
 function addKitAliases(kit: KitMap, role: string, entry: { filePath: string; keyRootMidi: number }) {
@@ -237,14 +239,18 @@ export class SamplePreviewEngine {
         const effectiveBeat = Math.max(note.beat, startBeat);
         const noteStart = startTime + (effectiveBeat - startBeat) * secPerBeat;
         const noteEnd = startTime + (noteEndBeat - startBeat) * secPerBeat;
+        // 历史记录或外部导入的旧计划也使用和新生成 MIDI 相同的安全力度窗口。
+        const previewNote = isDrumLike && track.notes.length === 1 && note.velocity <= 1
+          ? note
+          : { ...note, velocity: Math.max(PREVIEW_VELOCITY_MIN, Math.min(PREVIEW_VELOCITY_MAX, Math.round(note.velocity))) };
 
         if (isDrumLike && buf && kitEntry) {
           const keyRootMidi = track.type === '808' && note.midiNote < 60 ? kitEntry.keyRootMidi : undefined;
-          this.scheduleSample(ctx, buf, keyRootMidi, note, noteStart, noteEnd, effectiveBeat, secPerBeat);
+          this.scheduleSample(ctx, buf, keyRootMidi, previewNote, noteStart, noteEnd, effectiveBeat, secPerBeat);
         } else if (this.gmReady && this.gmSynth) {
-          this.scheduleGmNote(channel, note, noteStart, noteEnd);
+          this.scheduleGmNote(channel, previewNote, noteStart, noteEnd);
         } else {
-          this.scheduleSynth(ctx, track, note, noteStart, noteEnd);
+          this.scheduleSynth(ctx, track, previewNote, noteStart, noteEnd);
         }
       }
     }
@@ -345,7 +351,7 @@ export class SamplePreviewEngine {
     const buckets = Array.from({ length: Math.ceil(totalBeats / bucketSize) + 1 }, () => 0);
 
     for (const { track, note } of notes) {
-      const velocity = Math.max(1, Math.min(127, note.velocity)) / 127;
+      const velocity = Math.max(PREVIEW_VELOCITY_MIN, Math.min(PREVIEW_VELOCITY_MAX, note.velocity)) / 127;
       const duration = Math.max(0.05, Math.min(4, note.duration || 0.125));
       const weight = this.previewTypeWeight(track);
       energy += velocity * velocity * duration * weight;

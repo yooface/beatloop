@@ -1,6 +1,7 @@
 // Simple request validation middleware
 import type { Request, Response, NextFunction } from 'express';
 import type { GenerationRequest } from '../types/composition';
+import { validateCreativeIntent } from '../services/creative-intent.service';
 
 export function validateGenerateRequest(req: Request, res: Response, next: NextFunction): void {
   const body = req.body as Partial<GenerationRequest>;
@@ -24,6 +25,8 @@ export function validateGenerateRequest(req: Request, res: Response, next: NextF
   if (!body.modelId || typeof body.modelId !== 'number') {
     errors.push('modelId must be a number (select a valid AI model)');
   }
+
+  errors.push(...validateCreativeIntent(body.creativeIntent));
 
   if (errors.length > 0) {
     res.status(400).json({ error: 'Validation failed', details: errors });

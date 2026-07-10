@@ -5,6 +5,7 @@ import { drumPatternService } from '../drum-pattern.service';
 import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../../data/style-gm-instrument-pools';
 import { config } from '../../config';
 import { findCuratedMidiReferences, formatReferencesForPrompt } from '../midi-reference.service';
+import { applyCreativeIntentToInstrumentPool, buildCreativeIntentPrompt } from '../creative-intent.service';
 
 // ─── Static System Prompt (fallback when DB prompt_templates is empty) ──
 
@@ -39,7 +40,7 @@ Even a short loop needs shape. Build a 3-phase arc across the bars:
 ## MIDI Technical Constraints
 - PPQ: 480 (fixed)
 - Note ranges: melody C4-G6, bass C1-C3, chords C2-C5
-- Velocity: 60-80 inner voices, 80-100 leads, 25-40 ghost notes
+- Velocity: use ordinary placeholder values around 80-95. The backend enforces a unified 72-104 output window, so never copy extreme velocity values from references.
 - Drum channel: 9 for ALL drum/percussion. Melodic channels: 0-8 and 10-15
 - Common durations: 0.25(16th), 0.5(8th), 0.75(dotted 8th), 1.0(quarter), 1.5(dotted quarter), 2.0(half), 4.0(whole)
 - Beat 0.0 = bar 1 downbeat
@@ -385,7 +386,10 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
     if (row) preset = styleRowToPreset(row);
   } catch { /* DB not available */ }
   if (!preset) preset = getSubStylePreset(req.subStyle);
-  const instrumentPool = resolveInstrumentPool(req, preset);
+  const baseInstrumentPool = resolveInstrumentPool(req, preset);
+  const instrumentPool = baseInstrumentPool
+    ? applyCreativeIntentToInstrumentPool(baseInstrumentPool, req.creativeIntent)
+    : undefined;
 
   // 1. Load system prompt from DB (fallback to hardcoded)
   let systemPrompt = SYSTEM_PROMPT;
@@ -447,6 +451,7 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
   userPrompt += `\n\nInstrument-first reminder: choose instruments first, then assign each instrument a role. Do not force chords, pad, bass, or FX unless this beat needs them.`;
   userPrompt += `\n\nComplete-beat reminder: the main melody/harmony, bass/808, counters, pads, and drums must feel like one beat loop, not separate sketches. If reference examples are present, use them as the musical seed and expand them into a full coherent beat.`;
   userPrompt += `\n\nBeatDSL output reminder: return JSON with tracksDsl[].dsl for pitched note content. Do not output verbose per-note JSON arrays for pitched tracks. Use syncopated harmonic rhythm, chord chops, delayed voices, overlaps, and rests instead of one full-bar chord per bar.`;
+  userPrompt += buildCreativeIntentPrompt(req.creativeIntent);
 
   return {
     systemPrompt,

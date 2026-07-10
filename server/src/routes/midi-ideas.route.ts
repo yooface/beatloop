@@ -11,6 +11,7 @@ import { anonymousGenerationIpDailyLimit, generationRateLimit } from '../middlew
 import { getSystemSettings } from '../services/system-settings.service';
 import { estimateDeepSeekCost } from '../services/ai/usage-cost';
 import { freeGenerationQuota } from '../services/free-quota.service';
+import { validateCreativeIntent } from '../services/creative-intent.service';
 
 const router = Router();
 
@@ -98,6 +99,7 @@ function validateRequest(body: Partial<MidiIdeaGenerateRequest>): string[] {
   if (body.count !== undefined && (typeof body.count !== 'number' || body.count < 1 || body.count > 12)) errors.push('count must be 1-12');
   if (body.loopType !== undefined && !['hook_melody', 'arp_loop', 'chord_melody', 'mixed_batch'].includes(body.loopType)) errors.push('loopType is invalid');
   if (!body.modelId || typeof body.modelId !== 'number') errors.push('modelId is required');
+  errors.push(...validateCreativeIntent(body.creativeIntent));
   return errors;
 }
 
@@ -154,6 +156,7 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
       count: settings.beatIdeaGenerationCount,
       loopType: body.loopType || 'mixed_batch',
       modelId: body.modelId!,
+      creativeIntent: body.creativeIntent,
     };
 
     console.log(`[MidiIdeas:${batchId}] Request received`, {
@@ -165,6 +168,7 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
       count: request.count || 8,
       loopType: request.loopType,
       modelId: request.modelId,
+      creativeIntent: request.creativeIntent || null,
     });
 
     const [provider, modelInfo] = await Promise.all([
@@ -217,6 +221,7 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
     const response: MidiIdeaGenerateResponse = {
       batchId,
       ideas,
+      creativeIntent: request.creativeIntent,
       meta: generationMeta,
     };
 

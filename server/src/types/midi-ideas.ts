@@ -1,4 +1,4 @@
-import type { AICostBreakdown, AIUsage, ChordEntry, NoteEvent } from './composition';
+import type { AICostBreakdown, AIUsage, ChordEntry, CreativeIntent, NoteEvent } from './composition';
 
 export type MidiIdeaLoopType = 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
 
@@ -11,6 +11,7 @@ export interface MidiIdeaGenerateRequest {
   count?: number;
   loopType?: MidiIdeaLoopType;
   modelId: number;
+  creativeIntent?: CreativeIntent;
 }
 
 export interface MidiIdeaInstrument {
@@ -51,6 +52,7 @@ export interface MidiIdea {
 export interface MidiIdeaGenerateResponse {
   batchId: string;
   ideas: MidiIdea[];
+  creativeIntent?: CreativeIntent;
   meta: {
     provider: string;
     model: string;

@@ -6,6 +6,12 @@ import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
 import ModelSelector from '../components/generator/ModelSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
+import CreativeIntentPanel, {
+  EMPTY_CREATIVE_INTENT,
+  toCreativeIntentRequest,
+  toCreativeIntentValue,
+  type CreativeIntentValue,
+} from '../components/generator/CreativeIntentPanel';
 import GenerateButton from '../components/generator/GenerateButton';
 import PianoRoll from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
@@ -15,7 +21,9 @@ import { ideaIdFromHistoryItem, takeIdeaHistoryGroup } from '../services/midi-id
 import type {
   CompositionPlan,
   CompositionTrack,
+  CreativeIntent,
   MidiIdea,
+  MidiIdeaGenerateRequest,
   StyleCategory,
   StyleCategoryGroup,
   SubStyle,
@@ -65,7 +73,13 @@ function ideaNoteColor(idea?: MidiIdea | null) {
   return IDEA_NOTE_COLORS[hash % IDEA_NOTE_COLORS.length];
 }
 
-function ideaToPlan(idea: MidiIdea, style: string, subStyle: string, generationMeta?: IdeaGenerationMeta): CompositionPlan {
+function ideaToPlan(
+  idea: MidiIdea,
+  style: string,
+  subStyle: string,
+  generationMeta?: IdeaGenerationMeta,
+  creativeIntent?: CreativeIntent,
+): CompositionPlan {
   const tracks: CompositionTrack[] = [];
   const layout = idea.layout || 'melody_with_context';
   const isIntegratedLayout = layout === 'integrated' || layout === 'integrated_chord_melody' || layout === 'arp_with_topline';
@@ -127,6 +141,7 @@ function ideaToPlan(idea: MidiIdea, style: string, subStyle: string, generationM
     },
     chordProgression: idea.chordProgression,
     tracks,
+    creativeIntent,
     usageGuide: {
       perTrack: [],
       overallNotes: idea.description,
@@ -155,15 +170,23 @@ async function downloadIdea(idea: MidiIdea, plan: CompositionPlan, authHeaders?:
     headers: { 'Content-Type': 'application/json', ...(authHeaders || {}) },
     body: JSON.stringify({ compositionPlan: plan }),
   });
-  if (!resp.ok) throw new Error('Download failed');
+  if (!resp.ok) {
+    const payload = await resp.json().catch(() => null) as { error?: string } | null;
+    throw new Error(payload?.error || 'MIDI 下载失败，请稍后重试');
+  }
 
   const blob = await resp.blob();
+  if (blob.size === 0) throw new Error('MIDI 文件为空，请重新生成后再试');
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = idea.fileName || `${idea.title}.mid`;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // 立即释放 URL 在部分浏览器中会中断尚未开始的下载。
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 async function fetchDrumPreviewKits(styleId: string, bars: number): Promise<DrumPreviewKit[]> {
@@ -245,6 +268,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [bpm, setBpm] = useState(savedContext?.bpm || 86);
   const [bars, setBars] = useState(savedContext?.bars || 8);
   const [loopType, setLoopType] = useState<'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch'>(savedContext?.loopType || 'chord_melody');
+  const [creativeIntent, setCreativeIntent] = useState<CreativeIntentValue>(() => toCreativeIntentValue(savedContext?.creativeIntent));
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
   const [drumPreviewLoading, setDrumPreviewLoading] = useState(false);
@@ -257,15 +281,16 @@ const MidiIdeas = observer(function MidiIdeas() {
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
   const ideas = midiIdeasStore.ideas;
   const generationMeta = midiIdeasStore.meta;
+  const batchCreativeIntent = midiIdeasStore.context?.creativeIntent;
   const selectedIdea = useMemo(
     () => ideas.find(idea => idea.id === selectedIdeaId) || ideas[0] || null,
     [ideas, selectedIdeaId],
   );
   const activePlan = useMemo(
     () => selectedIdea && selectedSubStyle
-      ? ideaToPlan(selectedIdea, activeCategory, selectedSubStyle)
+      ? ideaToPlan(selectedIdea, activeCategory, selectedSubStyle, undefined, batchCreativeIntent)
       : null,
-    [activeCategory, selectedIdea, selectedSubStyle],
+    [activeCategory, batchCreativeIntent, selectedIdea, selectedSubStyle],
   );
   const activeIdeaNoteColor = useMemo(() => ideaNoteColor(selectedIdea), [selectedIdea]);
   const isSelectedIdeaInPlayer = playerStore.source === 'idea' && playerStore.resultId === selectedIdea?.id;
@@ -326,6 +351,8 @@ const MidiIdeas = observer(function MidiIdeas() {
     setSelectedMode(mode);
     setBpm(first.bpm);
     setBars(first.bars);
+    const restoredCreativeIntent = first.compositionPlan.creativeIntent;
+    setCreativeIntent(toCreativeIntentValue(restoredCreativeIntent));
     const restoredIdeas = group.map(historyItemToIdea);
     const selectedIndex = pendingGroup?.selectedHistoryKey
       ? group.findIndex(item => String(item.id || item.createdAt) === pendingGroup.selectedHistoryKey)
@@ -340,6 +367,7 @@ const MidiIdeas = observer(function MidiIdeas() {
       bpm: first.bpm,
       bars: first.bars,
       loopType: 'chord_melody',
+      creativeIntent: restoredCreativeIntent,
       selectedIdeaId: selectedId,
     }, restoredMeta ? {
       provider: restoredMeta.provider || '',
@@ -381,7 +409,7 @@ const MidiIdeas = observer(function MidiIdeas() {
 
   const getPlaybackPlan = useCallback(async (idea: MidiIdea, drumKitId = selectedDrumPreviewKitId): Promise<CompositionPlan | null> => {
     if (!selectedSubStyle) return null;
-    const plan = ideaToPlan(idea, activeCategory, selectedSubStyle);
+    const plan = ideaToPlan(idea, activeCategory, selectedSubStyle, undefined, batchCreativeIntent);
     if (!drumKitId) return plan;
 
     let kits = drumPreviewKits;
@@ -404,7 +432,7 @@ const MidiIdeas = observer(function MidiIdeas() {
     return kit
       ? { ...plan, tracks: [...plan.tracks, ...kit.tracks] }
       : plan;
-  }, [activeCategory, drumPreviewKits, selectedDrumPreviewKitId, selectedSubStyle]);
+  }, [activeCategory, batchCreativeIntent, drumPreviewKits, selectedDrumPreviewKitId, selectedSubStyle]);
 
   const loadIdeaIntoPlayer = useCallback(async (idea: MidiIdea, plan: CompositionPlan, autoPlay: boolean, startBeat = 0) => {
     await playerStore.load(plan, {
@@ -480,7 +508,8 @@ const MidiIdeas = observer(function MidiIdeas() {
     setMidiView('overview');
 
     try {
-      const resp = await generateMidiIdeas({
+      const creativeIntentRequest = toCreativeIntentRequest(creativeIntent);
+      const request: MidiIdeaGenerateRequest = {
         style: activeCategory,
         subStyle: selectedSubStyle,
         key: selectedKey,
@@ -489,7 +518,9 @@ const MidiIdeas = observer(function MidiIdeas() {
         loopType,
         count: historyStore.beatIdeaGenerationCount,
         modelId: aiStore.selectedModelId,
-      }, userStore.authHeaders);
+        ...(creativeIntentRequest ? { creativeIntent: creativeIntentRequest } : {}),
+      };
+      const resp = await generateMidiIdeas(request, userStore.authHeaders);
       const selectedId = resp.ideas[0]?.id || null;
       midiIdeasStore.setSuccess(resp, {
         style: activeCategory,
@@ -500,13 +531,14 @@ const MidiIdeas = observer(function MidiIdeas() {
         bars,
         loopType,
         selectedIdeaId: selectedId,
+        creativeIntent: resp.creativeIntent || creativeIntentRequest,
       });
       setSelectedIdeaId(selectedId);
       if (userStore.isLoggedIn) {
         historyStore.fetch().catch(() => {});
       } else {
         for (const idea of resp.ideas) {
-          await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle, resp.meta), {
+          await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle, resp.meta, resp.creativeIntent || creativeIntentRequest), {
             generationType: 'idea',
             batchId: resp.batchId,
           });
@@ -522,6 +554,15 @@ const MidiIdeas = observer(function MidiIdeas() {
       }
     } finally {
       quotaStore.fetch().catch(() => {});
+    }
+  };
+
+  const handleDownloadIdea = async (idea: MidiIdea, plan: CompositionPlan) => {
+    try {
+      await downloadIdea(idea, plan, userStore.authHeaders);
+      message.success('MIDI 已开始下载');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'MIDI 下载失败，请稍后重试');
     }
   };
 
@@ -552,6 +593,7 @@ const MidiIdeas = observer(function MidiIdeas() {
             loopType={loopType}
             onLoopTypeChange={setLoopType}
           />
+          <CreativeIntentPanel value={creativeIntent} onChange={setCreativeIntent} />
           <GenerateButton
             onClick={handleGenerate}
             loading={midiIdeasStore.loading}
@@ -591,7 +633,7 @@ const MidiIdeas = observer(function MidiIdeas() {
                     <Button icon={<Icon icon="mdi:play-circle-outline" />} onClick={() => handlePlayIdea(selectedIdea)}>
                       试听
                     </Button>
-                    <Button icon={<Icon icon="mdi:download" />} onClick={() => downloadIdea(selectedIdea, activePlan, userStore.authHeaders).catch(() => {})}>
+                    <Button icon={<Icon icon="mdi:download" />} onClick={() => { void handleDownloadIdea(selectedIdea, activePlan); }}>
                       下载 MIDI
                     </Button>
                   </div>

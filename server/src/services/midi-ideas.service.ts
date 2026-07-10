@@ -10,7 +10,14 @@ import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-
 import { config } from '../config';
 import { findCuratedMidiReferences, formatReferencesForPrompt, type ReferenceLayout } from './midi-reference.service';
 import { mergeUsage } from './ai/usage-cost';
-import { normalizeCompositionVelocity } from './velocity-normalizer.service';
+import { normalizeCompositionVelocity, normalizeNoteVelocity } from './velocity-normalizer.service';
+import {
+  applyCreativeIntentToInstrumentPool,
+  buildCreativeIntentPrompt,
+  isCreativeInstrumentExcluded,
+  resolveFallbackInstrumentChoice,
+  resolvePreferredInstrumentChoice,
+} from './creative-intent.service';
 
 type ScaleName = 'natural_minor' | 'harmonic_minor' | 'minor_pentatonic' | 'blues_minor';
 type IdeaLayout = 'integrated' | 'melody_with_context' | 'single_line' | 'arp_with_topline' | 'integrated_chord_melody';
@@ -369,6 +376,8 @@ async function buildIdeaPromptContext(req: MidiIdeaGenerateRequest): Promise<Ide
   } catch {
     pool = fallbackPoolForStyle(undefined, req.subStyle);
   }
+  // 在抽样与候选分配前执行，排除项不会再进入 LLM 候选池，偏好项会提高权重。
+  pool = applyCreativeIntentToInstrumentPool(pool, req.creativeIntent, DEFAULT_GM_POOL);
   const seed = `${req.subStyle}:${req.key || ''}:${req.bpm}:${Date.now()}`;
   return {
     primary: weightedSample(pool.primary, 10, `${seed}:primary`),
@@ -802,10 +811,24 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
   const contextProgram = context && typeof context === 'object' && typeof context.program === 'number'
     ? Math.max(0, Math.min(127, Math.round(context.program)))
     : null;
-  const primaryProgram = Math.max(0, Math.min(127, Math.round(safeNumber(primary.program, 14))));
-  const primaryProgramName = typeof primary.programName === 'string'
+  let primaryProgram = Math.max(0, Math.min(127, Math.round(safeNumber(primary.program, 14))));
+  let primaryProgramName = typeof primary.programName === 'string'
     ? primary.programName
     : (GM_MELODIC[primaryProgram] || 'Tubular Bells');
+  let primaryFamily = typeof primary.family === 'string' ? primary.family : '';
+  let primaryRole = typeof primary.role === 'string' ? primary.role : '';
+  const preferredChoice = resolvePreferredInstrumentChoice(req.creativeIntent, index);
+  if (preferredChoice) {
+    // 每个灵感的主乐器必须命中用户的优先取向，不能仅依赖模型自觉遵守 Prompt。
+    primaryProgram = preferredChoice.program;
+    primaryProgramName = preferredChoice.programName;
+    primaryFamily = preferredChoice.family;
+  } else if (isCreativeInstrumentExcluded({ programName: primaryProgramName, family: primaryFamily }, req.creativeIntent)) {
+    const fallbackChoice = resolveFallbackInstrumentChoice(req.creativeIntent);
+    primaryProgram = fallbackChoice.program;
+    primaryProgramName = fallbackChoice.programName;
+    primaryFamily = fallbackChoice.family;
+  }
 
   const chordProgression: ChordEntry[] = Array.from({ length: requestedBars }, (_, barIndex) => {
     const chord = currentChord(chords, barIndex + 1);
@@ -815,6 +838,31 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
       beats: chord.beats ?? 4,
     };
   });
+  const primaryTrackType: CompositionTrack['type'] = layout === 'integrated' || layout === 'integrated_chord_melody'
+    ? 'chords'
+    : 'melody';
+  const primaryVelocityTrack: Pick<CompositionTrack, 'name' | 'type' | 'role' | 'programName' | 'instrument'> = {
+    name: primaryProgramName,
+    type: primaryTrackType,
+    role: primaryTrackType === 'chords' ? 'lead+harmony' : 'lead',
+    programName: primaryProgramName,
+    instrument: { name: primaryProgramName, program: primaryProgram, programName: primaryProgramName },
+  };
+  const contextVelocityTrack: Pick<CompositionTrack, 'name' | 'type' | 'role' | 'programName' | 'instrument'> = {
+    name: 'Harmony Context',
+    type: 'chords',
+    role: 'chords',
+    programName: contextProgram === null ? undefined : (typeof context.programName === 'string' ? context.programName : GM_MELODIC[contextProgram]),
+  };
+  const melodyNotes = compiled.notes.map((note, noteIndex) => ({
+    ...note,
+    velocity: normalizeNoteVelocity(primaryVelocityTrack, note, noteIndex),
+  }));
+  const rawChordNotes = buildChordNotes(chords, key, requestedBars);
+  const chordNotes = rawChordNotes.map((note, noteIndex) => ({
+    ...note,
+    velocity: normalizeNoteVelocity(contextVelocityTrack, note, noteIndex),
+  }));
   const idea: MidiIdea = {
     id: typeof raw.id === 'string' ? raw.id : `idea-${index + 1}`,
     title: cleanIdeaTitle(raw.title, primaryProgramName),
@@ -834,8 +882,8 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
     instrument: {
       program: primaryProgram,
       programName: primaryProgramName,
-      family: typeof primary.family === 'string' ? primary.family : '',
-      role: typeof primary.role === 'string' ? primary.role : '',
+      family: primaryFamily,
+      role: primaryRole,
     },
     contextInstrument: (layout === 'melody_with_context' || layout === 'integrated') && contextProgram !== null
       ? {
@@ -847,11 +895,11 @@ function compactToIdea(raw: CompactIdea, index: number, req: MidiIdeaGenerateReq
       : undefined,
     moodTags: Array.isArray(raw.moodTags) ? raw.moodTags.filter((tag): tag is string => typeof tag === 'string').slice(0, 6) : [],
     chordProgression,
-    melodyNotes: compiled.notes,
-    chordNotes: buildChordNotes(chords, key, requestedBars),
+    melodyNotes,
+    chordNotes,
   };
 
-  const repeatPenalty = repeatedPitchPenalty(compiled.notes);
+  const repeatPenalty = repeatedPitchPenalty(melodyNotes);
   const score = scoreIdea(idea) - compiled.penalties;
   idea.score = score;
   idea.scoreNotes = [
@@ -1114,7 +1162,7 @@ Hard requirements:
 - Use chord degrees such as i, VI, III, VII, iv, v, bVII.
 - Use scale-degree melody, never midiNote.
 - Make each idea a coherent beatmaker-style melody/chord loop, not random notes.
-- Return a style-faithful batch. Do not balance instruments or layouts artificially; repeat the style's core instrument family when that is what the genre needs.`,
+- Return a style-faithful batch. Do not balance instruments or layouts artificially; repeat the style's core instrument family when that is what the genre needs.${buildCreativeIntentPrompt(req.creativeIntent)}`,
   };
 }
 
@@ -1321,7 +1369,7 @@ Hard requirements:
 - Do not add or swap instruments only to make the batch look balanced.
 - Keep enough space for drums and 808.
 - Do not include MIDI note numbers.
-- Do not include drums, bass, or full beat tracks.`,
+- Do not include drums, bass, or full beat tracks.${buildCreativeIntentPrompt(req.creativeIntent)}`,
   };
 }
 
@@ -1394,6 +1442,7 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest, gen
     },
     chordProgression: idea.chordProgression,
     tracks,
+    creativeIntent: req.creativeIntent,
     usageGuide: {
       perTrack: [],
       overallNotes: `Beat idea: ${idea.title}. Request loop type: ${normalizeLoopType(req.loopType)}. Idea loop type: ${idea.loopType || loopTypeFromLayoutValue(layout)}. Layout: ${layout}. ${idea.description}`,

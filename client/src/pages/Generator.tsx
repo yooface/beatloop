@@ -5,6 +5,11 @@ import { Icon } from '@iconify/react';
 import AppLayout from '../components/layout/AppLayout';
 import StyleSelector from '../components/generator/StyleSelector';
 import ParameterPanel from '../components/generator/ParameterPanel';
+import CreativeIntentPanel, {
+  EMPTY_CREATIVE_INTENT,
+  toCreativeIntentRequest,
+  type CreativeIntentValue,
+} from '../components/generator/CreativeIntentPanel';
 import ModelSelector from '../components/generator/ModelSelector';
 import GenerateButton from '../components/generator/GenerateButton';
 import UsageGuide from '../components/results/UsageGuide';
@@ -43,6 +48,7 @@ const Generator = observer(function Generator() {
   const [selectedMode, setSelectedMode] = useState('major');
   const [bpm, setBpm] = useState(80);
   const [bars, setBars] = useState(8);
+  const [creativeIntent, setCreativeIntent] = useState<CreativeIntentValue>({ ...EMPTY_CREATIVE_INTENT });
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
@@ -108,6 +114,7 @@ const Generator = observer(function Generator() {
 
   const handleGenerate = async () => {
     if (!selectedSubStyle || !aiStore.selectedModelId) return;
+    const creativeIntentRequest = toCreativeIntentRequest(creativeIntent);
     const params: GenerationRequest = {
       style: activeCategory,
       subStyle: selectedSubStyle,
@@ -115,6 +122,7 @@ const Generator = observer(function Generator() {
       bpm,
       bars,
       modelId: aiStore.selectedModelId,
+      ...(creativeIntentRequest ? { creativeIntent: creativeIntentRequest } : {}),
     };
     gen.setLoading();
     processedResultRef.current = null;
@@ -212,6 +220,7 @@ const Generator = observer(function Generator() {
             recommendedKeys={selectedPreset?.keys}
             bpmRange={selectedPreset?.bpm.range}
           />
+          <CreativeIntentPanel value={creativeIntent} onChange={setCreativeIntent} />
           <GenerateButton
             onClick={handleGenerate}
             loading={gen.state === 'loading'}

@@ -28,6 +28,28 @@ export type TrackDensity = 'verySparse' | 'sparse' | 'medium' | 'dense';
 
 export type AIProvider = 'claude' | 'openai' | 'compatible';
 
+/**
+ * 用户对本次 Beat 创作方向的可选控制项。
+ * 这些值描述创作意图，而不是 MIDI 编译参数，因此生成端可以在不破坏
+ * 旧请求的前提下把它们转换为音乐与配器决策。
+ */
+export type CreativeMood =
+  | 'dark' | 'melancholic' | 'luxurious' | 'aggressive'
+  | 'warm' | 'ethereal' | 'dreamy' | 'gritty'
+  | 'nostalgic' | 'chill' | 'tense' | 'uplifting';
+
+export type MelodyDensity = 'sparse' | 'balanced' | 'dense';
+
+export type CreativeSpace = 'open' | 'balanced' | 'tight';
+
+export interface CreativeIntent {
+  moods?: CreativeMood[];
+  melodyDensity?: MelodyDensity;
+  space?: CreativeSpace;
+  preferredInstruments?: string[];
+  excludedInstruments?: string[];
+}
+
 export interface TimeSignature {
   numerator: number;
   denominator: number;
@@ -113,6 +135,8 @@ export interface CompositionPlan {
   chordProgression: ChordEntry[];
   tracks: CompositionTrack[];
   usageGuide: UsageGuide;
+  /** 生成此方案时使用的创作意图，供历史记录、复用与变体生成使用。 */
+  creativeIntent?: CreativeIntent;
   ideaDetails?: {
     id?: string;
     title?: string;
@@ -151,6 +175,8 @@ export interface GenerationRequest {
   bpm: number;
   bars: number;
   modelId: number;
+  /** 未传时沿用既有的风格驱动生成行为。 */
+  creativeIntent?: CreativeIntent;
 }
 
 export interface GenerationMeta {

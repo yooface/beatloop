@@ -28,6 +28,22 @@ export type TrackDensity = 'verySparse' | 'sparse' | 'medium' | 'dense';
 
 export type AIProvider = 'claude' | 'openai' | 'compatible';
 
+// 创作意图用于在不改变风格语法的前提下，约束本次 Beat 的取舍。
+export type CreativeMood =
+  | 'dark' | 'melancholic' | 'luxurious' | 'aggressive'
+  | 'warm' | 'ethereal' | 'dreamy' | 'gritty'
+  | 'nostalgic' | 'chill' | 'tense' | 'uplifting';
+export type CreativeDensity = 'sparse' | 'balanced' | 'dense';
+export type CreativeSpace = 'open' | 'balanced' | 'tight';
+
+export interface CreativeIntent {
+  moods?: CreativeMood[];
+  melodyDensity?: CreativeDensity;
+  space?: CreativeSpace;
+  preferredInstruments?: string[];
+  excludedInstruments?: string[];
+}
+
 export interface TimeSignature {
   numerator: number;
   denominator: number;
@@ -110,6 +126,7 @@ export interface UsageGuide {
 
 export interface CompositionPlan {
   meta: CompositionMeta;
+  creativeIntent?: CreativeIntent;
   chordProgression: ChordEntry[];
   tracks: CompositionTrack[];
   usageGuide: UsageGuide;
@@ -151,6 +168,7 @@ export interface GenerationRequest {
   bpm: number;
   bars: number;
   modelId: number;
+  creativeIntent?: CreativeIntent;
 }
 
 export interface GenerationMeta {
@@ -200,6 +218,7 @@ export interface MidiIdeaGenerateRequest {
   count?: number;
   loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
   modelId: number;
+  creativeIntent?: CreativeIntent;
 }
 
 export interface MidiIdea {
@@ -262,6 +281,7 @@ export interface GMInstrumentPool {
 export interface MidiIdeaGenerateResponse {
   batchId: string;
   ideas: MidiIdea[];
+  creativeIntent?: CreativeIntent;
   meta: {
     provider: string;
     model: string;

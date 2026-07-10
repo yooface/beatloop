@@ -24,6 +24,7 @@ import { getSystemSettings } from '../services/system-settings.service';
 import { estimateDeepSeekCost, mergeUsage } from '../services/ai/usage-cost';
 import { freeGenerationQuota } from '../services/free-quota.service';
 import { calculateVelocityNormalizationGain, normalizeCompositionVelocity } from '../services/velocity-normalizer.service';
+import { enforceCreativeInstrumentIntent } from '../services/creative-intent.service';
 
 const router = Router();
 
@@ -219,6 +220,9 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       bars: genRequest.bars,
       ppq: 480,
     };
+    // 由请求侧保存创作意图，避免模型自行生成的描述与实际用户选择不一致。
+    compositionPlan.creativeIntent = genRequest.creativeIntent;
+    enforceCreativeInstrumentIntent(compositionPlan, genRequest.creativeIntent);
 
     try {
       const drumNotes = await drumPatternService.compileAllDrums(compositionPlan.meta.subStyle, compositionPlan.meta.bars);

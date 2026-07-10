@@ -1,5 +1,5 @@
 import { makeAutoObservable } from 'mobx';
-import type { MidiIdea, MidiIdeaGenerateResponse, StyleCategory, SubStyle } from '../types/composition';
+import type { CreativeIntent, MidiIdea, MidiIdeaGenerateResponse, StyleCategory, SubStyle } from '../types/composition';
 
 export interface MidiIdeasContext {
   style: StyleCategory;
@@ -9,6 +9,7 @@ export interface MidiIdeasContext {
   bpm: number;
   bars: number;
   loopType?: 'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch';
+  creativeIntent?: CreativeIntent;
   selectedIdeaId?: string | null;
 }
 
