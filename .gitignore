@@ -50,6 +50,8 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+.playwright-cli/
+output/playwright/
 
 # Coverage reports
 coverage/
