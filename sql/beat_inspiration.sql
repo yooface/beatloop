@@ -34,12 +34,12 @@ CREATE TABLE `ai_models`  (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of ai_models
 -- ----------------------------
-INSERT INTO `ai_models` VALUES (1, 'DeepSeek-v4-flash', 'compatible', 'deepseek-v4-flash', '***REMOVED***', 'https://api.deepseek.com/v1/chat/completions', 1, 1, 1, '2026-05-22 18:17:22', '2026-05-22 18:17:29');
+-- 不提供默认模型或 API 密钥；请通过后台或环境配置自行创建。
 
 -- ----------------------------
 -- Table structure for discovery_tags
@@ -1428,12 +1428,12 @@ CREATE TABLE `users`  (
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `email`(`email` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of users
 -- ----------------------------
-INSERT INTO `users` VALUES (1, '***REMOVED***', '***REMOVED***', '***REMOVED***', 1, '2026-05-21 18:57:50', '2026-05-21 18:57:50');
+-- 不提供任何用户账号或密码哈希；请在部署后自行注册管理员账号。
 
 -- ----------------------------
 -- Table structure for verification_codes
