@@ -52,7 +52,6 @@ import {
   type MidiReferenceData,
   type StyleData,
 } from '../services/admin-api';
-import { authStore } from '../stores';
 import { DrumMachine } from '../services/drum-machine';
 import DrumEditor from './DrumEditor';
 import './StyleManager.scss';
@@ -434,7 +433,7 @@ export default function StyleManager() {
   }, [selectedId, styles]);
 
   useEffect(() => {
-    fetch('/api/admin/one-shots?all=true', { headers: { 'x-admin-key': authStore.getKey() } })
+    fetch('/api/admin/one-shots?all=true')
       .then(resp => resp.json())
       .then(data => setAllShots((data.oneShots || []).map((shot: any) => ({
         id: shot.id,

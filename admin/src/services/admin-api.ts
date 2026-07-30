@@ -1,8 +1,4 @@
-import { authStore } from '../stores';
-
 const BASE = '/api/admin';
-
-export function getAdminKey() { return authStore.getKey(); }
 
 export interface DiscoveryTag {
   id: string;
@@ -17,7 +13,6 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`${BASE}${url}`, {
     headers: {
       'Content-Type': 'application/json',
-      'x-admin-key': authStore.getKey(),
     },
     ...options,
   });
@@ -152,7 +147,6 @@ export const fetchMidiReferences = (styleId = 'trap', subStyleId = 'trap') =>
 export async function uploadMidiReference(form: FormData): Promise<{ reference: MidiReferenceData }> {
   const resp = await fetch(`${BASE}/midi-references`, {
     method: 'POST',
-    headers: { 'x-admin-key': authStore.getKey() },
     body: form,
   });
   if (!resp.ok) {
@@ -189,7 +183,6 @@ export const deleteDrumMidiKit = (id: string) =>
 export async function uploadDrumMidiPart(kitId: string, form: FormData): Promise<{ part: DrumMidiPartData }> {
   const resp = await fetch(`${BASE}/drum-midi-kits/${kitId}/parts`, {
     method: 'POST',
-    headers: { 'x-admin-key': authStore.getKey() },
     body: form,
   });
   if (!resp.ok) {

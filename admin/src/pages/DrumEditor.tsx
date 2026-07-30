@@ -4,7 +4,6 @@ import { PlayCircleOutlined, StopOutlined, PlusOutlined, DeleteOutlined } from '
 import { useSearchParams } from 'react-router-dom';
 import { fetchAllStyles, fetchDrums, updateDrum, createDrum, deleteDrum, type StyleData, type DrumTemplateData } from '../services/admin-api';
 import { DrumMachine } from '../services/drum-machine';
-import { authStore } from '../stores';
 import './DrumEditor.scss';
 
 interface DrumStep { pos: number; vel: number; prob?: number; ghost?: boolean; flam?: boolean; }

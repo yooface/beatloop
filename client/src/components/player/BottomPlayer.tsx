@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { Slider } from 'antd';
-import { generationStore, historyStore, playerStore, userStore } from '../../stores';
+import { generationStore, historyStore, playerStore } from '../../stores';
 import { getDownloadUrl } from '../../services/api-client';
 import type { HistoryItem } from '../../stores/history.store';
 import { setIdeaHistoryGroup } from '../../services/midi-ideas-bridge';
@@ -74,7 +74,7 @@ async function downloadCurrentPlan() {
 
   const resp = await fetch('/api/generate/download-from-json', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...userStore.authHeaders },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ compositionPlan: plan }),
   });
   if (!resp.ok) throw new Error('Download failed');

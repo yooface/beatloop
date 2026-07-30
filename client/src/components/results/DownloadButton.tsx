@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { message } from 'antd';
 import type { CompositionPlan, GenerationMeta } from '../../types/composition';
 import { getDownloadUrl } from '../../services/api-client';
-import { userStore } from '../../stores';
 import './DownloadButton.scss';
 
 interface Props {
@@ -36,7 +35,7 @@ export default function DownloadButton({ id, fileName, meta, compositionPlan }: 
     try {
       const resp = await fetch('/api/generate/download-from-json', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...userStore.authHeaders },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ compositionPlan }),
       });
 

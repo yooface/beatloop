@@ -9,6 +9,8 @@ import type {
 
 const BASE = '/api';
 
+type ApiErrorPayload = { error?: string; details?: string[]; requestId?: string };
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const opts: RequestInit = {
     ...options,
@@ -19,8 +21,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   };
   const resp = await fetch(`${BASE}${url}`, opts);
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ error: resp.statusText }));
-    throw new Error(err.error || `Request failed (${resp.status})`);
+    const err = await resp.json().catch(() => ({ error: resp.statusText })) as ApiErrorPayload;
+    const details = Array.isArray(err.details) && err.details.length ? `\n${err.details.join('；')}` : '';
+    const requestId = err.requestId ? `\n错误编号：${err.requestId}` : '';
+    throw new Error(`${err.error || `请求失败（${resp.status}）`}${details}${requestId}`);
   }
   return resp.json();
 }
@@ -67,32 +71,11 @@ export interface ModelOption {
   name: string;
   provider: string;
   model_id: string;
-  source: 'system' | 'user';
+  source: 'local';
   is_default: boolean;
   is_active: boolean;
 }
 
 export function fetchModels(): Promise<{ models: ModelOption[] }> {
   return request('/models');
-}
-
-export function createCustomModel(data: {
-  name: string; provider: string; model_id: string;
-  api_key: string; endpoint_url?: string;
-}): Promise<{ id: number }> {
-  return request('/models', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export function updateCustomModel(id: number, data: Record<string, unknown>): Promise<{ ok: boolean }> {
-  return request(`/models/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  });
-}
-
-export function deleteCustomModel(id: number): Promise<{ ok: boolean }> {
-  return request(`/models/${id}`, { method: 'DELETE' });
 }

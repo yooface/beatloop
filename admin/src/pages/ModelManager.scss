@@ -1,4 +1,29 @@
 .model-manager {
+  min-height: calc(100vh - 132px);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 28px 32px 120px;
+  background: var(--bg-primary, var(--admin-bg));
+  color: var(--admin-text);
+
+  .ant-table-wrapper {
+    overflow: hidden;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+  }
+
+  .ant-table { background: var(--admin-surface); }
+  .ant-table-thead > tr > th {
+    background: var(--admin-surface-muted) !important;
+    color: var(--admin-text-secondary) !important;
+    border-bottom-color: var(--admin-border) !important;
+  }
+  .ant-table-tbody > tr > td {
+    color: var(--admin-text) !important;
+    border-bottom-color: var(--admin-border) !important;
+  }
+  .ant-table-tbody > tr.ant-table-row:hover > td { background: var(--admin-accent-soft) !important; }
+
   &__header {
     display: flex;
     align-items: flex-start;
@@ -66,4 +91,9 @@
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+@media (max-width: 720px) {
+  .model-manager { padding: 20px 16px 100px; }
+  .model-manager .ant-table-wrapper { overflow-x: auto; }
 }

@@ -8,7 +8,7 @@ export interface ModelOption {
   name: string;
   provider: string;
   model_id: string;
-  source: 'system' | 'user';
+  source: 'local';
   is_default: boolean;
   is_active: boolean;
 }
@@ -52,8 +52,6 @@ class AIStore {
     }
   }
 
-  get systemModels() { return this.models.filter(m => m.source === 'system'); }
-  get userModels() { return this.models.filter(m => m.source === 'user'); }
   get selectedModel() { return this.models.find(m => m.id === this.selectedModelId); }
 
   clear() {

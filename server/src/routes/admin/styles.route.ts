@@ -116,7 +116,7 @@ router.post('/draft', async (req, res) => {
 
   const model = await getDefaultSystemModel();
   if (!model?.api_key) {
-    res.status(400).json({ error: '系统未配置可用的默认 AI 模型，请先在模型管理中配置并启用系统模型。' });
+    res.status(400).json({ error: '尚未配置可用的默认 API 连接，请先在 API 设置中添加连接。' });
     return;
   }
 

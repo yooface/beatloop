@@ -1,0 +1,54 @@
+// 本地素材库与 API 设置复用管理页组件时需要的颜色令牌。
+// 这里只提供令牌和页面标题样式，避免旧后台的全局布局影响客户端。
+:root,
+:root[data-theme='light'] {
+  --admin-bg: #ffffff;
+  --admin-header-bg: #ffffff;
+  --admin-surface: #ffffff;
+  --admin-surface-raised: #ffffff;
+  --admin-surface-muted: #f4f5f1;
+  --admin-border: #daddd4;
+  --admin-text: #161915;
+  --admin-text-secondary: #51584f;
+  --admin-text-tertiary: #7a8376;
+  --admin-accent: #168e43;
+  --admin-accent-soft: rgba(22, 142, 67, 0.08);
+  --admin-accent-border: rgba(22, 142, 67, 0.22);
+  --admin-surface-hover: rgba(18, 24, 20, 0.08);
+}
+
+:root[data-theme='dark'] {
+  --admin-bg: #121212;
+  --admin-header-bg: #1e1e1e;
+  --admin-surface: #1e1e1e;
+  --admin-surface-raised: #242424;
+  --admin-surface-muted: #2a2a2a;
+  --admin-border: #333333;
+  --admin-text: #ffffff;
+  --admin-text-secondary: #b3b3b3;
+  --admin-text-tertiary: #7d7d7d;
+  --admin-accent: #1db954;
+  --admin-accent-soft: rgba(29, 185, 84, 0.1);
+  --admin-accent-border: rgba(29, 185, 84, 0.24);
+  --admin-surface-hover: rgba(255, 255, 255, 0.08);
+}
+
+.admin-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 34px;
+  margin-bottom: 18px;
+
+  &__heading { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  &__title { margin: 0; color: var(--admin-text); font-size: 22px; font-weight: 600; line-height: 1.2; }
+  &__meta { min-width: 0; overflow: hidden; color: var(--admin-text-secondary); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  &__actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+}
+
+@media (max-width: 720px) {
+  .admin-page-header { align-items: flex-start; flex-direction: column; }
+  .admin-page-header__heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .admin-page-header__meta { white-space: normal; }
+}

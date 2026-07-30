@@ -9,27 +9,18 @@ import { initDb } from './db';
 import { getPool } from './db/connection';
 import stylesRouter from './routes/styles.route';
 import generateRouter from './routes/generate.route';
-import authRouter from './routes/auth.route';
-import historyRouter from './routes/history.route';
-import modelsRouter from './routes/models.route';
 import midiIdeasRouter from './routes/midi-ideas.route';
-import settingsRouter from './routes/settings.route';
-import usageRouter from './routes/usage.route';
+import modelsRouter from './routes/models.route';
 import adminRouter from './routes/admin';
 import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
 import { ensureMidiReferencesTable } from './services/midi-reference.service';
 import { ensureDrumMidiKitTables } from './services/drum-midi-kit.service';
-import { ensureSystemSettingsTable } from './services/system-settings.service';
-import { ensureFreeQuotaTable } from './services/free-quota.service';
-import { clientIdMiddleware } from './middleware/client-id';
-import { apiRateLimit } from './middleware/rate-limits';
 
 const app = express();
 
 // Middleware
 app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '1mb' }));
-app.use(clientIdMiddleware);
 
 // Static sample files
 app.use('/samples', express.static(path.resolve(__dirname, '../public/samples')));
@@ -44,8 +35,6 @@ app.use((req, _res, next) => {
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', version: '0.1.0' });
 });
-
-app.use('/api', apiRateLimit);
 
 // Public API: get instrument types
 app.get('/api/instrument-types', async (_req, res) => {
@@ -86,13 +75,16 @@ app.get('/api/one-shots/defaults', async (_req, res) => {
 
 app.use('/api/styles', stylesRouter);
 app.use('/api/generate', generateRouter);
-app.use('/api/auth', authRouter);
-app.use('/api/history', historyRouter);
-app.use('/api/models', modelsRouter);
 app.use('/api/midi-ideas', midiIdeasRouter);
-app.use('/api/settings', settingsRouter);
-app.use('/api/usage', usageRouter);
+app.use('/api/models', modelsRouter);
 app.use('/api/admin', adminRouter);
+
+// 桌面版由本机服务同时托管已构建的前端，避免 file:// 页面无法访问本地 API。
+if (process.env.SERVE_CLIENT === 'true') {
+  const clientDist = path.resolve(__dirname, '../../client/dist');
+  app.use(express.static(clientDist));
+  app.get('*', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
 
 // Global error handler (must be last)
 app.use(errorHandler);
@@ -102,53 +94,12 @@ async function start() {
   await initDb();
   const pool = getPool();
 
-  // Ensure users + generation_history tables exist
-  await pool.query(`CREATE TABLE IF NOT EXISTS users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    nickname VARCHAR(64) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    is_active TINYINT(1) DEFAULT 1,
-    daily_generation_limit_override INT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-
-  await pool.query(`CREATE TABLE IF NOT EXISTS generation_history (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    style VARCHAR(32) NOT NULL,
-    sub_style VARCHAR(32) NOT NULL,
-    \`key\` VARCHAR(16) NOT NULL,
-    bpm INT NOT NULL,
-    bars INT NOT NULL,
-    model_name VARCHAR(64) DEFAULT '',
-    model_id INT DEFAULT 0,
-    generation_type VARCHAR(16) DEFAULT 'beat',
-    batch_id VARCHAR(64) DEFAULT NULL,
-    composition_json JSON NOT NULL,
-    is_starred TINYINT(1) DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-
-  // Migration: add model tracking columns if they don't exist
-  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN model_name VARCHAR(64) DEFAULT '' AFTER bars`); } catch {}
-  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN model_id INT DEFAULT 0 AFTER model_name`); } catch {}
-  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN generation_type VARCHAR(16) DEFAULT 'beat' AFTER model_id`); } catch {}
-  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN batch_id VARCHAR(64) DEFAULT NULL AFTER generation_type`); } catch {}
-  try { await pool.query(`ALTER TABLE generation_history ADD COLUMN is_starred TINYINT(1) DEFAULT 0 AFTER composition_json`); } catch {}
   try { await pool.query(`ALTER TABLE style_presets ADD COLUMN gm_instrument_pool JSON AFTER instrument_guidance`); } catch {}
   try { await seedStyleGmInstrumentPools(); } catch (error) { console.error('[DB] Failed to seed GM instrument pools:', error); }
 
-  // Migration: add user status column
-  try { await pool.query(`ALTER TABLE users ADD COLUMN is_active TINYINT(1) DEFAULT 1 AFTER password_hash`); } catch {}
-  try { await pool.query(`ALTER TABLE users ADD COLUMN daily_generation_limit_override INT NULL AFTER is_active`); } catch {}
   try { await pool.query(`ALTER TABLE ai_models ADD COLUMN api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions' AFTER endpoint_url`); } catch {}
-  try { await pool.query(`ALTER TABLE user_models ADD COLUMN api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions' AFTER endpoint_url`); } catch {}
   try { await ensureMidiReferencesTable(); } catch (error) { console.error('[DB] Failed to ensure MIDI references table:', error); }
   try { await ensureDrumMidiKitTables(); } catch (error) { console.error('[DB] Failed to ensure drum MIDI kit tables:', error); }
-  try { await ensureSystemSettingsTable(); } catch (error) { console.error('[DB] Failed to ensure system settings table:', error); }
-  try { await ensureFreeQuotaTable(); } catch (error) { console.error('[DB] Failed to ensure free quota table:', error); }
 
   // Migration: add client discovery metadata for style browser/admin
   try { await pool.query(`ALTER TABLE style_presets ADD COLUMN is_featured TINYINT(1) DEFAULT 0 AFTER is_active`); } catch {}
@@ -190,15 +141,6 @@ async function start() {
       ('club-drums', 'sound', 'Club Drums', 'jersey / garage / house', 'mdi:metronome', 80)
   `);
 
-  await pool.query(`CREATE TABLE IF NOT EXISTS verification_codes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(255) NOT NULL,
-    code VARCHAR(6) NOT NULL,
-    expires_at DATETIME NOT NULL,
-    INDEX idx_email (email),
-    INDEX idx_expires (expires_at)
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-
   await pool.query(`CREATE TABLE IF NOT EXISTS ai_models (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(64) NOT NULL,
@@ -212,21 +154,6 @@ async function start() {
     sort_order INT DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-
-  await pool.query(`CREATE TABLE IF NOT EXISTS user_models (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    name VARCHAR(64) NOT NULL,
-    provider ENUM('claude','openai','compatible') NOT NULL DEFAULT 'compatible',
-    model_id VARCHAR(128) NOT NULL,
-    api_key VARCHAR(512) NOT NULL,
-    endpoint_url VARCHAR(512),
-    api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions',
-    is_active TINYINT(1) DEFAULT 1,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 
   app.listen(config.port, () => {

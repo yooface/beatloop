@@ -13,47 +13,19 @@ const ModelSelector = observer(function ModelSelector() {
     if (!aiStore.modelsLoaded) aiStore.loadModels();
   }, []);
 
-  const systemModels = aiStore.systemModels;
-  const userModels = aiStore.userModels;
   const hasModels = aiStore.models.length > 0;
-
-  const options = [];
-
-  if (systemModels.length > 0) {
-    options.push({
-      label: '系统模型',
-      options: systemModels.map(m => ({
-        value: m.id,
-        label: `${m.is_default ? '● ' : ''}${m.name}`,
-        model: m,
-      })),
-    });
-  }
-
-  if (userModels.length > 0) {
-    options.push({
-      label: '我的模型',
-      options: userModels.map(m => ({
-        value: m.id,
-        label: `◇ ${m.name}`,
-        model: m,
-      })),
-    });
-  }
-
-  if (options.length > 0) {
-    options.push({
-      label: '',
-      options: [{
-        value: '__manage__' as any,
-        label: '管理自定义模型...',
-      }],
-    });
-  }
+  const options = [
+    ...aiStore.models.map(m => ({
+      value: m.id,
+      label: `${m.is_default ? '● ' : ''}${m.name}`,
+      model: m,
+    })),
+    { value: '__manage__' as any, label: '配置 API 连接...' },
+  ];
 
   const handleChange = (value: number | string) => {
     if (value === '__manage__') {
-      navigate('/settings');
+      navigate('/model-settings');
       return;
     }
     aiStore.setSelectedModel(value as number);
@@ -72,7 +44,7 @@ const ModelSelector = observer(function ModelSelector() {
     return (
       <div className="model-selector">
         <div className="model-selector__label">AI 模型</div>
-        <div className="model-selector__empty">暂无可用模型，请联系管理员配置</div>
+        <div className="model-selector__empty">暂无可用 API 连接，请先到模型设置中配置</div>
       </div>
     );
   }

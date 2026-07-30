@@ -3,14 +3,8 @@ import { v4 as uuidv4 } from 'uuid';
 import type { MidiIdeaGenerateRequest, MidiIdeaGenerateResponse } from '../types/midi-ideas';
 import { attachMidiToIdeas, generateMidiIdeas, midiIdeaToPlan } from '../services/midi-ideas.service';
 import { createProviderFromModel, getModelById } from '../services/ai';
-import { getPool } from '../db/connection';
-import { authOptional } from '../middleware/auth-jwt';
 import { listDrumMidiKits, type DrumMidiKit } from '../services/drum-midi-kit.service';
 import type { CompositionTrack, NoteEvent, TrackType } from '../types/composition';
-import { anonymousGenerationIpDailyLimit, generationRateLimit } from '../middleware/rate-limits';
-import { getSystemSettings } from '../services/system-settings.service';
-import { estimateDeepSeekCost } from '../services/ai/usage-cost';
-import { freeGenerationQuota } from '../services/free-quota.service';
 import { validateCreativeIntent } from '../services/creative-intent.service';
 
 const router = Router();
@@ -77,18 +71,6 @@ function compileKitTracks(kit: DrumMidiKit, bars: number): CompositionTrack[] {
   }));
 }
 
-function isDeepSeekModel(providerName: string, model: string, modelInfo: any) {
-  const haystack = [
-    providerName,
-    model,
-    modelInfo?.name,
-    modelInfo?.provider,
-    modelInfo?.model_id,
-    modelInfo?.endpoint_url,
-  ].filter(Boolean).join(' ').toLowerCase();
-  return haystack.includes('deepseek') || /\bds[-_]/.test(haystack);
-}
-
 function validateRequest(body: Partial<MidiIdeaGenerateRequest>): string[] {
   const errors: string[] = [];
   if (!body.style || typeof body.style !== 'string') errors.push('style is required');
@@ -134,9 +116,10 @@ router.get('/drum-preview', async (req, res, next) => {
   }
 });
 
-router.post('/generate', authOptional, generationRateLimit, anonymousGenerationIpDailyLimit, freeGenerationQuota, async (req, res, next) => {
+router.post('/generate', async (req, res, next) => {
   const startTime = Date.now();
   const batchId = `ideas_${uuidv4().slice(0, 8)}`;
+  res.locals.requestId = batchId;
   const body = req.body as Partial<MidiIdeaGenerateRequest>;
   const errors = validateRequest(body);
 
@@ -146,14 +129,13 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
   }
 
   try {
-    const settings = await getSystemSettings();
     const request = {
       style: body.style!,
       subStyle: body.subStyle!,
       key: body.key,
       bpm: body.bpm!,
       bars: body.bars!,
-      count: settings.beatIdeaGenerationCount,
+      count: Math.max(1, Math.min(12, body.count || 6)),
       loopType: body.loopType || 'mixed_batch',
       modelId: body.modelId!,
       creativeIntent: body.creativeIntent,
@@ -172,51 +154,18 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
     });
 
     const [provider, modelInfo] = await Promise.all([
-      createProviderFromModel(request.modelId, req.user?.userId),
-      getModelById(request.modelId, req.user?.userId),
+      createProviderFromModel(request.modelId),
+      getModelById(request.modelId),
     ]);
     const generated = await generateMidiIdeas(provider, request);
     const ideas = attachMidiToIdeas(generated.ideas, request);
-    const estimatedCost = isDeepSeekModel(provider.providerName, provider.model, modelInfo)
-      ? estimateDeepSeekCost(generated.usage, settings, provider.model)
-      : undefined;
     const generationMeta: MidiIdeaGenerateResponse['meta'] = {
       provider: provider.providerName,
       model: provider.model,
       tokensUsed: generated.tokensUsed,
       usage: generated.usage,
-      estimatedCost,
       generationTimeMs: Date.now() - startTime,
     };
-
-    if (req.user) {
-      try {
-        const pool = getPool();
-        for (const idea of ideas) {
-          const plan = midiIdeaToPlan(idea, request, generationMeta);
-          await pool.query(
-            `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, generation_type, batch_id, composition_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              req.user.userId,
-              request.style,
-              request.subStyle,
-              idea.key,
-              idea.bpm,
-              idea.bars,
-              modelInfo?.name || provider.model,
-              request.modelId,
-              'idea',
-              batchId,
-              JSON.stringify(plan),
-            ],
-          );
-        }
-        console.log(`[MidiIdeas:${batchId}] History saved`, { count: ideas.length });
-      } catch (err) {
-        console.error(`[MidiIdeas:${batchId}] History save failed`, err);
-      }
-    }
 
     const response: MidiIdeaGenerateResponse = {
       batchId,
@@ -224,8 +173,6 @@ router.post('/generate', authOptional, generationRateLimit, anonymousGenerationI
       creativeIntent: request.creativeIntent,
       meta: generationMeta,
     };
-
-    await res.locals.consumeFreeGenerationQuota?.();
 
     console.log(`[MidiIdeas:${batchId}] Completed`, {
       ideas: ideas.length,

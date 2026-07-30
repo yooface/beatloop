@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Table, Button, Modal, Input, Select, Switch, Tag, Popconfirm, message, Space, Alert } from 'antd';
+import { Table, Button, Modal, Input, Select, Tag, Popconfirm, message, Space, Alert } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, StarOutlined, ExperimentOutlined } from '@ant-design/icons';
 import {
   fetchAllModels,
@@ -24,6 +24,11 @@ const emptyForm: Partial<ModelData> = {
   api_protocol: 'chat_completions',
   is_active: 1, is_default: 0, sort_order: 0,
 };
+
+function getEndpointHost(endpoint?: string) {
+  if (!endpoint) return '—';
+  try { return new URL(endpoint).hostname; } catch { return endpoint; }
+}
 
 export default function ModelManager() {
   const [models, setModels] = useState<ModelData[]>([]);
@@ -68,10 +73,10 @@ export default function ModelManager() {
         const payload = { ...form };
         if (!payload.api_key) delete payload.api_key;
         await updateModel(editingId, payload);
-        message.success('模型已更新');
+        message.success('API 连接已更新');
       } else {
         await createModel(form);
-        message.success('模型已添加');
+        message.success('API 连接已添加');
       }
       setModalOpen(false);
       load();
@@ -89,12 +94,7 @@ export default function ModelManager() {
 
   const handleSetDefault = async (id: number) => {
     await setDefaultModel(id);
-    message.success('已设为默认模型');
-    load();
-  };
-
-  const handleToggleActive = async (m: ModelData) => {
-    await updateModel(m.id, { is_active: m.is_active ? 0 : 1 });
+    message.success('已设为当前使用的连接');
     load();
   };
 
@@ -131,11 +131,11 @@ export default function ModelManager() {
     <div className="model-manager">
       <div className="admin-page-header">
         <div className="admin-page-header__heading">
-          <h2 className="admin-page-header__title">模型管理</h2>
-          <span className="admin-page-header__meta">{models.length} 个模型</span>
+          <h2 className="admin-page-header__title">API 设置</h2>
+          <span className="admin-page-header__meta">API Key 仅保存在本机，用于生成当前 Beat。</span>
         </div>
         <div className="admin-page-header__actions">
-          <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增模型</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增 API 连接</Button>
         </div>
       </div>
 
@@ -146,7 +146,6 @@ export default function ModelManager() {
         size="middle"
         pagination={false}
         columns={[
-          { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
           { title: '名称', dataIndex: 'name', key: 'name' },
           { title: '提供商', dataIndex: 'provider', key: 'provider', width: 100,
             render: (v: string) => (
@@ -163,14 +162,9 @@ export default function ModelManager() {
           { title: 'API Key', dataIndex: 'api_key', key: 'api_key', width: 140, ellipsis: true,
             render: (_: string, record: ModelData) => <span style={{ color: 'var(--admin-text-tertiary)', fontSize: 12 }}>{record.api_key_masked || '已保存'}</span> },
           { title: 'Endpoint', dataIndex: 'endpoint_url', key: 'endpoint_url', width: 120, ellipsis: true,
-            render: (v: string) => v ? <span style={{ color: 'var(--admin-text-tertiary)', fontSize: 12 }}>{new URL(v).hostname}</span> : <span style={{ color: 'var(--admin-text-tertiary)' }}>—</span> },
-          { title: '默认', dataIndex: 'is_default', key: 'is_default', width: 60,
-            render: (v: number) => v ? <Tag color="green">默认</Tag> : null },
-          { title: '启用', dataIndex: 'is_active', key: 'is_active', width: 60,
-            render: (v: number, r: ModelData) => (
-              <Switch size="small" checked={v === 1} onChange={() => handleToggleActive(r)} />
-            ),
-          },
+            render: (v: string) => <span style={{ color: 'var(--admin-text-tertiary)', fontSize: 12 }}>{getEndpointHost(v)}</span> },
+          { title: '当前使用', dataIndex: 'is_default', key: 'is_default', width: 88,
+            render: (v: number) => v ? <Tag color="green">当前</Tag> : null },
           { title: '操作', key: 'actions', width: 200,
             render: (_: any, r: ModelData) => (
               <Space size={0}>
@@ -185,7 +179,7 @@ export default function ModelManager() {
                 <Button size="small" type="text" icon={<EditOutlined />} onClick={() => openEdit(r)} />
                 {!r.is_default && (
                   <Button size="small" type="text" icon={<StarOutlined />} onClick={() => handleSetDefault(r.id)}
-                    title="设为默认" style={{ color: '#faad14' }} />
+                    title="设为当前使用" style={{ color: '#faad14' }} />
                 )}
                 <Popconfirm title="删除此模型？" onConfirm={() => handleDelete(r.id)} okText="删除" cancelText="取消">
                   <Button size="small" type="text" danger icon={<DeleteOutlined />} />
@@ -197,7 +191,7 @@ export default function ModelManager() {
       />
 
       <Modal
-        title={editingId ? '编辑模型' : '新增模型'}
+        title={editingId ? '编辑 API 连接' : '新增 API 连接'}
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         onOk={handleSave}
@@ -251,17 +245,6 @@ export default function ModelManager() {
               />
             </div>
           )}
-          <div className="model-form__row">
-            <div className="model-form__field">
-              <label>排序</label>
-              <Input type="number" value={form.sort_order || 0}
-                onChange={e => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })} />
-            </div>
-            <div className="model-form__field model-form__field--auto">
-              <label>状态</label>
-              <Switch checked={form.is_active === 1} onChange={v => setForm({ ...form, is_active: v ? 1 : 0 })} />
-            </div>
-          </div>
         </div>
       </Modal>
 

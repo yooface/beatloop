@@ -1,27 +1,20 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
-import { Button } from 'antd';
+import { NavLink } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
-import { historyStore, quotaStore, themeStore, userStore } from '../../stores';
+import { historyStore, themeStore } from '../../stores';
 import './Header.scss';
 import logoDarkUrl from '../../assets/images/logo_white.png';
 import logoLightUrl from '../../assets/images/logo.png';
 
 const Header = observer(function Header() {
-  const navigate = useNavigate();
   const logoUrl = themeStore.isLight ? logoLightUrl : logoDarkUrl;
-
-  useEffect(() => {
-    quotaStore.fetch().catch(() => {});
-    historyStore.fetchPublicSettings().catch(() => {});
-  }, [userStore.isLoggedIn]);
 
   return (
     <header className={`header${historyStore.hideCompleteBeatMode ? ' header--single-mode' : ''}`}>
       <NavLink to="/" className="header__brand">
         <img src={logoUrl} alt="Beat Loop" className="header__logo" />
         <span className="header__title">Beat Loop</span>
+        <span className="header__local">本地运行</span>
       </NavLink>
 
       {!historyStore.hideCompleteBeatMode && (
@@ -38,18 +31,6 @@ const Header = observer(function Header() {
       )}
 
       <div className="header__actions">
-        {quotaStore.quota && (
-          <button
-            type="button"
-            className={`header__quota${quotaStore.quota.remaining <= 0 ? ' header__quota--empty' : ''}`}
-            onClick={() => !userStore.isLoggedIn && userStore.setLoginOpen(true)}
-            title={userStore.isLoggedIn ? '今日免费生成剩余次数' : '游客今日免费生成剩余次数，登录后可获得更多次数'}
-          >
-            <Icon icon="mdi:ticket-percent-outline" className="header__icon" />
-            <span>{quotaStore.label}</span>
-          </button>
-        )}
-
         <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
           <Icon icon="mdi:archive-music-outline" className="header__icon" />
           <span>生成历史</span>
@@ -64,21 +45,14 @@ const Header = observer(function Header() {
           <Icon icon={themeStore.isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
         </button>
 
-        {userStore.isLoggedIn ? (
-          <button className="header__user" onClick={() => navigate('/settings')}>
-            <Icon icon="mdi:account-circle-outline" className="header__icon" />
-            {userStore.user?.nickname}
-          </button>
-        ) : (
-          <Button
-            icon={<Icon icon="mdi:account-circle-outline" />}
-            size="small"
-            onClick={() => userStore.setLoginOpen(true)}
-            style={{ background: 'var(--accent-primary)', border: 'none', color: 'var(--text-inverse)', fontWeight: 600 }}
-          >
-            登录
-          </Button>
-        )}
+        <NavLink to="/library" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
+          <Icon icon="mdi:folder-music-outline" className="header__icon" />
+          <span>本地素材库</span>
+        </NavLink>
+        <NavLink to="/model-settings" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
+          <Icon icon="mdi:api" className="header__icon" />
+          <span>模型设置</span>
+        </NavLink>
       </div>
     </header>
   );

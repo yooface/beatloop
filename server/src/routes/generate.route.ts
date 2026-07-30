@@ -5,7 +5,6 @@ import { join } from 'path';
 import dayjs from 'dayjs';
 import type { GenerationRequest, GenerationResponse } from '../types/composition';
 import { validateGenerateRequest } from '../middleware/request-validator';
-import { authOptional } from '../middleware/auth-jwt';
 import {
   buildPrompts,
   parseCompositionPlan,
@@ -17,12 +16,8 @@ import {
 import { compileCompositionToMidi, generateFileName } from '../services/midi-compiler.service';
 import { drumPatternService } from '../services/drum-pattern.service';
 import { cacheService } from '../services/cache.service';
-import { getPool } from '../db/connection';
 import { config } from '../config';
-import { anonymousGenerationIpDailyLimit, generationRateLimit } from '../middleware/rate-limits';
-import { getSystemSettings } from '../services/system-settings.service';
-import { estimateDeepSeekCost, mergeUsage } from '../services/ai/usage-cost';
-import { freeGenerationQuota } from '../services/free-quota.service';
+import { mergeUsage } from '../services/ai/usage-cost';
 import { calculateVelocityNormalizationGain, normalizeCompositionVelocity } from '../services/velocity-normalizer.service';
 import { enforceCreativeInstrumentIntent } from '../services/creative-intent.service';
 
@@ -38,18 +33,6 @@ function logGenerateError(id: string, message: string, err: unknown, data?: Reco
     ? { name: err.name, message: err.message, stack: err.stack?.split('\n').slice(0, 6).join('\n') }
     : { message: String(err) };
   console.error(`[Generate:${id}] ${message}`, { ...data, error });
-}
-
-function isDeepSeekModel(providerName: string, model: string, modelInfo?: Awaited<ReturnType<typeof getModelById>> | null) {
-  const haystack = [
-    providerName,
-    model,
-    modelInfo?.name,
-    modelInfo?.provider,
-    modelInfo?.model_id,
-    modelInfo?.endpoint_url,
-  ].filter(Boolean).join(' ').toLowerCase();
-  return haystack.includes('deepseek') || /\bds[-_]/.test(haystack);
 }
 
 function validateDownloadPlan(plan: any): string | null {
@@ -69,9 +52,10 @@ function validateDownloadPlan(plan: any): string | null {
   return null;
 }
 
-router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLimit, freeGenerationQuota, validateGenerateRequest, async (req, res, next) => {
+router.post('/', validateGenerateRequest, async (req, res, next) => {
   const startTime = Date.now();
   const requestId = uuidv4().slice(0, 8);
+  res.locals.requestId = requestId;
   const genRequest = req.body as GenerationRequest;
 
   try {
@@ -82,7 +66,6 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       bpm: genRequest.bpm,
       bars: genRequest.bars,
       modelId: genRequest.modelId,
-      userId: req.user?.userId ?? null,
     });
 
     const prompts = await buildPrompts(genRequest);
@@ -99,7 +82,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
         mkdirSync(promptDir, { recursive: true });
         const ts = dayjs().format('MM-DD_HH-mm-ss');
         const fileName = `${genRequest.subStyle}_${genRequest.key.replace(/\s+/g, '-')}_${genRequest.bpm}bpm_${ts}.txt`;
-        const modelInfo = await getModelById(genRequest.modelId, req.user?.userId);
+        const modelInfo = await getModelById(genRequest.modelId);
         const content = [
           '='.repeat(60),
           `Style: ${genRequest.style} > ${genRequest.subStyle}`,
@@ -122,7 +105,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       }
     }
 
-    const modelInfo = await getModelById(genRequest.modelId, req.user?.userId);
+    const modelInfo = await getModelById(genRequest.modelId);
     logGenerate(requestId, 'Model resolved', {
       modelName: modelInfo?.name || null,
       provider: modelInfo?.provider || null,
@@ -130,7 +113,7 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       endpoint: modelInfo?.endpoint_url || null,
     });
 
-    const provider = await createProviderFromModel(genRequest.modelId, req.user?.userId);
+    const provider = await createProviderFromModel(genRequest.modelId);
     logGenerate(requestId, 'Provider created', {
       provider: provider.providerName,
       model: provider.model,
@@ -287,16 +270,11 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
     }
 
     const id = `gen_${uuidv4().slice(0, 8)}`;
-    const settings = await getSystemSettings();
-    const estimatedCost = isDeepSeekModel(provider.providerName, provider.model, modelInfo)
-      ? estimateDeepSeekCost(usage, settings, provider.model)
-      : undefined;
     const generationMeta = {
       provider: provider.providerName,
       model: provider.model,
       tokensUsed,
       usage,
-      estimatedCost,
       generationTimeMs: Date.now() - startTime,
       trackCount: compileResult.trackCount,
       totalNotes: compileResult.totalNotes,
@@ -312,38 +290,12 @@ router.post('/', authOptional, generationRateLimit, anonymousGenerationIpDailyLi
       createdAt: Date.now(),
     });
 
-    if (req.user) {
-      try {
-        await getPool().query(
-          `INSERT INTO generation_history (user_id, style, sub_style, \`key\`, bpm, bars, model_name, model_id, generation_type, composition_json)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            req.user.userId,
-            genRequest.style,
-            genRequest.subStyle,
-            genRequest.key,
-            genRequest.bpm,
-            genRequest.bars,
-            modelInfo?.name || '',
-            genRequest.modelId,
-            'beat',
-            JSON.stringify(compositionPlan),
-          ],
-        );
-        logGenerate(requestId, 'History saved');
-      } catch (err) {
-        logGenerateError(requestId, 'History save failed', err);
-      }
-    }
-
     const response: GenerationResponse = {
       id,
       compositionPlan,
       fileName,
       meta: generationMeta,
     };
-
-    await res.locals.consumeFreeGenerationQuota?.();
 
     logGenerate(requestId, 'Request completed', {
       id,

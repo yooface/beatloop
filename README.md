@@ -8,8 +8,9 @@
 - 支持多种 Hip-Hop 风格与子风格，包括 Lo-fi、Boom Bap、Trap、Drill、West Coast、Trap Soul 等
 - 可设置调性、BPM、段落长度、能量感与乐器偏好
 - 浏览器内预览、轨道静音/独奏与 MIDI 下载
-- 用户注册、生成历史与自定义模型配置
-- 独立管理后台：管理风格、鼓组模板、One-shot、MIDI 参考、提示词、用户与模型
+- 本地生成历史：结果只保存在当前设备的浏览器存储中
+- 本地素材库：管理风格、MIDI DSL / 参考 MIDI、鼓 MIDI Kit、One-shot 与提示词
+- 本机 API 设置：由使用者自行配置模型连接和 API Key
 - 支持 OpenAI、Anthropic 和 OpenAI-compatible 接口（如 DeepSeek、通义、Ollama）
 
 ## 技术栈
@@ -63,7 +64,7 @@ npm install
 mysql -u root -p beat_inspiration < sql/beat_inspiration.sql
 ```
 
-初始化 SQL 不包含任何用户账号、密码或 AI API Key。完成启动后，请自行注册账号，并在管理后台添加模型配置。
+初始化 SQL 不包含任何账号、密码或 AI API Key。模型连接由每位使用者在应用内自行配置。
 
 ### 4. 配置环境变量
 
@@ -74,7 +75,6 @@ PowerShell：
 ```powershell
 Copy-Item server/.env.example server/.env.development
 Copy-Item client/.env.example client/.env.development
-Copy-Item admin/.env.example admin/.env.development
 ```
 
 macOS / Linux：
@@ -82,10 +82,9 @@ macOS / Linux：
 ```bash
 cp server/.env.example server/.env.development
 cp client/.env.example client/.env.development
-cp admin/.env.example admin/.env.development
 ```
 
-至少需要在 `server/.env.development` 中配置数据库连接、`ADMIN_KEY` 和 `JWT_SECRET`。生产环境请使用足够长的随机值，并按需配置 SMTP、对象存储。
+至少需要在 `server/.env.development` 中配置数据库连接。不要把真实 API Key 写入 `.env.example`、代码或初始化 SQL。
 
 ### 5. 启动开发环境
 
@@ -98,7 +97,6 @@ npm run dev
 | 服务 | 地址 |
 | --- | --- |
 | 用户端 | http://localhost:5273 |
-| 管理后台 | http://localhost:5274 |
 | API 健康检查 | http://localhost:3001/api/health |
 
 也可以分别启动：
@@ -106,19 +104,40 @@ npm run dev
 ```bash
 npm run dev:server
 npm run dev:client
-npm run dev:admin
 ```
+
+如需以桌面窗口方式开发，可运行：
+
+```bash
+npm run desktop:dev
+```
+
+生成 Windows 便携版（解压后直接运行）可使用：
+
+```bash
+npm run desktop:portable
+```
+
+产物位于 `release/Beat Loop-win32-x64-portable/`，主程序为 `Beat Loop.exe`。
 
 ## 基本使用
 
 ### 配置 AI 模型
 
-1. 打开管理后台并使用 `ADMIN_KEY` 登录。
-2. 进入“模型管理”，新增模型。
+1. 在顶部导航打开“模型设置”。
+2. 新增一个 API 连接。
 3. 选择提供商（OpenAI、Anthropic 或 Compatible），填写模型 ID、API Key；兼容接口还需要填写 Endpoint URL。
-4. 测试连接成功后，将该模型设为默认模型。
+4. 测试连接成功后，将它设为当前使用的连接。
 
-API Key 会保存到数据库中；请使用专门的项目密钥并限制权限，切勿写入代码、SQL 或 `.env.example`。
+API Key 只保存在本机数据库中；请使用专门的项目密钥并限制权限，切勿写入代码、SQL 或 `.env.example`。
+
+### 管理本地素材
+
+打开“本地素材库”即可管理当前设备的创作资料：
+
+- 在“风格管理”中维护风格信息、乐器池、MIDI DSL / 参考 MIDI 以及风格绑定的鼓 MIDI Kit。
+- 在“One-shot 音色库”中上传和整理预览音色。
+- 在“Prompt 管理”中维护生成提示词及其版本。
 
 ### 生成 MIDI 灵感
 
@@ -150,8 +169,9 @@ npm run typecheck -w admin
 ```text
 beatloop/
 ├── client/       # 用户端 React 应用
-├── admin/        # 管理后台 React 应用
+├── admin/        # 被用户端复用的本地素材库页面
 ├── server/       # Express API、AI 服务与 MIDI 编译器
+├── desktop/      # Electron 桌面窗口入口
 ├── sql/          # MySQL 初始化脚本
 ├── docs/         # 部署与设计文档
 └── package.json  # npm workspaces 配置
@@ -162,7 +182,7 @@ beatloop/
 生产环境部署请参阅 [传统部署指南](docs/traditional-deployment-guide.md)。部署前请特别确认：
 
 - 所有密钥仅通过部署平台或服务器环境变量提供
-- 数据库、SMTP 和对象存储均使用生产环境凭据
+- 数据库和对象存储均使用生产环境凭据
 - 配置 HTTPS 与受限的 CORS 来源
 - 你拥有 `server/public/samples` 内音频素材的再分发授权
 

@@ -15,28 +15,11 @@ export interface ModelRecord {
   is_active: number;
 }
 
-export interface PublicModel {
-  id: number;
-  name: string;
-  provider: string;
-  model_id: string;
-  is_default: boolean;
-  is_active: boolean;
-  source: 'system' | 'user';
-}
-
-export async function getModelById(id: number, userId?: number): Promise<ModelRecord | null> {
+export async function getModelById(id: number): Promise<ModelRecord | null> {
   const [sysRows] = await getPool().query(
     'SELECT * FROM ai_models WHERE id = ? AND is_active = 1', [id],
   ) as any;
-  if (sysRows[0]) return { ...sysRows[0], endpoint_url: sysRows[0].endpoint_url || null };
-
-  if (!userId) return null;
-
-  const [usrRows] = await getPool().query(
-    'SELECT * FROM user_models WHERE id = ? AND user_id = ? AND is_active = 1', [id, userId],
-  ) as any;
-  return usrRows[0] ? { ...usrRows[0], endpoint_url: usrRows[0].endpoint_url || null, is_default: 0 } : null;
+  return sysRows[0] ? { ...sysRows[0], endpoint_url: sysRows[0].endpoint_url || null } : null;
 }
 
 export async function getDefaultSystemModel(): Promise<ModelRecord | null> {
@@ -50,27 +33,6 @@ export async function getDefaultSystemModel(): Promise<ModelRecord | null> {
     'SELECT * FROM ai_models WHERE is_active = 1 ORDER BY sort_order, id LIMIT 1',
   ) as any;
   return fallbackRows[0] ? { ...fallbackRows[0], endpoint_url: fallbackRows[0].endpoint_url || null } : null;
-}
-
-export async function getSystemModels(): Promise<PublicModel[]> {
-  const [rows] = await getPool().query(
-    'SELECT id, name, provider, model_id, is_default, is_active FROM ai_models WHERE is_active = 1 ORDER BY sort_order, id',
-  ) as any;
-  return rows.map((r: any) => ({
-    id: r.id, name: r.name, provider: r.provider, model_id: r.model_id,
-    is_default: r.is_default === 1, is_active: r.is_active === 1, source: 'system' as const,
-  }));
-}
-
-export async function getUserModels(userId: number): Promise<PublicModel[]> {
-  const [rows] = await getPool().query(
-    'SELECT id, name, provider, model_id, is_active FROM user_models WHERE user_id = ? AND is_active = 1 ORDER BY id',
-    [userId],
-  ) as any;
-  return rows.map((r: any) => ({
-    id: r.id, name: r.name, provider: r.provider, model_id: r.model_id,
-    is_default: false, is_active: r.is_active === 1, source: 'user' as const,
-  }));
 }
 
 function isPrivateHostname(hostname: string) {
@@ -104,8 +66,8 @@ function assertSafeEndpoint(endpoint?: string | null) {
   }
 }
 
-export async function createProviderFromModel(modelId: number, userId?: number): Promise<IAIProvider> {
-  const model = await getModelById(modelId, userId);
+export async function createProviderFromModel(modelId: number): Promise<IAIProvider> {
+  const model = await getModelById(modelId);
   if (!model) throw new Error(`Model not found or inactive: ${modelId}`);
   assertSafeEndpoint(model.endpoint_url);
   return createProvider(model.provider, {

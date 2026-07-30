@@ -313,7 +313,10 @@ function buildFullBeatInstrumentContext(pool?: GMInstrumentPool): string {
 }
 
 async function buildFullBeatReferenceContext(req: GenerationRequest): Promise<string> {
-  if (!config.useMelodyDslReferences) return '';
+  if (!config.useMelodyDslReferences) {
+    console.log('[References] Full beat reference injection is disabled by configuration.');
+    return '';
+  }
   try {
     const refs = await findCuratedMidiReferences({
       styleId: req.style,
@@ -322,7 +325,11 @@ async function buildFullBeatReferenceContext(req: GenerationRequest): Promise<st
       bars: req.bars,
       limit: 4,
     });
-    if (refs.length === 0) return '';
+    if (refs.length === 0) {
+      console.log(`[References] No eligible full beat references for ${req.style}/${req.subStyle}.`);
+      return '';
+    }
+    console.log(`[References] Injecting ${refs.length} full beat reference(s) for ${req.style}/${req.subStyle}.`);
     return [
       '\n## Reference MIDI Examples',
       'These references are melodic/harmonic seeds for the complete beat. They may be single-line hooks, arpeggiated chord loops, or integrated chord-melody loops.',
@@ -333,7 +340,8 @@ async function buildFullBeatReferenceContext(req: GenerationRequest): Promise<st
       '',
       formatReferencesForPrompt(refs),
     ].join('\n');
-  } catch {
+  } catch (error) {
+    console.warn('[References] Failed to load full beat references:', error instanceof Error ? error.message : String(error));
     return '';
   }
 }
@@ -379,7 +387,7 @@ export interface BuiltPrompts {
 }
 
 export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts> {
-  // Read style preset from DB first (Admin-editable), fallback to hardcoded file
+  // 优先读取本地素材库中的风格预设，再回退到内置文件。
   let preset: SubStylePreset | undefined;
   try {
     const row = await getStyleById(req.subStyle);
@@ -400,7 +408,7 @@ export async function buildPrompts(req: GenerationRequest): Promise<BuiltPrompts
     }
   } catch { /* DB not available, use hardcoded */ }
 
-  // Keep the instrument-first migration active even when Admin DB prompts
+  // 即使使用本地素材库中的 Prompt，也保持乐器优先的生成逻辑。
   // override the fallback system prompt.
   systemPrompt += INSTRUMENT_FIRST_APPENDIX;
   systemPrompt += FULL_BEAT_REFERENCE_APPENDIX;

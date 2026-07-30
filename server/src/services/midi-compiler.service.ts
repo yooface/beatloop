@@ -25,7 +25,7 @@ export async function compileCompositionToMidi(plan: CompositionPlan): Promise<C
   const { meta, tracks, chordProgression } = plan;
   const totalTicks = meta.bars * meta.timeSignature.numerator * TPB;
 
-  // Load drum templates from DB — exactly as configured in Admin
+  // 从本地素材库读取鼓模板。
   const drumNotes = await drumPatternService.compileAllDrums(meta.subStyle, meta.bars);
 
   // Conductor track — last position for FL Studio compat

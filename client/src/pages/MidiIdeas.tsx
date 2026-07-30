@@ -15,7 +15,7 @@ import CreativeIntentPanel, {
 import GenerateButton from '../components/generator/GenerateButton';
 import PianoRoll from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import { aiStore, historyStore, midiIdeasStore, playerStore, quotaStore, userStore } from '../stores';
+import { aiStore, historyStore, midiIdeasStore, playerStore } from '../stores';
 import { fetchStyles, generateMidiIdeas } from '../services/api-client';
 import { ideaIdFromHistoryItem, takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
 import type {
@@ -196,10 +196,6 @@ async function fetchDrumPreviewKits(styleId: string, bars: number): Promise<Drum
   return Array.isArray(data.kits) ? data.kits : [];
 }
 
-function isLimitError(messageText: string) {
-  return /频繁|次数|游客|登录后继续|rate|limit/i.test(messageText);
-}
-
 function formatGenerationTime(ms?: number): string {
   if (!ms || !Number.isFinite(ms)) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
@@ -322,7 +318,6 @@ const MidiIdeas = observer(function MidiIdeas() {
   }, [activePlan?.meta.bars, selectedSubStyle]);
 
   useEffect(() => {
-    historyStore.fetchPublicSettings().catch(() => {});
     fetchStyles().then(data => {
       setCategories(data.categories);
       if (!restoredFromHistoryRef.current && !midiIdeasStore.context && data.categories.length > 0) {
@@ -520,7 +515,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         modelId: aiStore.selectedModelId,
         ...(creativeIntentRequest ? { creativeIntent: creativeIntentRequest } : {}),
       };
-      const resp = await generateMidiIdeas(request, userStore.authHeaders);
+      const resp = await generateMidiIdeas(request);
       const selectedId = resp.ideas[0]?.id || null;
       midiIdeasStore.setSuccess(resp, {
         style: activeCategory,
@@ -534,32 +529,22 @@ const MidiIdeas = observer(function MidiIdeas() {
         creativeIntent: resp.creativeIntent || creativeIntentRequest,
       });
       setSelectedIdeaId(selectedId);
-      if (userStore.isLoggedIn) {
-        historyStore.fetch().catch(() => {});
-      } else {
-        for (const idea of resp.ideas) {
-          await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle, resp.meta, resp.creativeIntent || creativeIntentRequest), {
-            generationType: 'idea',
-            batchId: resp.batchId,
-          });
-        }
+      for (const idea of resp.ideas) {
+        await historyStore.add(ideaToPlan(idea, activeCategory, selectedSubStyle, resp.meta, resp.creativeIntent || creativeIntentRequest), {
+          generationType: 'idea',
+          batchId: resp.batchId,
+        });
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : '生成失败';
       midiIdeasStore.clearError();
-      if (isLimitError(errorMessage)) {
-        message.warning(errorMessage);
-      } else {
-        message.error(errorMessage);
-      }
-    } finally {
-      quotaStore.fetch().catch(() => {});
-    }
+      message.error(errorMessage);
+    } finally {}
   };
 
   const handleDownloadIdea = async (idea: MidiIdea, plan: CompositionPlan) => {
     try {
-      await downloadIdea(idea, plan, userStore.authHeaders);
+      await downloadIdea(idea, plan);
       message.success('MIDI 已开始下载');
     } catch (error) {
       message.error(error instanceof Error ? error.message : 'MIDI 下载失败，请稍后重试');

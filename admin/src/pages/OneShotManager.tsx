@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Table, Button, Modal, Input, Select, Upload, Tag, message, Space, Popconfirm, Switch, Tabs } from 'antd';
 import { InboxOutlined, PlusOutlined, DeleteOutlined, PlayCircleOutlined, EditOutlined } from '@ant-design/icons';
 import type { UploadFile } from 'antd/es/upload';
-import { authStore } from '../stores';
 import './OneShotManager.scss';
 
 interface OneShot {
@@ -154,7 +153,7 @@ async function previewSample(filePath: string) {
 
 async function api<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`/api/admin${url}`, {
-    headers: { ...options?.headers, 'x-admin-key': authStore.getKey() },
+    headers: { ...options?.headers },
     ...options,
   });
   if (!resp.ok) throw new Error(await resp.text());
@@ -261,7 +260,6 @@ export default function OneShotManager() {
     try {
       const resp = await fetch('/api/admin/one-shots', {
         method: 'POST',
-        headers: { 'x-admin-key': authStore.getKey() },
         body: fd,
       });
       if (!resp.ok) throw new Error(await resp.text());
@@ -278,7 +276,7 @@ export default function OneShotManager() {
     try {
       const resp = await fetch(`/api/admin/one-shots/${editTarget.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-admin-key': authStore.getKey() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: form.name,
           role: form.role,

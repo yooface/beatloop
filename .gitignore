@@ -52,6 +52,8 @@ Thumbs.db
 *.temp
 .playwright-cli/
 output/playwright/
+desktop-app/
+release/
 
 # Coverage reports
 coverage/

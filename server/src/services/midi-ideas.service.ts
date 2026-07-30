@@ -1099,7 +1099,7 @@ Music theory rules:
 - Do not repeat the exact same pitch more than 2-3 times in a row in the topline. If a motif needs repetition, vary the last repeat with a neighbor tone, octave shift, rest, or landing tone.
 - A producer should be able to drag the compiled MIDI into a DAW and hear a coherent loop.
 
-Use ONLY this request's weighted GM instrument pool. The pool is style-managed in Admin and is the main source of truth for style-appropriate instruments.
+Use ONLY this request's weighted GM instrument pool. The pool is managed in the local style library and is the main source of truth for style-appropriate instruments.
 Do not use a generic quota of pad + electric piano + piano + guitar.
 If the style pool is dominated by one family, it is correct to use that family repeatedly across the batch.
 Create variety through rhythm, voicing, register, density, articulation, and motif shape first; instrument-family variety is optional and secondary.
@@ -1167,7 +1167,10 @@ Hard requirements:
 }
 
 async function buildReferenceIdeasPrompt(req: MidiIdeaGenerateRequest): Promise<PromptPayload | null> {
-  if (!config.useMelodyDslReferences) return null;
+  if (!config.useMelodyDslReferences) {
+    console.log('[References] MIDI idea reference injection is disabled by configuration.');
+    return null;
+  }
 
   const count = Math.max(1, Math.min(6, Math.round(req.count || 3)));
   const instrumentContext = await buildIdeaPromptContext(req);
@@ -1206,7 +1209,11 @@ async function buildReferenceIdeasPrompt(req: MidiIdeaGenerateRequest): Promise<
       formatReferencesForPrompt(refs),
     ].join('\n'));
   }
-  if (totalReferences === 0) return null;
+  if (totalReferences === 0) {
+    console.log(`[References] No eligible MIDI idea references for ${req.style}/${req.subStyle}; using the standard prompt.`);
+    return null;
+  }
+  console.log(`[References] Injecting ${totalReferences} MIDI idea reference(s) for ${req.style}/${req.subStyle}.`);
 
   const requestedLoopType = normalizeLoopType(req.loopType);
   const assignmentText = formatTargetAssignments(assignments);

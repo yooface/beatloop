@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Table, Tag, Popconfirm, message } from 'antd';
 import { Icon } from '@iconify/react';
 import { useNavigate } from 'react-router-dom';
-import { generationStore, historyStore, playerStore, userStore } from '../stores';
+import { generationStore, historyStore, playerStore } from '../stores';
 import type { HistoryItem } from '../stores/history.store';
 import { setPreviewPlan } from '../services/preview-bridge';
 import { setIdeaHistoryGroup } from '../services/midi-ideas-bridge';
@@ -178,7 +178,7 @@ const HistoryPage = observer(function HistoryPage() {
     try {
       const resp = await fetch('/api/generate/download-from-json', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...userStore.authHeaders },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ compositionPlan: item.compositionPlan }),
       });
       if (!resp.ok) throw new Error('Download failed');
@@ -221,11 +221,6 @@ const HistoryPage = observer(function HistoryPage() {
           <p className="history-page__sub">浏览、预览和下载你的 Beat 创作记录</p>
         </div>
         <div className="history-page__actions">
-          {!userStore.isLoggedIn && (
-            <span className="history-page__guest-badge">
-              访客模式 · 最多 5 条 · <a onClick={() => userStore.setLoginOpen(true)}>登录解锁</a>
-            </span>
-          )}
           <div className="history-page__filters">
             <div className="history-page__view-switch" role="group" aria-label="历史记录类型">
               {[

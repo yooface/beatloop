@@ -3,17 +3,16 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider, theme as antTheme, Spin } from 'antd';
 import { observer } from 'mobx-react-lite';
 import Header from './components/layout/Header';
-import LoginModal from './components/auth/LoginModal';
 import BottomPlayer from './components/player/BottomPlayer';
 import { historyStore, playerStore, themeStore } from './stores';
 import './App.scss';
+import './theme/admin-tokens.scss';
 
 const Generator = lazy(() => import('./pages/Generator'));
 const MidiIdeas = lazy(() => import('./pages/MidiIdeas'));
 const HistoryPage = lazy(() => import('./pages/History'));
-const Settings = lazy(() => import('./pages/Settings'));
-const Register = lazy(() => import('./pages/Register'));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const LocalLibrary = lazy(() => import('./pages/LocalLibrary'));
+const ModelManager = lazy(() => import('../../admin/src/pages/ModelManager'));
 
 const PageLoader = () => (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '70vh' }}>
@@ -37,10 +36,6 @@ function isTypingTarget(target: EventTarget | null) {
 
 const App = observer(function App() {
   const isLight = themeStore.isLight;
-
-  useEffect(() => {
-    historyStore.fetchPublicSettings().catch(() => {});
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -82,16 +77,14 @@ const App = observer(function App() {
                 <Route path="/beat" element={historyStore.hideCompleteBeatMode ? <Navigate to="/" replace /> : <Generator />} />
                 <Route path="/ideas" element={<Navigate to="/" replace />} />
                 <Route path="/history" element={<HistoryPage />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/library" element={<LocalLibrary />} />
+                <Route path="/model-settings" element={<ModelManager />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
           </div>
           <BottomPlayer />
         </div>
-        <LoginModal />
       </BrowserRouter>
     </ConfigProvider>
   );

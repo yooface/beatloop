@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      fs: { allow: ['..'] },
       port: 5273,
       proxy: {
         '/api': { target, changeOrigin: true },

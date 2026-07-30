@@ -6,5 +6,5 @@ export { createProvider } from './provider-factory';
 export { buildPrompts } from './prompt-builder';
 export type { BuiltPrompts } from './prompt-builder';
 export { parseCompositionPlan, buildRetryMessage, ParseError } from './response-parser';
-export { getModelById, getDefaultSystemModel, getSystemModels, getUserModels, createProviderFromModel, getModelProviderInfo } from '../model.service';
-export type { ModelRecord, PublicModel } from '../model.service';
+export { getModelById, getDefaultSystemModel, createProviderFromModel, getModelProviderInfo } from '../model.service';
+export type { ModelRecord } from '../model.service';

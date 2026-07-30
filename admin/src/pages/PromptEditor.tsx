@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Card, Input, Button, Tag, Space, message, Row, Col, Modal, Table, Popconfirm } from 'antd';
 import { SaveOutlined, ReloadOutlined, HistoryOutlined } from '@ant-design/icons';
 import { fetchAllPrompts, updatePrompt, fetchPromptVersions, activatePromptVersion, type PromptTemplateData, type PromptVersion } from '../services/admin-api';
-import { authStore } from '../stores';
 import './PromptEditor.scss';
 
 export default function PromptEditor() {
@@ -50,7 +49,7 @@ export default function PromptEditor() {
     try {
       await fetch(`/api/admin/prompts/${promptId}/versions/${versionId}`, {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json', 'x-admin-key': authStore.getKey() },
+        headers: { 'Content-Type': 'application/json' },
       });
       message.success('已删除');
       setVersions(prev => prev.filter(v => v.id !== versionId));

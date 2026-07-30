@@ -1,0 +1,65 @@
+const { app, BrowserWindow, dialog } = require('electron');
+const { fork } = require('child_process');
+const http = require('http');
+const path = require('path');
+
+const desktopServerPort = 43101;
+const desktopServerUrl = `http://127.0.0.1:${desktopServerPort}`;
+let serverProcess;
+
+function waitForServer(retries = 80) {
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      http.get(`${desktopServerUrl}/api/health`, response => {
+        response.resume();
+        if (response.statusCode === 200) resolve(); else retry();
+      }).on('error', retry);
+    };
+    const retry = () => {
+      if (retries-- <= 0) reject(new Error('本地服务启动超时'));
+      else setTimeout(check, 250);
+    };
+    check();
+  });
+}
+
+function startServer() {
+  if (!app.isPackaged && process.env.SERVE_CLIENT !== 'true') return Promise.resolve(process.env.DESKTOP_DEV_URL || 'http://127.0.0.1:5273');
+  const appRoot = app.isPackaged ? app.getAppPath() : path.join(__dirname, '..');
+  const serverEntry = path.join(appRoot, 'server', 'dist', 'index.js');
+  serverProcess = fork(serverEntry, [], {
+    env: {
+      ...process.env,
+      PORT: String(desktopServerPort),
+      SERVE_CLIENT: 'true',
+      NODE_ENV: 'production',
+      USE_MELODY_DSL_REFERENCES: 'true',
+      NODE_PATH: path.join(appRoot, 'node_modules'),
+    },
+    silent: false,
+  });
+  return waitForServer().then(() => desktopServerUrl);
+}
+
+async function createWindow() {
+  try {
+    const url = await startServer();
+    const window = new BrowserWindow({
+      width: 1500,
+      height: 940,
+      minWidth: 1100,
+      minHeight: 700,
+      autoHideMenuBar: true,
+      backgroundColor: '#ffffff',
+      webPreferences: { contextIsolation: true, nodeIntegration: false },
+    });
+    await window.loadURL(url);
+  } catch (error) {
+    dialog.showErrorBox('Beat Loop 启动失败', error instanceof Error ? error.message : String(error));
+    app.quit();
+  }
+}
+
+app.whenReady().then(createWindow);
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('before-quit', () => { if (serverProcess && !serverProcess.killed) serverProcess.kill(); });

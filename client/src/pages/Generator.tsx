@@ -18,7 +18,7 @@ import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorAlert from '../components/common/ErrorAlert';
 import { fetchStyles, generateBeat } from '../services/api-client';
-import { aiStore, historyStore, generationStore, playerStore, quotaStore, userStore } from '../stores';
+import { aiStore, historyStore, generationStore, playerStore } from '../stores';
 import { takePreviewPlan } from '../services/preview-bridge';
 import type { CompositionPlan, StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
 import logoUrl from '../assets/images/logo.png';
@@ -34,10 +34,6 @@ function getSubStyleName(categories: StyleCategoryGroup[], subStyleId?: string |
 
 function getTrackName(track: CompositionPlan['tracks'][number]) {
   return track.instrument?.name || track.programName || track.name;
-}
-
-function isLimitError(messageText: string) {
-  return /频繁|次数|游客|登录后继续|rate|limit/i.test(messageText);
 }
 
 const Generator = observer(function Generator() {
@@ -57,7 +53,6 @@ const Generator = observer(function Generator() {
   const processedResultRef = useRef<unknown>(null);
 
   useEffect(() => {
-    historyStore.fetchPublicSettings().catch(() => {});
     fetchStyles().then(data => {
       setCategories(data.categories);
       if (data.categories.length > 0) {
@@ -127,19 +122,12 @@ const Generator = observer(function Generator() {
     gen.setLoading();
     processedResultRef.current = null;
     try {
-      const resp = await generateBeat(params, userStore.authHeaders);
+      const resp = await generateBeat(params);
       gen.setSuccess(resp);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : '生成失败';
-      if (isLimitError(errorMessage)) {
-        gen.clearError();
-        message.warning(errorMessage);
-      } else {
-        gen.setError(errorMessage);
-      }
-    } finally {
-      quotaStore.fetch().catch(() => {});
-    }
+      gen.setError(errorMessage);
+    } finally {}
   };
 
   const selectedPreset = (() => {
