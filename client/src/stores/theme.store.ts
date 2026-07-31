@@ -34,6 +34,7 @@ class ThemeStore {
 
   private applyTheme() {
     document.documentElement.dataset.theme = this.mode;
+    void window.beatLoopDesktop?.theme.set(this.mode);
   }
 }
 

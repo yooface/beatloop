@@ -5,11 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
   <title>Beat Loop</title>
+  <script>
+    document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') === 'dark'
+      ? 'dark'
+      : 'light';
+  </script>
   <style>
     @property --reveal-radius {
       syntax: '<percentage>';
       inherits: false;
       initial-value: 0%;
+    }
+
+    :root {
+      --surface-bg: #fafbf8;
+      --stage-glow: rgba(24, 185, 85, .09);
+      --stage-edge: rgba(250, 251, 248, 0);
+      --ripple-primary: rgba(24, 185, 85, .30);
+      --ripple-secondary: rgba(24, 185, 85, .20);
+      --reflection-bg: rgba(24, 185, 85, .09);
+      --logo-shadow: rgba(22, 142, 67, .18);
+    }
+
+    :root[data-theme='dark'] {
+      color-scheme: dark;
+      --surface-bg: #121212;
+      --stage-glow: rgba(29, 185, 84, .14);
+      --stage-edge: rgba(18, 18, 18, 0);
+      --ripple-primary: rgba(30, 215, 96, .38);
+      --ripple-secondary: rgba(30, 215, 96, .24);
+      --reflection-bg: rgba(29, 185, 84, .13);
+      --logo-shadow: rgba(0, 0, 0, .38);
     }
 
     * {
@@ -36,7 +62,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #fafbf8;
+      background: var(--surface-bg);
+      transition: background-color .24s ease;
       -webkit-mask-image: radial-gradient(
         circle at 50% 50%,
         transparent 0 var(--reveal-radius),
@@ -56,49 +83,47 @@
       place-items: center;
       background: radial-gradient(
         circle at 50% 48%,
-        rgba(24, 185, 85, .085),
-        rgba(250, 251, 248, 0) 34%
+        var(--stage-glow),
+        var(--stage-edge) 34%
       );
     }
 
     .logo {
       position: relative;
       z-index: 3;
-      width: clamp(188px, 16.7vw, 250px);
-      height: clamp(188px, 16.7vw, 250px);
+      width: clamp(180px, 15vw, 224px);
+      height: clamp(180px, 15vw, 224px);
       object-fit: contain;
-      filter: drop-shadow(0 22px 32px rgba(22, 142, 67, .16));
+      filter: drop-shadow(0 16px 24px var(--logo-shadow));
       opacity: 0;
-      transform: scale(.88);
-      filter: blur(8px) drop-shadow(0 22px 32px rgba(22, 142, 67, 0));
+      transform: scale(.94);
       will-change: transform, opacity, filter;
     }
 
     .ripple {
       position: absolute;
       z-index: 1;
-      width: clamp(180px, 16vw, 240px);
-      height: clamp(180px, 16vw, 240px);
-      border: 3px solid rgba(24, 185, 85, .22);
+      width: clamp(176px, 15vw, 224px);
+      height: clamp(176px, 15vw, 224px);
+      border: 2px solid var(--ripple-primary);
       border-radius: 50%;
       opacity: 0;
-      box-shadow: inset 0 0 30px rgba(24, 185, 85, .08);
       will-change: transform, opacity;
     }
 
     .ripple.secondary {
-      border-width: 2px;
+      border: 1px solid var(--ripple-secondary);
     }
 
     .reflection {
       position: absolute;
       z-index: 0;
-      width: 230px;
-      height: 70px;
-      margin-top: 330px;
+      width: 210px;
+      height: 54px;
+      margin-top: 300px;
       border-radius: 50%;
-      background: rgba(24, 185, 85, .10);
-      filter: blur(24px);
+      background: var(--reflection-bg);
+      filter: blur(14px);
       opacity: 0;
       transform: scaleX(.42);
     }
@@ -122,64 +147,66 @@
       gsap.set('.logo', {
         opacity: 1,
         scale: 1,
-        filter: 'blur(0px) drop-shadow(0 22px 32px rgba(22, 142, 67, .16))',
       });
-      gsap.set('.reflection', { opacity: 1, scaleX: .7 });
+      gsap.set('.reflection', { opacity: 1, scaleX: .76 });
     } else {
       gsap.timeline({ defaults: { overwrite: 'auto' } })
         .to('.logo', {
           opacity: 1,
           scale: 1,
-          filter: 'blur(0px) drop-shadow(0 22px 32px rgba(22, 142, 67, .16))',
-          duration: .64,
+          duration: .48,
           ease: 'power3.out',
         }, .12)
         .to('.reflection', {
           opacity: 1,
-          scaleX: .7,
-          duration: .72,
+          scaleX: .76,
+          duration: .56,
           ease: 'sine.out',
-        }, .28)
+        }, .22)
         .to('.logo', {
-          y: 9,
-          scaleY: .94,
-          duration: .20,
+          y: 6,
+          scaleY: .97,
+          duration: .18,
           ease: 'power2.in',
-        }, .72)
+        }, .62)
         .to('.logo', {
           y: 0,
           scaleY: 1,
-          duration: .36,
-          ease: 'back.out(1.35)',
-        }, .92);
+          duration: .30,
+          ease: 'back.out(1.22)',
+        }, .80);
 
       rippleTweens.push(
         gsap.fromTo('.ripple:not(.secondary)',
-          { scale: .35, opacity: .52 },
+          { scale: .40, opacity: .46 },
           {
-            scale: 3.15,
+            scale: 3,
             opacity: 0,
-            duration: .92,
-            delay: .90,
+            duration: 1.06,
+            delay: .82,
             repeat: -1,
-            repeatDelay: 1.18,
+            repeatDelay: 1.12,
             ease: 'sine.out',
           },
         ),
         gsap.fromTo('.ripple.secondary',
-          { scale: .30, opacity: .38 },
+          { scale: .34, opacity: .31 },
           {
-            scale: 4.3,
+            scale: 3.75,
             opacity: 0,
-            duration: 1.05,
-            delay: 1.08,
+            duration: 1.18,
+            delay: 1.02,
             repeat: -1,
-            repeatDelay: 1.22,
+            repeatDelay: 1.16,
             ease: 'power2.out',
           },
         ),
       );
     }
+
+    window.setSplashTheme = theme => {
+      document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+    };
 
     window.finishSplash = () => {
       rippleTweens.forEach(tween => tween.kill());

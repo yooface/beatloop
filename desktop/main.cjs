@@ -1,5 +1,6 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, nativeTheme } = require('electron');
 const { fork } = require('child_process');
+const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
@@ -11,6 +12,33 @@ let splashWindow;
 
 function delay(milliseconds) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+function normalizeTheme(theme) {
+  return theme === 'dark' || theme === 'light' ? theme : undefined;
+}
+
+function getPreferencesFile() {
+  return path.join(app.getPath('userData'), 'desktop-preferences.json');
+}
+
+function readDesktopTheme() {
+  try {
+    const preferences = JSON.parse(fs.readFileSync(getPreferencesFile(), 'utf8'));
+    return normalizeTheme(preferences.theme) || (nativeTheme.shouldUseDarkColors ? 'dark' : 'light');
+  } catch {
+    return nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+  }
+}
+
+function writeDesktopTheme(theme) {
+  const normalizedTheme = normalizeTheme(theme);
+  if (!normalizedTheme) return false;
+
+  const preferencesFile = getPreferencesFile();
+  fs.mkdirSync(path.dirname(preferencesFile), { recursive: true });
+  fs.writeFileSync(preferencesFile, `${JSON.stringify({ theme: normalizedTheme }, null, 2)}\n`);
+  return true;
 }
 
 function waitForServer(retries = 80) {
@@ -50,6 +78,7 @@ function startServer() {
 async function createWindow() {
   try {
     const appRoot = app.isPackaged ? app.getAppPath() : path.join(__dirname, '..');
+    let currentTheme = readDesktopTheme();
     mainWindow = new BrowserWindow({
       width: 1500,
       height: 940,
@@ -59,7 +88,7 @@ async function createWindow() {
       show: false,
       frame: false,
       autoHideMenuBar: true,
-      backgroundColor: '#fafbf8',
+      backgroundColor: currentTheme === 'dark' ? '#121212' : '#fafbf8',
       icon: path.join(appRoot, 'desktop', 'icon.png'),
       webPreferences: {
         contextIsolation: true,
@@ -97,11 +126,24 @@ async function createWindow() {
 
     const splashStartedAt = Date.now();
     const serverUrlPromise = startServer();
-    await splashWindow.loadFile(path.join(__dirname, 'splash.html'));
+    await splashWindow.loadFile(path.join(__dirname, 'splash.html'), {
+      query: { theme: currentTheme },
+    });
     splashWindow.show();
 
     const url = await serverUrlPromise;
     await mainWindow.loadURL(url);
+    const savedPageTheme = normalizeTheme(await mainWindow.webContents.executeJavaScript(
+      "localStorage.getItem('beat-inspiration-theme')",
+    ));
+    if (savedPageTheme && savedPageTheme !== currentTheme) {
+      currentTheme = savedPageTheme;
+      writeDesktopTheme(currentTheme);
+      mainWindow.setBackgroundColor(currentTheme === 'dark' ? '#121212' : '#fafbf8');
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        await splashWindow.webContents.executeJavaScript(`window.setSplashTheme?.(${JSON.stringify(currentTheme)})`);
+      }
+    }
     sendWindowState();
 
     const minimumSplashDuration = 1900;
@@ -131,5 +173,6 @@ ipcMain.handle('window:toggle-maximize', () => {
   return mainWindow.isMaximized();
 });
 ipcMain.handle('window:close', () => mainWindow?.close());
+ipcMain.handle('theme:set', (_event, theme) => writeDesktopTheme(theme));
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('before-quit', () => { if (serverProcess && !serverProcess.killed) serverProcess.kill(); });
