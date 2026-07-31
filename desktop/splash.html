@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Beat Loop</title>
+  <style>
+    @property --reveal-radius {
+      syntax: '<percentage>';
+      inherits: false;
+      initial-value: 0%;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    .surface {
+      --reveal-radius: 0%;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #fafbf8;
+      -webkit-mask-image: radial-gradient(
+        circle at 50% 50%,
+        transparent 0 var(--reveal-radius),
+        #000 calc(var(--reveal-radius) + .35%)
+      );
+      mask-image: radial-gradient(
+        circle at 50% 50%,
+        transparent 0 var(--reveal-radius),
+        #000 calc(var(--reveal-radius) + .35%)
+      );
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(24, 185, 85, .085),
+        rgba(250, 251, 248, 0) 34%
+      );
+    }
+
+    .logo {
+      position: relative;
+      z-index: 3;
+      width: clamp(188px, 16.7vw, 250px);
+      height: clamp(188px, 16.7vw, 250px);
+      object-fit: contain;
+      filter: drop-shadow(0 22px 32px rgba(22, 142, 67, .16));
+      opacity: 0;
+      transform: scale(.88);
+      filter: blur(8px) drop-shadow(0 22px 32px rgba(22, 142, 67, 0));
+      will-change: transform, opacity, filter;
+    }
+
+    .ripple {
+      position: absolute;
+      z-index: 1;
+      width: clamp(180px, 16vw, 240px);
+      height: clamp(180px, 16vw, 240px);
+      border: 3px solid rgba(24, 185, 85, .22);
+      border-radius: 50%;
+      opacity: 0;
+      box-shadow: inset 0 0 30px rgba(24, 185, 85, .08);
+      will-change: transform, opacity;
+    }
+
+    .ripple.secondary {
+      border-width: 2px;
+    }
+
+    .reflection {
+      position: absolute;
+      z-index: 0;
+      width: 230px;
+      height: 70px;
+      margin-top: 330px;
+      border-radius: 50%;
+      background: rgba(24, 185, 85, .10);
+      filter: blur(24px);
+      opacity: 0;
+      transform: scaleX(.42);
+    }
+  </style>
+  <script src="../node_modules/gsap/dist/gsap.min.js"></script>
+</head>
+<body>
+  <main class="surface" aria-label="Beat Loop 正在启动">
+    <div class="stage">
+      <div class="reflection"></div>
+      <div class="ripple"></div>
+      <div class="ripple secondary"></div>
+      <img class="logo" src="icon.png" alt="Beat Loop">
+    </div>
+  </main>
+  <script>
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rippleTweens = [];
+
+    if (reduceMotion) {
+      gsap.set('.logo', {
+        opacity: 1,
+        scale: 1,
+        filter: 'blur(0px) drop-shadow(0 22px 32px rgba(22, 142, 67, .16))',
+      });
+      gsap.set('.reflection', { opacity: 1, scaleX: .7 });
+    } else {
+      gsap.timeline({ defaults: { overwrite: 'auto' } })
+        .to('.logo', {
+          opacity: 1,
+          scale: 1,
+          filter: 'blur(0px) drop-shadow(0 22px 32px rgba(22, 142, 67, .16))',
+          duration: .64,
+          ease: 'power3.out',
+        }, .12)
+        .to('.reflection', {
+          opacity: 1,
+          scaleX: .7,
+          duration: .72,
+          ease: 'sine.out',
+        }, .28)
+        .to('.logo', {
+          y: 9,
+          scaleY: .94,
+          duration: .20,
+          ease: 'power2.in',
+        }, .72)
+        .to('.logo', {
+          y: 0,
+          scaleY: 1,
+          duration: .36,
+          ease: 'back.out(1.35)',
+        }, .92);
+
+      rippleTweens.push(
+        gsap.fromTo('.ripple:not(.secondary)',
+          { scale: .35, opacity: .52 },
+          {
+            scale: 3.15,
+            opacity: 0,
+            duration: .92,
+            delay: .90,
+            repeat: -1,
+            repeatDelay: 1.18,
+            ease: 'sine.out',
+          },
+        ),
+        gsap.fromTo('.ripple.secondary',
+          { scale: .30, opacity: .38 },
+          {
+            scale: 4.3,
+            opacity: 0,
+            duration: 1.05,
+            delay: 1.08,
+            repeat: -1,
+            repeatDelay: 1.22,
+            ease: 'power2.out',
+          },
+        ),
+      );
+    }
+
+    window.finishSplash = () => {
+      rippleTweens.forEach(tween => tween.kill());
+
+      if (reduceMotion) {
+        gsap.to('.surface', { opacity: 0, duration: .18, ease: 'sine.out' });
+        return;
+      }
+
+      gsap.timeline({ defaults: { overwrite: 'auto' } })
+        .to('.logo', {
+          scale: 1.015,
+          duration: .20,
+          ease: 'sine.inOut',
+        }, 0)
+        .to('.surface', {
+          '--reveal-radius': '82%',
+          duration: .72,
+          ease: 'sine.inOut',
+        }, 0)
+        .to('.surface', {
+          opacity: 0,
+          duration: .12,
+          ease: 'sine.out',
+        }, .60);
+    };
+  </script>
+</body>
+</html>
