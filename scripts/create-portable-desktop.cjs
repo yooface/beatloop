@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
 const electronDist = path.join(root, 'node_modules', 'electron', 'dist');
@@ -24,5 +25,12 @@ fs.cpSync(appSource, appTarget, {
   filter: source => !fs.lstatSync(source).isSymbolicLink(),
 });
 fs.renameSync(path.join(output, 'electron.exe'), path.join(output, 'Beat Loop.exe'));
+
+const executable = path.join(output, 'Beat Loop.exe');
+const icon = path.join(root, 'desktop', 'icon.ico');
+const rcedit = path.join(root, 'node_modules', 'electron-winstaller', 'vendor', 'rcedit.exe');
+if (!fs.existsSync(icon)) throw new Error(`未找到桌面图标：${icon}`);
+if (!fs.existsSync(rcedit)) throw new Error(`未找到 Windows 资源编辑器：${rcedit}`);
+execFileSync(rcedit, [executable, '--set-icon', icon]);
 
 console.log(`便携版已生成：${output}`);

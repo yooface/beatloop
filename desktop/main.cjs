@@ -45,6 +45,7 @@ function startServer() {
 async function createWindow() {
   try {
     const url = await startServer();
+    const appRoot = app.isPackaged ? app.getAppPath() : path.join(__dirname, '..');
     mainWindow = new BrowserWindow({
       width: 1500,
       height: 940,
@@ -53,6 +54,7 @@ async function createWindow() {
       frame: false,
       autoHideMenuBar: true,
       backgroundColor: '#ffffff',
+      icon: path.join(appRoot, 'desktop', 'icon.png'),
       webPreferences: {
         contextIsolation: true,
         nodeIntegration: false,
