@@ -3,6 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Table, Tag, Popconfirm, message } from 'antd';
 import { Icon } from '@iconify/react';
 import { useNavigate } from 'react-router-dom';
+import PageBackButton from '../components/layout/PageBackButton';
 import { generationStore, historyStore, playerStore } from '../stores';
 import type { HistoryItem } from '../stores/history.store';
 import { setPreviewPlan } from '../services/preview-bridge';
@@ -218,10 +219,8 @@ const HistoryPage = observer(function HistoryPage() {
       <div className="history-page__top">
         <div>
           <div className="history-page__heading-row">
+            <PageBackButton />
             <h1 className="history-page__heading">生成历史</h1>
-            <button type="button" className="history-page__back" onClick={() => navigate('/')}>
-              <Icon icon="mdi:arrow-left" /> 返回 Beat 灵感
-            </button>
           </div>
           <p className="history-page__sub">浏览、预览和下载你的 Beat 创作记录</p>
         </div>

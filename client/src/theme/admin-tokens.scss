@@ -41,7 +41,7 @@
   min-height: 34px;
   margin-bottom: 18px;
 
-  &__heading { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  &__heading { display: flex; align-items: center; gap: 8px; min-width: 0; }
   &__title { margin: 0; color: var(--admin-text); font-size: 22px; font-weight: 600; line-height: 1.2; }
   &__meta { min-width: 0; overflow: hidden; color: var(--admin-text-secondary); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
   &__actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }

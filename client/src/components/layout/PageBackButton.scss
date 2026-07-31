@@ -1,0 +1,26 @@
+.page-back-button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary, var(--admin-text-secondary));
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+
+  svg { width: 20px; height: 20px; }
+
+  &:hover {
+    color: var(--accent-primary, var(--admin-accent));
+    background: var(--surface-hover, var(--admin-surface-hover));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-border, var(--admin-accent-border));
+    outline-offset: 2px;
+  }
+}

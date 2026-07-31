@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Table, Button, Modal, Input, Select, Tag, Popconfirm, message, Space, Alert, Divider } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, StarOutlined, ExperimentOutlined, ArrowLeftOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { PlusOutlined, EditOutlined, DeleteOutlined, StarOutlined, ExperimentOutlined } from '@ant-design/icons';
+import PageBackButton from '../../../client/src/components/layout/PageBackButton';
 import {
   fetchAllModels,
   createModel,
@@ -28,7 +28,6 @@ function getEndpointHost(endpoint?: string) {
 }
 
 export default function ModelManager() {
-  const navigate = useNavigate();
   const [models, setModels] = useState<ModelData[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -161,11 +160,11 @@ export default function ModelManager() {
     <div className="model-manager">
       <div className="admin-page-header">
         <div className="admin-page-header__heading">
+          <PageBackButton />
           <h2 className="admin-page-header__title">API 设置</h2>
           <span className="admin-page-header__meta">选择厂商、填入 API Key、获取模型即可。Key 仅保存在本机。</span>
         </div>
         <div className="admin-page-header__actions">
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/')}>返回 Beat 灵感</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>添加 API 连接</Button>
         </div>
       </div>

@@ -253,24 +253,9 @@
   &__heading-row {
     display: flex;
     align-items: center;
-    gap: 14px;
-  }
+    gap: 8px;
 
-  &__back {
-    min-height: 30px;
-    padding: 0 9px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border: 1px solid var(--border-muted);
-    border-radius: 7px;
-    background: var(--surface-muted);
-    color: var(--text-secondary);
-    font-size: 11px;
-    cursor: pointer;
-
-    svg { width: 15px; height: 15px; }
-    &:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .history-page__heading { margin-bottom: 6px; }
   }
 
   &__actions {
