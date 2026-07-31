@@ -308,7 +308,6 @@ const MidiIdeas = observer(function MidiIdeas() {
       .then(kits => {
         if (cancelled) return;
         setDrumPreviewKits(kits);
-        if (kits.length === 0) setDrumPreviewError('当前风格还没有可用鼓组套件');
       })
       .catch(() => {
         if (!cancelled) setDrumPreviewError('鼓组试听层加载失败');
@@ -416,7 +415,6 @@ const MidiIdeas = observer(function MidiIdeas() {
       try {
         kits = await fetchDrumPreviewKits(selectedSubStyle, plan.meta.bars);
         setDrumPreviewKits(kits);
-        if (kits.length === 0) setDrumPreviewError('当前风格还没有可用鼓组套件');
       } catch {
         setDrumPreviewError('鼓组试听层加载失败');
         kits = [];

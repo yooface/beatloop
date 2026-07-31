@@ -2,9 +2,8 @@ import { useState, useRef, useCallback } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
-import { Slider } from 'antd';
+import { message, Slider } from 'antd';
 import { generationStore, historyStore, playerStore } from '../../stores';
-import { getDownloadUrl } from '../../services/api-client';
 import type { HistoryItem } from '../../stores/history.store';
 import { setIdeaHistoryGroup } from '../../services/midi-ideas-bridge';
 import { setPreviewPlan } from '../../services/preview-bridge';
@@ -64,27 +63,24 @@ async function downloadCurrentPlan() {
   if (!plan) return;
   const fileName = buildFileName();
 
-  if (playerStore.resultId) {
-    const link = document.createElement('a');
-    link.href = getDownloadUrl(playerStore.resultId);
-    link.download = fileName;
-    link.click();
-    return;
-  }
-
   const resp = await fetch('/api/generate/download-from-json', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ compositionPlan: plan }),
   });
-  if (!resp.ok) throw new Error('Download failed');
+  if (!resp.ok) {
+    const payload = await resp.json().catch(() => null);
+    throw new Error(payload?.error || 'MIDI 下载失败，请稍后重试');
+  }
   const blob = await resp.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const BottomPlayer = observer(function BottomPlayer() {
@@ -142,6 +138,15 @@ const BottomPlayer = observer(function BottomPlayer() {
       playerStore.isStarred = !item.isStarred;
     } catch {
       // 失败时 historyStore 已回滚，无需额外处理
+    }
+  };
+
+  const handleDownload = async () => {
+    try {
+      await downloadCurrentPlan();
+      message.success('MIDI 已开始下载');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : 'MIDI 下载失败，请稍后重试');
     }
   };
 
@@ -263,7 +268,7 @@ const BottomPlayer = observer(function BottomPlayer() {
         <button
           type="button"
           className="bottom-player__tool-btn bottom-player__tool-btn--icon-only"
-          onClick={() => downloadCurrentPlan().catch(() => {})}
+          onClick={() => { void handleDownload(); }}
           disabled={!hasPlan}
           title="下载 MIDI"
           aria-label="下载 MIDI"
