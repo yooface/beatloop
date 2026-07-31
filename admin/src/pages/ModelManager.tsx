@@ -161,8 +161,10 @@ export default function ModelManager() {
       <div className="admin-page-header">
         <div className="admin-page-header__heading">
           <PageBackButton />
-          <h2 className="admin-page-header__title">API 设置</h2>
-          <span className="admin-page-header__meta">选择厂商、填入 API Key、获取模型即可。Key 仅保存在本机。</span>
+          <div className="admin-page-header__copy">
+            <h2 className="admin-page-header__title">API 设置</h2>
+            <span className="admin-page-header__meta">选择厂商、填入 API Key、获取模型即可。Key 仅保存在本机。</span>
+          </div>
         </div>
         <div className="admin-page-header__actions">
           <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>添加 API 连接</Button>

@@ -11,18 +11,37 @@
     margin-bottom: 32px;
   }
 
+  &__heading-row {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__heading-copy {
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    white-space: nowrap;
+  }
+
   &__heading {
     font-size: 28px;
     font-weight: 700;
     color: var(--text-primary);
-    margin: 0 0 6px;
+    margin: 0;
     letter-spacing: -0.3px;
   }
 
   &__sub {
+    min-width: 0;
     font-size: 14px;
     color: var(--text-tertiary);
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__guest-badge {
@@ -248,14 +267,6 @@
     color: var(--text-secondary);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-  }
-
-  &__heading-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    .history-page__heading { margin-bottom: 6px; }
   }
 
   &__actions {

@@ -217,12 +217,12 @@ const HistoryPage = observer(function HistoryPage() {
   return (
     <div className="history-page">
       <div className="history-page__top">
-        <div>
-          <div className="history-page__heading-row">
-            <PageBackButton />
+        <div className="history-page__heading-row">
+          <PageBackButton />
+          <div className="history-page__heading-copy">
             <h1 className="history-page__heading">生成历史</h1>
+            <p className="history-page__sub">浏览、预览和下载你的 Beat 创作记录</p>
           </div>
-          <p className="history-page__sub">浏览、预览和下载你的 Beat 创作记录</p>
         </div>
         <div className="history-page__actions">
           <div className="history-page__filters">
