@@ -13,18 +13,35 @@ function providerIcon(provider: string) {
   return 'mdi:api';
 }
 
-function localAgentIcon(agent?: ModelOption['local_agent']) {
-  if (agent === 'codex') return 'simple-icons:openai';
-  if (agent === 'claude') return 'simple-icons:anthropic';
-  if (agent === 'qwen') return 'simple-icons:alibabacloud';
-  return 'mdi:terminal';
+const LOCAL_AGENT_LOGOS: Record<NonNullable<ModelOption['local_agent']>, { src: string; alt: string }> = {
+  codex: { src: 'codex.svg', alt: 'OpenAI Codex' },
+  claude: { src: 'claude.svg', alt: 'Claude Code' },
+  opencode: { src: 'opencode.svg', alt: 'OpenCode' },
+  qwen: { src: 'qwen.svg', alt: 'Qwen Code' },
+  kilo: { src: 'kilo.svg', alt: 'Kilo Code' },
+  zai: { src: 'zai.svg', alt: 'Z Code' },
+};
+
+function localAgentLogo(agent?: ModelOption['local_agent']) {
+  if (!agent) return null;
+  const logo = LOCAL_AGENT_LOGOS[agent];
+  return (
+    <img
+      className="model-selector__agent-logo-image"
+      src={`${import.meta.env.BASE_URL}agent-icons/${logo.src}`}
+      alt={logo.alt}
+      draggable={false}
+    />
+  );
 }
 
 function modelLabel(model: ModelOption) {
-  if (model.local_agent === 'codex') {
+  if (model.local_agent) {
     return (
-      <span className="model-selector__option model-selector__option--codex">
-        <span className="model-selector__codex-logo"><Icon icon={localAgentIcon(model.local_agent)} /></span>
+      <span className="model-selector__option model-selector__option--agent">
+        <span className={`model-selector__agent-logo model-selector__agent-logo--${model.local_agent}`}>
+          {localAgentLogo(model.local_agent)}
+        </span>
         <span className="model-selector__option-copy">
           <strong>{model.name}</strong>
           <small>本机可用 · 已检测{model.version ? ` · ${model.version}` : ''}</small>

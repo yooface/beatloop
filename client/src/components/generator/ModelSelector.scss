@@ -61,7 +61,7 @@
   }
 }
 
-.model-selector__codex-logo,
+.model-selector__agent-logo,
 .model-selector__api-logo {
   width: 23px;
   height: 23px;
@@ -71,12 +71,20 @@
   border-radius: 6px;
 }
 
-.model-selector__codex-logo {
+.model-selector__agent-logo {
+  overflow: hidden;
   background: #fff;
   color: #111;
   border: 1px solid #d9ddd8;
   box-shadow: 0 1px 2px rgba(16, 24, 16, .08);
-  svg { width: 13px; height: 13px; }
+
+  &--claude { background: #f7f1ea; border-color: #e4d8ca; }
+  &--opencode { background: #f2f3f5; border-color: #dfe2e7; }
+  &--qwen { background: #f4f8ff; border-color: #dce8fb; }
+  &--kilo { background: #efff68; border-color: #d8e64b; }
+  &--zai { background: #f8f7ff; border-color: #e4e0ff; }
+
+  .model-selector__agent-logo-image { width: 15px; height: 15px; object-fit: contain; }
 }
 
 .model-selector__api-logo {
@@ -93,9 +101,9 @@
   align-items: center;
 
   .model-selector__option { gap: 7px; }
-  .model-selector__codex-logo,
+  .model-selector__agent-logo,
   .model-selector__api-logo { width: 20px; height: 20px; flex-basis: 20px; border-radius: 5px; }
-  .model-selector__codex-logo svg,
+  .model-selector__agent-logo .model-selector__agent-logo-image,
   .model-selector__api-logo svg { width: 12px; height: 12px; }
   .model-selector__option-copy small,
   .model-selector__available,
