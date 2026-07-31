@@ -196,12 +196,6 @@ async function fetchDrumPreviewKits(styleId: string, bars: number): Promise<Drum
   return Array.isArray(data.kits) ? data.kits : [];
 }
 
-function formatGenerationTime(ms?: number): string {
-  if (!ms || !Number.isFinite(ms)) return '-';
-  if (ms < 1000) return `${Math.round(ms)} ms`;
-  return `${(ms / 1000).toFixed(1)} s`;
-}
-
 function loopTypeLabel(value?: string): string {
   if (value === 'chord_melody') return '和弦旋律';
   if (value === 'mixed_batch') return '混合灵感';
@@ -268,6 +262,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
   const [generationRequestId, setGenerationRequestId] = useState<string>();
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
+  const [expandedIdeaSection, setExpandedIdeaSection] = useState<string | null>('production');
   const [drumPreviewLoading, setDrumPreviewLoading] = useState(false);
   const [drumPreviewKits, setDrumPreviewKits] = useState<DrumPreviewKit[]>([]);
   const [selectedDrumPreviewKitId, setSelectedDrumPreviewKitId] = useState<string | null>(null);
@@ -280,7 +275,6 @@ const MidiIdeas = observer(function MidiIdeas() {
     .flatMap(category => category.subStyles)
     .find(style => style.id === selectedSubStyle)?.name || selectedSubStyle || undefined, [categories, selectedSubStyle]);
   const ideas = midiIdeasStore.ideas;
-  const generationMeta = midiIdeasStore.meta;
   const batchCreativeIntent = midiIdeasStore.context?.creativeIntent;
   const selectedIdea = useMemo(
     () => ideas.find(idea => idea.id === selectedIdeaId) || ideas[0] || null,
@@ -294,6 +288,10 @@ const MidiIdeas = observer(function MidiIdeas() {
   );
   const activeIdeaNoteColor = useMemo(() => ideaNoteColor(selectedIdea), [selectedIdea]);
   const isSelectedIdeaInPlayer = playerStore.source === 'idea' && playerStore.resultId === selectedIdea?.id;
+
+  useEffect(() => {
+    setExpandedIdeaSection('production');
+  }, [selectedIdea?.id]);
 
   useEffect(() => {
     setDrumPreviewKits([]);
@@ -646,34 +644,65 @@ const MidiIdeas = observer(function MidiIdeas() {
                   {selectedIdea.description || 'Melody/chord idea for DAW production.'}
                 </p> */}
 
-                <div className="midi-ideas-detail__notes-grid">
-                  <section>
-                    <span>制作备注</span>
-                    <p>{selectedIdea.productionNotes || ''}</p>
-                  </section>
-                  <section>
-                    <span>乐器类型选择</span>
-                    <p>{selectedIdea.instrumentChoice || ''}</p>
-                  </section>
-                  <section>
-                    <span>DAW 使用提示</span>
-                    <ul>
-                      {(selectedIdea.dawTips || []).slice(0, 3).map(item => <li key={item}>{item}</li>)}
-                    </ul>
-                  </section>
-                  <section>
-                    <span>VST 建议</span>
-                    <ul>
-                      {(selectedIdea.vstSuggestions || []).slice(0, 3).map(item => <li key={item}>{item}</li>)}
-                    </ul>
-                  </section>
-                </div>
-
-                <div className="midi-ideas-detail__stats">
-                  <div><span>耗时</span><strong>{formatGenerationTime(generationMeta?.generationTimeMs)}</strong></div>
-                  <div><span>Tokens</span><strong>{generationMeta?.tokensUsed ?? '-'}</strong></div>
-                  <div><span>Loop Type</span><strong>{loopTypeLabel(selectedIdea.loopType || loopType)}</strong></div>
-                  <div><span>音符</span><strong>{selectedIdea.melodyNotes.length}</strong></div>
+                <div className="midi-ideas-detail__notes-accordion">
+                  {[
+                    {
+                      id: 'production',
+                      label: '制作备注',
+                      icon: 'mdi:record-circle-outline',
+                      content: <p>{selectedIdea.productionNotes || '暂无制作备注。'}</p>,
+                    },
+                    {
+                      id: 'instrument',
+                      label: '乐器类型选择',
+                      icon: 'mdi:music-note-outline',
+                      content: <p>{selectedIdea.instrumentChoice || '暂无乐器类型说明。'}</p>,
+                    },
+                    {
+                      id: 'daw',
+                      label: 'DAW 使用提示',
+                      icon: 'mdi:application-brackets-outline',
+                      content: (
+                        <ul>
+                          {(selectedIdea.dawTips || []).map(item => <li key={item}>{item}</li>)}
+                          {(selectedIdea.dawTips || []).length === 0 && <li>暂无 DAW 使用提示。</li>}
+                        </ul>
+                      ),
+                    },
+                    {
+                      id: 'vst',
+                      label: 'VST 建议',
+                      icon: 'mdi:hexagon-outline',
+                      content: (
+                        <ul>
+                          {(selectedIdea.vstSuggestions || []).map(item => <li key={item}>{item}</li>)}
+                          {(selectedIdea.vstSuggestions || []).length === 0 && <li>暂无 VST 建议。</li>}
+                        </ul>
+                      ),
+                    },
+                  ].map(section => {
+                    const expanded = expandedIdeaSection === section.id;
+                    return (
+                      <section
+                        key={section.id}
+                        className={`midi-ideas-detail__note-section${expanded ? ' is-expanded' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          className="midi-ideas-detail__note-toggle"
+                          aria-expanded={expanded}
+                          onClick={() => setExpandedIdeaSection(expanded ? null : section.id)}
+                        >
+                          <span>
+                            <Icon icon={section.icon} />
+                            {section.label}
+                          </span>
+                          <small>{expanded ? '收起' : '展开'} <Icon icon={expanded ? 'mdi:chevron-up' : 'mdi:chevron-down'} /></small>
+                        </button>
+                        {expanded && <div className="midi-ideas-detail__note-content">{section.content}</div>}
+                      </section>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -709,20 +738,18 @@ const MidiIdeas = observer(function MidiIdeas() {
 
             <section className="midi-ideas-midi">
               <div className="midi-ideas-midi__header">
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    MIDI 总览
-                     <p>{midiView === 'overview' ? '全部轨道' : midiView}</p>
-                  </div>
+                <div className="midi-ideas-midi__summary">
+                  <strong>MIDI 总览</strong>
+                  <span>{midiView === 'overview' ? '全部轨道' : midiView}</span>
                   {drumPreviewError && (
                     <div className="midi-ideas-midi__hint">{drumPreviewError}</div>
                   )}
                   {activePlan.chordProgression.length > 0 && (
-                      <div className="midi-ideas-midi__chords">
-                        {activePlan.chordProgression.map((chord, index) => (
-                          <b key={`${chord.chord}-${index}`}>{chord.chord}</b>
-                        ))}
-                      </div>
+                    <div className="midi-ideas-midi__chords" aria-label="和弦走向">
+                      {activePlan.chordProgression.map((chord, index) => (
+                        <b key={`${chord.chord}-${index}`}>{chord.chord}</b>
+                      ))}
+                    </div>
                   )}
                 </div>
                 <div className="midi-ideas-midi__tabs-row">
