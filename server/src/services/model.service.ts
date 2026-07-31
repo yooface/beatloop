@@ -1,9 +1,10 @@
 import { getPool } from '../db/connection';
 import { createProvider } from './ai/provider-factory';
+import { LocalCliProvider } from './ai/local-cli.provider';
 import { CodexCliProvider } from './ai/codex-cli.provider';
 import type { IAIProvider } from './ai/provider.interface';
 import type { AIProvider } from '../types/composition';
-import { CODEX_CLI_MODEL_ID } from './local-agent.service';
+import { detectLocalAgents, LOCAL_AGENT_MODEL_IDS, type LocalAgentId } from './local-agent.service';
 
 export interface ModelRecord {
   id: number;
@@ -18,14 +19,17 @@ export interface ModelRecord {
 }
 
 export async function getModelById(id: number): Promise<ModelRecord | null> {
-  if (id === CODEX_CLI_MODEL_ID) {
+  const localAgent = (Object.entries(LOCAL_AGENT_MODEL_IDS).find(([, modelId]) => modelId === id)?.[0]) as LocalAgentId | undefined;
+  if (localAgent) {
+    const status = (await detectLocalAgents()).find(agent => agent.id === localAgent);
+    if (!status?.available) return null;
     return {
       id,
-      name: 'Codex CLI',
+      name: status.name,
       provider: 'compatible',
       model_id: '本机默认模型',
       api_key: '',
-      endpoint_url: 'local://codex-cli',
+      endpoint_url: `local://${localAgent}`,
       api_protocol: 'chat_completions',
       is_default: 0,
       is_active: 1,
@@ -38,7 +42,7 @@ export async function getModelById(id: number): Promise<ModelRecord | null> {
 }
 
 export function isCodexCliModel(model: Pick<ModelRecord, 'endpoint_url'>) {
-  return model.endpoint_url === 'local://codex-cli';
+  return model.endpoint_url === 'local://codex';
 }
 
 export async function getDefaultSystemModel(): Promise<ModelRecord | null> {
@@ -88,7 +92,13 @@ function assertSafeEndpoint(endpoint?: string | null) {
 export async function createProviderFromModel(modelId: number): Promise<IAIProvider> {
   const model = await getModelById(modelId);
   if (!model) throw new Error(`Model not found or inactive: ${modelId}`);
-  if (isCodexCliModel(model)) return new CodexCliProvider({ apiKey: '', model: model.model_id || undefined });
+  if (model.endpoint_url?.startsWith('local://')) {
+    const localAgentId = model.endpoint_url.slice('local://'.length) as LocalAgentId;
+    const agent = (await detectLocalAgents()).find(item => item.id === localAgentId);
+    if (!agent?.available) throw new Error(`未检测到 ${model.name}，请确认本机已安装并登录。`);
+    if (localAgentId === 'codex') return new CodexCliProvider({ apiKey: '', model: model.model_id || undefined });
+    return new LocalCliProvider(agent, model.model_id || undefined);
+  }
   assertSafeEndpoint(model.endpoint_url);
   return createProvider(model.provider, {
     apiKey: model.api_key,

@@ -363,9 +363,30 @@
 }
 
 .creative-intent-modal {
-  .ant-modal-content { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); }
-  .ant-modal-body { padding: 0; }
+  .ant-modal-content {
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-secondary);
+  }
+  .ant-modal-body { min-height: 0; padding: 0; overflow: auto; }
   .ant-modal-footer { margin: 0; padding: 14px 22px; border-top: 1px solid var(--border); }
+}
+
+.creative-intent-modal-root {
+  .ant-modal-wrap {
+    display: flex;
+    align-items: center;
+    padding: 24px 0;
+  }
+
+  .ant-modal {
+    top: 0;
+    margin: auto;
+  }
 }
 
 .creative-intent--modal {

@@ -10,9 +10,38 @@
 
   &__heading {
     margin-bottom: 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
 
-    h1 { margin: 0 0 6px; color: var(--text-primary); font-size: 26px; }
-    p { margin: 0; color: var(--text-secondary); }
+    h1 { margin: 0; color: var(--text-primary); font-size: 26px; }
+    p { margin: 0 0 2px; color: var(--text-secondary); font-size: 13px; }
+  }
+
+  &__heading-copy {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  &__back {
+    min-height: 34px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    svg { width: 16px; height: 16px; }
+    &:hover { border-color: var(--accent-border); color: var(--text-primary); background: var(--surface-hover); }
   }
 
   &__tabs {
@@ -62,6 +91,10 @@
     min-height: 100%;
     overflow: visible;
     padding: 18px 16px 110px;
+
+    &__heading { align-items: flex-start; }
+    &__heading-copy { display: block; }
+    &__heading-copy p { margin-top: 4px; }
 
     &__tabs,
     &__tabs > .ant-tabs-content-holder {

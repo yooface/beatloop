@@ -13,14 +13,21 @@ function providerIcon(provider: string) {
   return 'mdi:api';
 }
 
+function localAgentIcon(agent?: ModelOption['local_agent']) {
+  if (agent === 'codex') return 'simple-icons:openai';
+  if (agent === 'claude') return 'simple-icons:anthropic';
+  if (agent === 'qwen') return 'simple-icons:alibabacloud';
+  return 'mdi:terminal';
+}
+
 function modelLabel(model: ModelOption) {
   if (model.local_agent === 'codex') {
     return (
       <span className="model-selector__option model-selector__option--codex">
-        <span className="model-selector__codex-logo"><Icon icon="simple-icons:openai" /></span>
+        <span className="model-selector__codex-logo"><Icon icon={localAgentIcon(model.local_agent)} /></span>
         <span className="model-selector__option-copy">
-          <strong>Codex CLI</strong>
-          <small>本机可用 · 已登录{model.version ? ` · ${model.version}` : ''}</small>
+          <strong>{model.name}</strong>
+          <small>本机可用 · 已检测{model.version ? ` · ${model.version}` : ''}</small>
         </span>
         <Icon className="model-selector__available" icon="mdi:circle" />
       </span>

@@ -106,7 +106,7 @@ export interface ModelOption {
   source: 'local' | 'local-agent';
   is_default: boolean;
   is_active: boolean;
-  local_agent?: 'codex';
+  local_agent?: 'codex' | 'claude' | 'opencode' | 'qwen' | 'kilo' | 'zai';
   version?: string;
 }
 

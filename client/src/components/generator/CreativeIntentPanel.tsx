@@ -189,6 +189,7 @@ export default function CreativeIntentPanel({ value, onChange }: Props) {
         cancelText="取消"
         width={920}
         className="creative-intent-modal"
+        rootClassName="creative-intent-modal-root"
         title={null}
         destroyOnClose={false}
       >

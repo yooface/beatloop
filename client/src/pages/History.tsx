@@ -217,7 +217,12 @@ const HistoryPage = observer(function HistoryPage() {
     <div className="history-page">
       <div className="history-page__top">
         <div>
-          <h1 className="history-page__heading">生成历史</h1>
+          <div className="history-page__heading-row">
+            <h1 className="history-page__heading">生成历史</h1>
+            <button type="button" className="history-page__back" onClick={() => navigate('/')}>
+              <Icon icon="mdi:arrow-left" /> 返回 Beat 灵感
+            </button>
+          </div>
           <p className="history-page__sub">浏览、预览和下载你的 Beat 创作记录</p>
         </div>
         <div className="history-page__actions">
