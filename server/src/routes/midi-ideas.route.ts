@@ -6,6 +6,7 @@ import { createProviderFromModel, getModelById } from '../services/ai';
 import { listDrumMidiKits, type DrumMidiKit } from '../services/drum-midi-kit.service';
 import type { CompositionTrack, NoteEvent, TrackType } from '../types/composition';
 import { validateCreativeIntent } from '../services/creative-intent.service';
+import { generationProgressService, readGenerationRequestId } from '../services/generation-progress.service';
 
 const router = Router();
 
@@ -121,6 +122,7 @@ router.post('/generate', async (req, res, next) => {
   const batchId = `ideas_${uuidv4().slice(0, 8)}`;
   res.locals.requestId = batchId;
   const body = req.body as Partial<MidiIdeaGenerateRequest>;
+  const progressId = readGenerationRequestId(req.header('x-generation-request-id')) || batchId;
   const errors = validateRequest(body);
 
   if (errors.length > 0) {
@@ -129,6 +131,7 @@ router.post('/generate', async (req, res, next) => {
   }
 
   try {
+    generationProgressService.start(progressId, 'ideas', '正在读取风格、旋律参考与生成参数');
     const request = {
       style: body.style!,
       subStyle: body.subStyle!,
@@ -157,8 +160,11 @@ router.post('/generate', async (req, res, next) => {
       createProviderFromModel(request.modelId),
       getModelById(request.modelId),
     ]);
+    generationProgressService.update(progressId, 'generating', '模型正在探索和弦、旋律与音色方向');
     const generated = await generateMidiIdeas(provider, request);
+    generationProgressService.update(progressId, 'validating', '正在检查多个 Loop 的音符与变化');
     const ideas = attachMidiToIdeas(generated.ideas, request);
+    generationProgressService.update(progressId, 'compiling', '正在整理多个 Loop 并准备试听');
     const generationMeta: MidiIdeaGenerateResponse['meta'] = {
       provider: provider.providerName,
       model: provider.model,
@@ -180,8 +186,11 @@ router.post('/generate', async (req, res, next) => {
       tokensUsed: response.meta.tokensUsed ?? null,
     });
 
+    generationProgressService.update(progressId, 'completed', 'Loop 已生成，正在打开结果');
+
     res.json(response);
   } catch (err) {
+    generationProgressService.update(progressId, 'failed', '生成未完成，请查看错误详情');
     console.error(`[MidiIdeas:${batchId}] Failed`, err);
     next(err);
   }

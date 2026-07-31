@@ -220,6 +220,19 @@ export interface ModelData {
   created_at: string; updated_at: string;
 }
 
+export interface ProviderCatalogData {
+  id: string;
+  name: string;
+  region: '国内' | '国外' | '本地';
+  provider: ModelData['provider'];
+  endpoint: string;
+  apiProtocol: ModelData['api_protocol'];
+  apiKeyPlaceholder: string;
+  helpText: string;
+  recommendedModels: string[];
+  requiresApiKey?: boolean;
+}
+
 export interface ModelTestResult {
   ok: boolean;
   modelId: number;
@@ -249,6 +262,11 @@ export interface ModelTestResult {
 }
 
 export const fetchAllModels = () => request<{ models: ModelData[] }>('/models');
+export const fetchProviderCatalog = () => request<{ providers: ProviderCatalogData[] }>('/models/catalog');
+export const discoverProviderModels = (providerId: string, apiKey: string) =>
+  request<{ models: string[]; source: 'remote' | 'recommended'; notice?: string }>(`/models/catalog/${encodeURIComponent(providerId)}/models`, {
+    method: 'POST', body: JSON.stringify({ apiKey }),
+  });
 export const createModel = (data: Partial<ModelData>) =>
   request<{ model: ModelData }>('/models', { method: 'POST', body: JSON.stringify(data) });
 export const updateModel = (id: number, data: Partial<ModelData>) =>

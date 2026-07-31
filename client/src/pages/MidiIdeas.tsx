@@ -14,9 +14,9 @@ import CreativeIntentPanel, {
 } from '../components/generator/CreativeIntentPanel';
 import GenerateButton from '../components/generator/GenerateButton';
 import PianoRoll from '../components/results/PianoRoll';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import GenerationWorkflow from '../components/common/GenerationWorkflow';
 import { aiStore, historyStore, midiIdeasStore, playerStore } from '../stores';
-import { fetchStyles, generateMidiIdeas } from '../services/api-client';
+import { createGenerationRequestId, fetchStyles, generateMidiIdeas } from '../services/api-client';
 import { ideaIdFromHistoryItem, takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
 import type {
   CompositionPlan,
@@ -266,6 +266,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [loopType, setLoopType] = useState<'hook_melody' | 'arp_loop' | 'chord_melody' | 'mixed_batch'>(savedContext?.loopType || 'chord_melody');
   const [creativeIntent, setCreativeIntent] = useState<CreativeIntentValue>(() => toCreativeIntentValue(savedContext?.creativeIntent));
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
+  const [generationRequestId, setGenerationRequestId] = useState<string>();
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
   const [drumPreviewLoading, setDrumPreviewLoading] = useState(false);
   const [drumPreviewKits, setDrumPreviewKits] = useState<DrumPreviewKit[]>([]);
@@ -275,6 +276,9 @@ const MidiIdeas = observer(function MidiIdeas() {
   const pendingHistoryPlayerLoadRef = useRef(false);
 
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
+  const selectedStyleName = useMemo(() => categories
+    .flatMap(category => category.subStyles)
+    .find(style => style.id === selectedSubStyle)?.name || selectedSubStyle || undefined, [categories, selectedSubStyle]);
   const ideas = midiIdeasStore.ideas;
   const generationMeta = midiIdeasStore.meta;
   const batchCreativeIntent = midiIdeasStore.context?.creativeIntent;
@@ -498,6 +502,8 @@ const MidiIdeas = observer(function MidiIdeas() {
 
   const handleGenerate = async () => {
     if (!selectedSubStyle || !aiStore.selectedModelId) return;
+    const requestId = createGenerationRequestId();
+    setGenerationRequestId(requestId);
     midiIdeasStore.setLoading();
     setSelectedIdeaId(null);
     setMidiView('overview');
@@ -515,7 +521,7 @@ const MidiIdeas = observer(function MidiIdeas() {
         modelId: aiStore.selectedModelId,
         ...(creativeIntentRequest ? { creativeIntent: creativeIntentRequest } : {}),
       };
-      const resp = await generateMidiIdeas(request);
+      const resp = await generateMidiIdeas(request, undefined, requestId);
       const selectedId = resp.ideas[0]?.id || null;
       midiIdeasStore.setSuccess(resp, {
         style: activeCategory,
@@ -590,9 +596,13 @@ const MidiIdeas = observer(function MidiIdeas() {
     >
       <main className="midi-ideas-page">
         {midiIdeasStore.loading && (
-          <LoadingSpinner
-            message="AI 正在生成 Beat Ideas..."
-            subMessage="只生成 melody/chord 核心灵感，不生成完整 beat"
+          <GenerationWorkflow
+            mode="ideas"
+            requestId={generationRequestId}
+            styleName={selectedStyleName}
+            musicKey={selectedKey}
+            bpm={bpm}
+            bars={bars}
           />
         )}
 

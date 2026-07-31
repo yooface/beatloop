@@ -8,9 +8,11 @@ export interface ModelOption {
   name: string;
   provider: string;
   model_id: string;
-  source: 'local';
+  source: 'local' | 'local-agent';
   is_default: boolean;
   is_active: boolean;
+  local_agent?: 'codex';
+  version?: string;
 }
 
 class AIStore {

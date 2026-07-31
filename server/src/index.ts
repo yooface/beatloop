@@ -10,6 +10,7 @@ import { getPool } from './db/connection';
 import stylesRouter from './routes/styles.route';
 import generateRouter from './routes/generate.route';
 import midiIdeasRouter from './routes/midi-ideas.route';
+import generationProgressRouter from './routes/generation-progress.route';
 import modelsRouter from './routes/models.route';
 import adminRouter from './routes/admin';
 import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
@@ -76,6 +77,7 @@ app.get('/api/one-shots/defaults', async (_req, res) => {
 app.use('/api/styles', stylesRouter);
 app.use('/api/generate', generateRouter);
 app.use('/api/midi-ideas', midiIdeasRouter);
+app.use('/api/generation-progress', generationProgressRouter);
 app.use('/api/models', modelsRouter);
 app.use('/api/admin', adminRouter);
 

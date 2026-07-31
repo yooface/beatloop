@@ -37,21 +37,53 @@ export function fetchDiscoveryTags(): Promise<{ tags: DiscoveryTag[] }> {
   return request('/styles/discovery-tags');
 }
 
-export function generateBeat(params: GenerationRequest, authHeaders?: Record<string, string>): Promise<GenerationResponse> {
+export function generateBeat(
+  params: GenerationRequest,
+  authHeaders?: Record<string, string>,
+  progressId?: string,
+): Promise<GenerationResponse> {
   return request('/generate', {
     method: 'POST',
-    headers: { ...authHeaders },
+    headers: { ...authHeaders, ...generationProgressHeader(progressId) },
     body: JSON.stringify(params),
   });
+}
+
+export type GenerationProgressPhase = 'preparing' | 'generating' | 'validating' | 'compiling' | 'completed' | 'failed';
+
+export interface GenerationProgress {
+  requestId: string;
+  mode: 'beat' | 'ideas';
+  phase: GenerationProgressPhase;
+  message: string;
+  startedAt: number;
+  updatedAt: number;
+  elapsedMs: number;
+}
+
+export function createGenerationRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '');
+  }
+  return `generation_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function fetchGenerationProgress(requestId: string): Promise<GenerationProgress> {
+  return request(`/generation-progress/${encodeURIComponent(requestId)}`);
+}
+
+export function generationProgressHeader(requestId?: string): Record<string, string> {
+  return requestId ? { 'X-Generation-Request-Id': requestId } : {};
 }
 
 export function generateMidiIdeas(
   params: MidiIdeaGenerateRequest,
   authHeaders?: Record<string, string>,
+  progressId?: string,
 ): Promise<MidiIdeaGenerateResponse> {
   return request('/midi-ideas/generate', {
     method: 'POST',
-    headers: { ...authHeaders },
+    headers: { ...authHeaders, ...generationProgressHeader(progressId) },
     body: JSON.stringify(params),
   });
 }
@@ -71,9 +103,11 @@ export interface ModelOption {
   name: string;
   provider: string;
   model_id: string;
-  source: 'local';
+  source: 'local' | 'local-agent';
   is_default: boolean;
   is_active: boolean;
+  local_agent?: 'codex';
+  version?: string;
 }
 
 export function fetchModels(): Promise<{ models: ModelOption[] }> {

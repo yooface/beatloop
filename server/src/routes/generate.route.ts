@@ -20,6 +20,7 @@ import { config } from '../config';
 import { mergeUsage } from '../services/ai/usage-cost';
 import { calculateVelocityNormalizationGain, normalizeCompositionVelocity } from '../services/velocity-normalizer.service';
 import { enforceCreativeInstrumentIntent } from '../services/creative-intent.service';
+import { generationProgressService, readGenerationRequestId } from '../services/generation-progress.service';
 
 const router = Router();
 
@@ -57,6 +58,8 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
   const requestId = uuidv4().slice(0, 8);
   res.locals.requestId = requestId;
   const genRequest = req.body as GenerationRequest;
+  const progressId = readGenerationRequestId(req.header('x-generation-request-id')) || requestId;
+  generationProgressService.start(progressId, 'beat', '正在读取风格、参考 MIDI 与创作参数');
 
   try {
     logGenerate(requestId, 'Request received', {
@@ -69,6 +72,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
     });
 
     const prompts = await buildPrompts(genRequest);
+    generationProgressService.update(progressId, 'preparing', '正在整理模型上下文与作曲约束');
     logGenerate(requestId, 'Prompts built', {
       systemChars: prompts.systemPrompt.length,
       userChars: prompts.userPrompt.length,
@@ -125,6 +129,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
 
     try {
       logGenerate(requestId, 'AI call start');
+      generationProgressService.update(progressId, 'generating', '模型正在编写和弦、旋律与律动结构');
       const response = await provider.generate(prompts);
       tokensUsed = (tokensUsed || 0) + (response.tokensUsed || 0);
       usage = mergeUsage(usage, response.usage);
@@ -137,6 +142,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       });
 
       logGenerate(requestId, 'Parse start');
+      generationProgressService.update(progressId, 'validating', '正在检查音符、轨道与段落结构');
       compositionPlan = parseCompositionPlan(response.text);
       logGenerate(requestId, 'Parse completed', {
         tracks: compositionPlan.tracks?.length ?? 0,
@@ -149,6 +155,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       if (isReasoningExhaustion) {
         logGenerateError(requestId, 'Reasoning model exhausted tokens, retrying with 32768 max_tokens', err);
         try {
+          generationProgressService.update(progressId, 'generating', '模型正在补全推理结果与作曲结构');
           const response = await provider.generate({ ...prompts, maxTokens: 32768 });
           tokensUsed = (tokensUsed || 0) + (response.tokensUsed || 0);
           usage = mergeUsage(usage, response.usage);
@@ -160,6 +167,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
             textChars: response.text.length,
           });
           logGenerate(requestId, 'Reasoning retry parse start');
+          generationProgressService.update(progressId, 'validating', '正在检查补全后的音符与轨道结构');
           compositionPlan = parseCompositionPlan(response.text);
           logGenerate(requestId, 'Reasoning retry parse completed', {
             tracks: compositionPlan.tracks?.length ?? 0,
@@ -172,6 +180,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       } else if (err instanceof ParseError && err.recoverable) {
         logGenerateError(requestId, 'Parse failed with recoverable error, retrying AI with validation feedback', err);
         const retryPrompt = buildRetryMessage(prompts.userPrompt, err.message);
+        generationProgressService.update(progressId, 'generating', '模型正在按格式反馈修正作曲结果');
         const retryResponse = await provider.generate({ ...prompts, userPrompt: retryPrompt });
         tokensUsed = (tokensUsed || 0) + (retryResponse.tokensUsed || 0);
         usage = mergeUsage(usage, retryResponse.usage);
@@ -183,6 +192,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
           textChars: retryResponse.text.length,
         });
         logGenerate(requestId, 'Validation retry parse start');
+        generationProgressService.update(progressId, 'validating', '正在检查修正后的音符与段落结构');
         compositionPlan = parseCompositionPlan(retryResponse.text);
         logGenerate(requestId, 'Validation retry parse completed', {
           tracks: compositionPlan.tracks?.length ?? 0,
@@ -251,6 +261,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
     normalizeCompositionVelocity(compositionPlan);
 
     logGenerate(requestId, 'MIDI compile start');
+    generationProgressService.update(progressId, 'compiling', '正在合并鼓组、整理音符并编译 MIDI');
     const compileResult = await compileCompositionToMidi(compositionPlan);
     logGenerate(requestId, 'MIDI compile completed', {
       trackCount: compileResult.trackCount,
@@ -303,8 +314,10 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
       elapsedMs: Date.now() - startTime,
       tokensUsed: tokensUsed ?? null,
     });
+    generationProgressService.update(progressId, 'completed', 'MIDI 已生成，正在打开结果');
     res.json(response);
   } catch (err) {
+    generationProgressService.update(progressId, 'failed', '生成未完成，请查看错误详情');
     logGenerateError(requestId, 'Request failed', err, {
       elapsedMs: Date.now() - startTime,
     });

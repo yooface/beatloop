@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
+import { Modal } from 'antd';
 import type {
   CreativeDensity,
   CreativeIntent,
@@ -123,25 +124,26 @@ function summaryText(value: CreativeIntentValue) {
 }
 
 export default function CreativeIntentPanel({ value, onChange }: Props) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
+  const [draft, setDraft] = useState<CreativeIntentValue>(() => toCreativeIntentValue(value));
   const [instrumentTarget, setInstrumentTarget] = useState<InstrumentTarget>('preferred');
 
   const update = (patch: Partial<CreativeIntentValue>) => {
-    onChange({ ...value, ...patch });
+    setDraft(current => ({ ...current, ...patch }));
   };
 
   const toggleMood = (mood: CreativeMood) => {
-    if (!value.moods.includes(mood) && value.moods.length >= MAX_MOODS) return;
-    const moods = value.moods.includes(mood)
-      ? value.moods.filter(item => item !== mood)
-      : [...value.moods, mood];
+    if (!draft.moods.includes(mood) && draft.moods.length >= MAX_MOODS) return;
+    const moods = draft.moods.includes(mood)
+      ? draft.moods.filter(item => item !== mood)
+      : [...draft.moods, mood];
     update({ moods });
   };
 
   const toggleInstrument = (instrument: string) => {
     const activeKey = instrumentTarget === 'preferred' ? 'preferredInstruments' : 'excludedInstruments';
     const otherKey = instrumentTarget === 'preferred' ? 'excludedInstruments' : 'preferredInstruments';
-    const activeInstruments = value[activeKey];
+    const activeInstruments = draft[activeKey];
     if (!activeInstruments.includes(instrument) && activeInstruments.length >= MAX_INSTRUMENTS_PER_LIST) return;
     const nextActive = activeInstruments.includes(instrument)
       ? activeInstruments.filter(item => item !== instrument)
@@ -149,41 +151,67 @@ export default function CreativeIntentPanel({ value, onChange }: Props) {
 
     update({
       [activeKey]: nextActive,
-      [otherKey]: value[otherKey].filter(item => item !== instrument),
+      [otherKey]: draft[otherKey].filter(item => item !== instrument),
     });
   };
 
+  const openModal = () => {
+    setDraft(toCreativeIntentValue(value));
+    setInstrumentTarget('preferred');
+    setIsOpen(true);
+  };
+
+  const applyDraft = () => {
+    onChange(draft);
+    setIsOpen(false);
+  };
+
   return (
-    <section className={`creative-intent${isOpen ? ' creative-intent--open' : ''}`} aria-label="创作意图">
+    <>
       <button
         type="button"
-        className="creative-intent__header"
-        onClick={() => setIsOpen(open => !open)}
-        aria-expanded={isOpen}
+        className="creative-intent-trigger"
+        onClick={openModal}
+        aria-haspopup="dialog"
       >
         <span className="creative-intent__header-icon"><Icon icon="mdi:lightbulb-on-outline" /></span>
         <span className="creative-intent__header-copy">
           <strong>创作意图</strong>
           <small>{summaryText(value)}</small>
         </span>
-        <Icon className="creative-intent__chevron" icon={isOpen ? 'mdi:chevron-up' : 'mdi:chevron-down'} />
+        <Icon className="creative-intent__chevron" icon="mdi:chevron-right" />
       </button>
-
-      {isOpen && (
+      <Modal
+        open={isOpen}
+        onCancel={() => setIsOpen(false)}
+        onOk={applyDraft}
+        okText="应用到本次生成"
+        cancelText="取消"
+        width={920}
+        className="creative-intent-modal"
+        title={null}
+        destroyOnClose={false}
+      >
+        <section className="creative-intent creative-intent--modal" aria-label="创作意图">
+          <div className="creative-intent__modal-heading">
+            <span className="creative-intent__header-icon"><Icon icon="mdi:lightbulb-on-outline" /></span>
+            <div><h2>创作意图</h2><p>为本次 Beat 指定氛围、律动和配器方向；未选择的项沿用当前风格。</p></div>
+          </div>
+          {isOpen && (
         <div className="creative-intent__content">
           <p className="creative-intent__intro">为这次 Beat 指定氛围、重心与配器；未选择的项将沿用当前风格。</p>
 
           <div className="creative-intent__section">
             <div className="creative-intent__section-heading">
               <span><Icon icon="mdi:palette-outline" /> 情绪</span>
-              {value.moods.length > 0 && (
+              {draft.moods.length > 0 && (
                 <button type="button" className="creative-intent__auto" onClick={() => update({ moods: [] })}>自动</button>
               )}
             </div>
             <div className="creative-intent__mood-grid">
               {MOODS.map(option => {
-                const selected = value.moods.includes(option.value);
-                const isLimitReached = !selected && value.moods.length >= MAX_MOODS;
+                const selected = draft.moods.includes(option.value);
+                const isLimitReached = !selected && draft.moods.length >= MAX_MOODS;
                 return (
                   <button
                     type="button"
@@ -200,7 +228,7 @@ export default function CreativeIntentPanel({ value, onChange }: Props) {
                 );
               })}
             </div>
-            {value.moods.length >= MAX_MOODS && (
+            {draft.moods.length >= MAX_MOODS && (
               <p className="creative-intent__limit-hint">已选满 {MAX_MOODS} 种情绪，取消后可继续选择。</p>
             )}
           </div>
@@ -209,14 +237,14 @@ export default function CreativeIntentPanel({ value, onChange }: Props) {
             <OptionGroup
               label="旋律密度"
               icon="mdi:music-note-eighth"
-              value={value.melodyDensity}
+              value={draft.melodyDensity}
               options={MELODY_DENSITY_OPTIONS}
               onChange={melodyDensity => update({ melodyDensity })}
             />
             <OptionGroup
               label="留白程度"
               icon="mdi:arrow-expand-horizontal"
-              value={value.space}
+              value={draft.space}
               options={SPACE_OPTIONS}
               onChange={space => update({ space })}
             />
@@ -234,7 +262,7 @@ export default function CreativeIntentPanel({ value, onChange }: Props) {
                 onClick={() => setInstrumentTarget('preferred')}
                 aria-pressed={instrumentTarget === 'preferred'}
               >
-                <Icon icon="mdi:heart-outline" /> 优先 {value.preferredInstruments.length > 0 && <b>{value.preferredInstruments.length}</b>}
+                <Icon icon="mdi:heart-outline" /> 优先 {draft.preferredInstruments.length > 0 && <b>{draft.preferredInstruments.length}</b>}
               </button>
               <button
                 type="button"
@@ -242,15 +270,15 @@ export default function CreativeIntentPanel({ value, onChange }: Props) {
                 onClick={() => setInstrumentTarget('excluded')}
                 aria-pressed={instrumentTarget === 'excluded'}
               >
-                <Icon icon="mdi:minus-circle-outline" /> 不使用 {value.excludedInstruments.length > 0 && <b>{value.excludedInstruments.length}</b>}
+                <Icon icon="mdi:minus-circle-outline" /> 不使用 {draft.excludedInstruments.length > 0 && <b>{draft.excludedInstruments.length}</b>}
               </button>
             </div>
             <div className="creative-intent__instrument-grid">
               {INSTRUMENTS.map(instrument => {
-                const selected = value[instrumentTarget === 'preferred' ? 'preferredInstruments' : 'excludedInstruments'].includes(instrument.value);
-                const assignedElsewhere = value[instrumentTarget === 'preferred' ? 'excludedInstruments' : 'preferredInstruments'].includes(instrument.value);
+                const selected = draft[instrumentTarget === 'preferred' ? 'preferredInstruments' : 'excludedInstruments'].includes(instrument.value);
+                const assignedElsewhere = draft[instrumentTarget === 'preferred' ? 'excludedInstruments' : 'preferredInstruments'].includes(instrument.value);
                 const targetLabel = instrumentTarget === 'preferred' ? '优先使用' : '不使用';
-                const activeInstrumentCount = value[instrumentTarget === 'preferred' ? 'preferredInstruments' : 'excludedInstruments'].length;
+                const activeInstrumentCount = draft[instrumentTarget === 'preferred' ? 'preferredInstruments' : 'excludedInstruments'].length;
                 const isLimitReached = !selected && activeInstrumentCount >= MAX_INSTRUMENTS_PER_LIST;
                 return (
                   <button
@@ -268,19 +296,21 @@ export default function CreativeIntentPanel({ value, onChange }: Props) {
                 );
               })}
             </div>
-            {value[instrumentTarget === 'preferred' ? 'preferredInstruments' : 'excludedInstruments'].length >= MAX_INSTRUMENTS_PER_LIST && (
+            {draft[instrumentTarget === 'preferred' ? 'preferredInstruments' : 'excludedInstruments'].length >= MAX_INSTRUMENTS_PER_LIST && (
               <p className="creative-intent__limit-hint">已选满 {MAX_INSTRUMENTS_PER_LIST} 种乐器，取消后可继续选择。</p>
             )}
           </div>
 
-          {hasCreativeIntent(value) && (
-            <button type="button" className="creative-intent__reset" onClick={() => onChange({ ...EMPTY_CREATIVE_INTENT })}>
+          {hasCreativeIntent(draft) && (
+            <button type="button" className="creative-intent__reset" onClick={() => setDraft(toCreativeIntentValue())}>
               <Icon icon="mdi:refresh" /> 清除创作意图
             </button>
           )}
         </div>
       )}
-    </section>
+        </section>
+      </Modal>
+    </>
   );
 }
 

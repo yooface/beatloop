@@ -15,10 +15,11 @@
   }
 
   &--disabled {
-    background: var(--bg-tertiary);
-    color: var(--text-tertiary);
+    border: 1px solid color-mix(in srgb, var(--accent-primary) 55%, var(--border));
+    background: color-mix(in srgb, var(--accent-muted) 70%, var(--bg-secondary));
+    color: color-mix(in srgb, var(--text-secondary) 78%, var(--accent-primary));
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: 0.82;
   }
 
   &--loading {

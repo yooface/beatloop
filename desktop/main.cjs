@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const { fork } = require('child_process');
 const http = require('http');
 const path = require('path');
@@ -6,6 +6,7 @@ const path = require('path');
 const desktopServerPort = 43101;
 const desktopServerUrl = `http://127.0.0.1:${desktopServerPort}`;
 let serverProcess;
+let mainWindow;
 
 function waitForServer(retries = 80) {
   return new Promise((resolve, reject) => {
@@ -44,16 +45,25 @@ function startServer() {
 async function createWindow() {
   try {
     const url = await startServer();
-    const window = new BrowserWindow({
+    mainWindow = new BrowserWindow({
       width: 1500,
       height: 940,
       minWidth: 1100,
       minHeight: 700,
+      frame: false,
       autoHideMenuBar: true,
       backgroundColor: '#ffffff',
-      webPreferences: { contextIsolation: true, nodeIntegration: false },
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        preload: path.join(__dirname, 'preload.cjs'),
+      },
     });
-    await window.loadURL(url);
+    const sendWindowState = () => mainWindow?.webContents.send('window:state', { maximized: mainWindow.isMaximized() });
+    mainWindow.on('maximize', sendWindowState);
+    mainWindow.on('unmaximize', sendWindowState);
+    await mainWindow.loadURL(url);
+    sendWindowState();
   } catch (error) {
     dialog.showErrorBox('Beat Loop 启动失败', error instanceof Error ? error.message : String(error));
     app.quit();
@@ -61,5 +71,12 @@ async function createWindow() {
 }
 
 app.whenReady().then(createWindow);
+ipcMain.handle('window:minimize', () => mainWindow?.minimize());
+ipcMain.handle('window:toggle-maximize', () => {
+  if (!mainWindow) return false;
+  if (mainWindow.isMaximized()) mainWindow.unmaximize(); else mainWindow.maximize();
+  return mainWindow.isMaximized();
+});
+ipcMain.handle('window:close', () => mainWindow?.close());
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('before-quit', () => { if (serverProcess && !serverProcess.killed) serverProcess.kill(); });

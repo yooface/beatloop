@@ -343,31 +343,11 @@ export default function StyleSelector({
           )}
         </button>
 
-        <button className="style-selector__open-button" onClick={() => openBrowser('recommended')}>
+        <button className="style-selector__open-button" onClick={() => openBrowser('all')}>
           <Icon icon="mdi:magnify" />
-          浏览 / 搜索风格
+          浏览全部风格
         </button>
 
-        <div className="style-selector__quick">
-          <div className="style-selector__quick-title">
-            <span>快速开始</span>
-            <button onClick={() => openBrowser('type')}>Type Beat</button>
-          </div>
-          <div className="style-selector__quick-list">
-            {recommended.length > 0 ? recommended.slice(0, 5).map(entry => (
-              <button
-                key={entry.preset.id}
-                className={selectedSubStyle === entry.preset.id ? 'style-selector__quick-item style-selector__quick-item--selected' : 'style-selector__quick-item'}
-                onClick={() => selectStyle(entry)}
-              >
-                <span>{entry.preset.name}</span>
-                <small>{entry.category.name}</small>
-              </button>
-            )) : (
-              <div className="style-selector__quick-empty">后台未配置置顶风格</div>
-            )}
-          </div>
-        </div>
       </div>
 
       {browserOpen && (

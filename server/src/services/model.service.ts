@@ -1,7 +1,9 @@
 import { getPool } from '../db/connection';
 import { createProvider } from './ai/provider-factory';
+import { CodexCliProvider } from './ai/codex-cli.provider';
 import type { IAIProvider } from './ai/provider.interface';
 import type { AIProvider } from '../types/composition';
+import { CODEX_CLI_MODEL_ID } from './local-agent.service';
 
 export interface ModelRecord {
   id: number;
@@ -16,10 +18,27 @@ export interface ModelRecord {
 }
 
 export async function getModelById(id: number): Promise<ModelRecord | null> {
+  if (id === CODEX_CLI_MODEL_ID) {
+    return {
+      id,
+      name: 'Codex CLI',
+      provider: 'compatible',
+      model_id: '本机默认模型',
+      api_key: '',
+      endpoint_url: 'local://codex-cli',
+      api_protocol: 'chat_completions',
+      is_default: 0,
+      is_active: 1,
+    };
+  }
   const [sysRows] = await getPool().query(
     'SELECT * FROM ai_models WHERE id = ? AND is_active = 1', [id],
   ) as any;
   return sysRows[0] ? { ...sysRows[0], endpoint_url: sysRows[0].endpoint_url || null } : null;
+}
+
+export function isCodexCliModel(model: Pick<ModelRecord, 'endpoint_url'>) {
+  return model.endpoint_url === 'local://codex-cli';
 }
 
 export async function getDefaultSystemModel(): Promise<ModelRecord | null> {
@@ -69,6 +88,7 @@ function assertSafeEndpoint(endpoint?: string | null) {
 export async function createProviderFromModel(modelId: number): Promise<IAIProvider> {
   const model = await getModelById(modelId);
   if (!model) throw new Error(`Model not found or inactive: ${modelId}`);
+  if (isCodexCliModel(model)) return new CodexCliProvider({ apiKey: '', model: model.model_id || undefined });
   assertSafeEndpoint(model.endpoint_url);
   return createProvider(model.provider, {
     apiKey: model.api_key,

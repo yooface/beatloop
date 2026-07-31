@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
@@ -8,13 +9,20 @@ import logoLightUrl from '../../assets/images/logo.png';
 
 const Header = observer(function Header() {
   const logoUrl = themeStore.isLight ? logoLightUrl : logoDarkUrl;
+  const [desktopWindow, setDesktopWindow] = useState<{ maximized: boolean } | null>(null);
+
+  useEffect(() => {
+    const controls = window.beatLoopDesktop?.windowControls;
+    if (!controls) return;
+    const unsubscribe = controls.onStateChange(setDesktopWindow);
+    return unsubscribe;
+  }, []);
 
   return (
     <header className={`header${historyStore.hideCompleteBeatMode ? ' header--single-mode' : ''}`}>
       <NavLink to="/" className="header__brand">
         <img src={logoUrl} alt="Beat Loop" className="header__logo" />
         <span className="header__title">Beat Loop</span>
-        <span className="header__local">本地运行</span>
       </NavLink>
 
       {!historyStore.hideCompleteBeatMode && (
@@ -31,11 +39,6 @@ const Header = observer(function Header() {
       )}
 
       <div className="header__actions">
-        <NavLink to="/history" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
-          <Icon icon="mdi:archive-music-outline" className="header__icon" />
-          <span>生成历史</span>
-        </NavLink>
-
         <button
           className="header__icon-btn"
           onClick={() => themeStore.toggle()}
@@ -45,14 +48,19 @@ const Header = observer(function Header() {
           <Icon icon={themeStore.isLight ? 'mdi:weather-night' : 'mdi:white-balance-sunny'} />
         </button>
 
-        <NavLink to="/library" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
-          <Icon icon="mdi:folder-music-outline" className="header__icon" />
-          <span>本地素材库</span>
-        </NavLink>
-        <NavLink to="/model-settings" className={({ isActive }) => `header__link${isActive ? ' header__link--active' : ''}`}>
-          <Icon icon="mdi:api" className="header__icon" />
-          <span>模型设置</span>
-        </NavLink>
+        {desktopWindow && (
+          <div className="header__window-controls" aria-label="窗口控制">
+            <button className="header__window-btn" onClick={() => window.beatLoopDesktop?.windowControls.minimize()} title="最小化" aria-label="最小化">
+              <Icon icon="mdi:minus" />
+            </button>
+            <button className="header__window-btn" onClick={() => window.beatLoopDesktop?.windowControls.toggleMaximize()} title={desktopWindow.maximized ? '还原窗口' : '最大化'} aria-label={desktopWindow.maximized ? '还原窗口' : '最大化'}>
+              <Icon icon={desktopWindow.maximized ? 'mdi:window-restore' : 'mdi:checkbox-blank-outline'} />
+            </button>
+            <button className="header__window-btn header__window-btn--close" onClick={() => window.beatLoopDesktop?.windowControls.close()} title="关闭" aria-label="关闭">
+              <Icon icon="mdi:close" />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

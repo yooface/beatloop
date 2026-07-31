@@ -15,9 +15,9 @@ import GenerateButton from '../components/generator/GenerateButton';
 import UsageGuide from '../components/results/UsageGuide';
 import DownloadButton from '../components/results/DownloadButton';
 import PianoRoll, { getTrackColor } from '../components/results/PianoRoll';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import GenerationWorkflow from '../components/common/GenerationWorkflow';
 import ErrorAlert from '../components/common/ErrorAlert';
-import { fetchStyles, generateBeat } from '../services/api-client';
+import { createGenerationRequestId, fetchStyles, generateBeat } from '../services/api-client';
 import { aiStore, historyStore, generationStore, playerStore } from '../stores';
 import { takePreviewPlan } from '../services/preview-bridge';
 import type { CompositionPlan, StyleCategory, SubStyle, StyleCategoryGroup, GenerationRequest } from '../types/composition';
@@ -50,6 +50,7 @@ const Generator = observer(function Generator() {
   const selectedKey = `${selectedKeyRoot} ${selectedMode}`;
   const gen = generationStore;
   const [detailPlan, setDetailPlan] = useState<CompositionPlan | null>(null);
+  const [generationRequestId, setGenerationRequestId] = useState<string>();
   const processedResultRef = useRef<unknown>(null);
 
   useEffect(() => {
@@ -119,10 +120,12 @@ const Generator = observer(function Generator() {
       modelId: aiStore.selectedModelId,
       ...(creativeIntentRequest ? { creativeIntent: creativeIntentRequest } : {}),
     };
+    const requestId = createGenerationRequestId();
+    setGenerationRequestId(requestId);
     gen.setLoading();
     processedResultRef.current = null;
     try {
-      const resp = await generateBeat(params);
+      const resp = await generateBeat(params, undefined, requestId);
       gen.setSuccess(resp);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : '生成失败';
@@ -227,9 +230,12 @@ const Generator = observer(function Generator() {
         )}
 
         {gen.state === 'loading' && (
-          <LoadingSpinner
-            message="AI 正在制作 Beat..."
-            subMessage="正在根据风格选择乐器、设计轨道功能并生成 MIDI 草稿"
+          <GenerationWorkflow
+            requestId={generationRequestId}
+            styleName={selectedPreset?.name || selectedSubStyle || undefined}
+            musicKey={selectedKey}
+            bpm={bpm}
+            bars={bars}
           />
         )}
 

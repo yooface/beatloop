@@ -9,17 +9,20 @@
   border-bottom: 1px solid var(--border);
   background: var(--bg-secondary);
   user-select: none;
+  -webkit-app-region: drag;
 
   &--single-mode {
     grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr);
   }
 
   &__brand {
+    justify-self: start;
     min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
     text-decoration: none;
+    -webkit-app-region: no-drag;
   }
 
   &__logo {
@@ -54,6 +57,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
     box-shadow: inset 0 1px 0 var(--border-subtle);
+    -webkit-app-region: no-drag;
   }
 
   &__mode {
@@ -100,6 +104,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
+    -webkit-app-region: no-drag;
   }
 
   &__link {
@@ -185,6 +190,32 @@
     }
   }
 
+  &__window-controls {
+    display: flex;
+    align-self: stretch;
+    margin: 0 -24px 0 2px;
+    border-left: 1px solid var(--border);
+    -webkit-app-region: no-drag;
+  }
+
+  &__window-btn {
+    width: 42px;
+    height: 100%;
+    border: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+    transition: color 0.15s, background 0.15s;
+
+    svg { width: 17px; height: 17px; }
+    &:hover { background: var(--surface-hover); color: var(--text-primary); }
+    &--close:hover { background: #e5484d; color: #fff; }
+  }
+
   &__user {
     max-width: 160px;
     padding: 5px 12px;
@@ -237,6 +268,8 @@
       padding: 0 10px;
       font-size: 12px;
     }
+
+    &__window-controls { margin-right: -14px; }
   }
 }
 
@@ -261,6 +294,9 @@
       flex: 0 0 auto;
       gap: 4px;
     }
+
+    &__window-controls { height: 32px; margin-right: 0; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+    &__window-btn { width: 30px; }
 
     &__quota {
       width: 30px;

@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { getPool } from '../../db/connection';
 import { createProvider } from '../../services/ai/provider-factory';
+import { createProviderFromModel, isCodexCliModel } from '../../services/model.service';
 import {
   buildCompatibleRequest,
   parseCompatibleResponse,
   resolveCompatibleEndpoint,
   type CompatibleApiProtocol,
 } from '../../services/ai/compatible.provider';
+import { PROVIDER_CATALOG, discoverProviderModels, getProviderCatalogItem } from '../../services/ai/provider-catalog.service';
 
 const router = Router();
 
@@ -142,6 +144,27 @@ async function testCompatibleModel(model: any) {
 }
 
 // GET /api/admin/models — list all system models without exposing raw api_key
+router.get('/catalog', (_req, res) => {
+  res.json({
+    providers: PROVIDER_CATALOG.map(({ authType: _authType, listModelsPath: _listModelsPath, ...item }) => item),
+  });
+});
+
+router.post('/catalog/:providerId/models', async (req, res) => {
+  const provider = getProviderCatalogItem(req.params.providerId);
+  const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+  if (!provider) {
+    res.status(404).json({ error: '未找到该厂商配置' });
+    return;
+  }
+  if (!apiKey) {
+    res.status(400).json({ error: '请先填写 API Key' });
+    return;
+  }
+  const result = await discoverProviderModels(provider, apiKey);
+  res.json(result);
+});
+
 router.get('/', async (_req, res) => {
   try {
     const [rows] = await getPool().query(
@@ -197,7 +220,9 @@ router.post('/:id/test', async (req, res) => {
       return;
     }
 
-    const provider = createProvider(model.provider, {
+  const provider = isCodexCliModel(model)
+    ? await createProviderFromModel(model.id)
+    : createProvider(model.provider, {
       apiKey: model.api_key,
       model: model.model_id,
       customEndpoint: model.endpoint_url || undefined,
@@ -232,8 +257,9 @@ router.post('/:id/test', async (req, res) => {
 // POST /api/admin/models — create system model
 router.post('/', async (req, res) => {
   const { name, provider, model_id, api_key, endpoint_url, api_protocol, is_active, sort_order } = req.body;
-  if (!name || !provider || !model_id || !api_key) {
-    res.status(400).json({ error: '名称、提供商、模型ID、API Key 为必填' }); return;
+  const isCodexCli = endpoint_url === 'local://codex-cli';
+  if (!name || !provider || !model_id || (!api_key && !isCodexCli)) {
+    res.status(400).json({ error: isCodexCli ? '名称、提供商和模型为必填' : '名称、提供商、模型ID、API Key 为必填' }); return;
   }
   if (api_protocol && !['chat_completions', 'responses'].includes(api_protocol)) {
     res.status(400).json({ error: '不支持的 API 协议' }); return;
@@ -243,7 +269,7 @@ router.post('/', async (req, res) => {
     const [result] = await getPool().query(
       `INSERT INTO ai_models (name, provider, model_id, api_key, endpoint_url, api_protocol, is_active, sort_order)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [name, provider, model_id, api_key, endpoint_url || null, api_protocol || 'chat_completions', is_active ?? 1, sort_order ?? 0],
+      [name, provider, model_id, api_key || (isCodexCli ? 'local-agent' : ''), endpoint_url || null, api_protocol || 'chat_completions', is_active ?? 1, sort_order ?? 0],
     ) as any;
     res.status(201).json({
       model: {

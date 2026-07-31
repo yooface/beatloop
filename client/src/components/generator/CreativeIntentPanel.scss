@@ -344,11 +344,68 @@
   }
 }
 
+.creative-intent-trigger {
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+
+  &:hover { border-color: var(--accent-primary); background: var(--surface-muted); }
+}
+
+.creative-intent-modal {
+  .ant-modal-content { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); }
+  .ant-modal-body { padding: 0; }
+  .ant-modal-footer { margin: 0; padding: 14px 22px; border-top: 1px solid var(--border); }
+}
+
+.creative-intent--modal {
+  border: 0;
+  border-radius: 0;
+
+  .creative-intent__modal-heading {
+    padding: 22px 24px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+
+    h2 { margin: 1px 0 4px; color: var(--text-primary); font-size: 20px; line-height: 1.25; }
+    p { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+  }
+
+  .creative-intent__content { padding: 20px 24px 24px; gap: 20px; border-top: 0; }
+  .creative-intent__intro { display: none; }
+  .creative-intent__section-heading > span { font-size: 13px; }
+  .creative-intent__mood-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .creative-intent__mood { min-height: 54px; flex-direction: column; gap: 4px; }
+  .creative-intent__section--controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .creative-intent__instrument-grid { max-height: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; overflow: visible; }
+  .creative-intent__instrument { min-height: 42px; justify-content: center; }
+}
+
 @media (max-width: 360px) {
   .creative-intent {
     &__mood-grid,
     &__instrument-grid {
       grid-template-columns: 1fr;
     }
+  }
+}
+
+@media (max-width: 760px) {
+  .creative-intent--modal {
+    .creative-intent__mood-grid,
+    .creative-intent__instrument-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .creative-intent__section--controls { grid-template-columns: 1fr; }
   }
 }
