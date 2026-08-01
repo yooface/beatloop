@@ -52,6 +52,14 @@
     }
   }
 
+  &--daw-error &__daw-drag-feedback {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    border-color: rgba(255, 120, 117, 0.7);
+
+    svg { color: #ff7875; }
+  }
+
   &__daw-drag-feedback {
     pointer-events: none;
     position: absolute;

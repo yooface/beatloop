@@ -62,11 +62,14 @@ function requestMidiBuffer(requestPath, method = 'GET', body) {
 }
 
 async function stageMidiForDrag(payload) {
+  const hasMidiBytes = Array.isArray(payload?.midiBytes) && payload.midiBytes.length > 0;
   const hasResultId = typeof payload?.id === 'string' && payload.id.length > 0;
   const hasPlan = payload?.compositionPlan && typeof payload.compositionPlan === 'object';
-  if (!hasResultId && !hasPlan) throw new Error('没有可拖拽的 MIDI 数据');
+  if (!hasMidiBytes && !hasResultId && !hasPlan) throw new Error('没有可拖拽的 MIDI 数据');
 
-  const midiBuffer = hasResultId
+  const midiBuffer = hasMidiBytes
+    ? Buffer.from(payload.midiBytes)
+    : hasResultId
     ? await requestMidiBuffer(`/api/generate/${encodeURIComponent(payload.id)}/download`)
     : await requestMidiBuffer('/api/generate/download-from-json', 'POST', { compositionPlan: payload.compositionPlan });
   const token = crypto.randomUUID();
