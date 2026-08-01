@@ -23,6 +23,18 @@
     flex-direction: column;
   }
 
+  &[draggable='true'],
+  &[draggable='true'] canvas,
+  &[draggable='true'] &__scroll {
+    cursor: grab !important;
+  }
+
+  &[draggable='true']:active,
+  &[draggable='true']:active canvas,
+  &[draggable='true']:active &__scroll {
+    cursor: grabbing !important;
+  }
+
   &__fs-btn {
     position: absolute;
     top: 8px;

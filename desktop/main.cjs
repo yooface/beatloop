@@ -74,9 +74,10 @@ async function stageMidiForDrag(payload) {
     : await requestMidiBuffer('/api/generate/download-from-json', 'POST', { compositionPlan: payload.compositionPlan });
   const token = crypto.randomUUID();
   const fileName = sanitizeMidiFileName(payload.fileName);
-  const filePath = path.join(getMidiTempDirectory(), `${token}-${fileName}`);
+  const tokenDirectory = path.join(getMidiTempDirectory(), token);
+  const filePath = path.join(tokenDirectory, fileName);
 
-  fs.mkdirSync(getMidiTempDirectory(), { recursive: true });
+  fs.mkdirSync(tokenDirectory, { recursive: true });
   fs.writeFileSync(filePath, midiBuffer);
   stagedMidiFiles.set(token, filePath);
   return { token, fileName };
@@ -86,7 +87,7 @@ function releaseStagedMidi(token) {
   const filePath = stagedMidiFiles.get(token);
   if (!filePath) return;
   stagedMidiFiles.delete(token);
-  try { fs.rmSync(filePath, { force: true }); } catch { /* 临时文件会在系统清理时移除 */ }
+  try { fs.rmSync(path.dirname(filePath), { recursive: true, force: true }); } catch { /* 临时文件会在系统清理时移除 */ }
 }
 
 function delay(milliseconds) {
@@ -259,9 +260,9 @@ ipcMain.on('midi:start-drag', (event, token) => {
   if (!filePath || !fs.existsSync(filePath)) return;
   event.sender.startDrag({
     file: filePath,
-    // Windows 需要一个有效的 NativeImage 才会开始系统级文件拖拽。
-    // 使用 1px 透明图像，既不改变钢琴窗视觉，也不会显示应用 Logo 拖影。
-    icon: nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLk1wAAAABJRU5ErkJggg=='),
+    // Windows 会忽略空白 NativeImage；使用 16px 中性音符图标保证原生拖拽可启动，
+    // 同时避免此前尺寸过大的绿色应用 Logo 拖影。
+    icon: nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADYSURBVDhP1ZI9DsIwDEZ7A07AyIDisPjDTsWGOAQLYmTjCHAP7sDOwsINWJlhQPwMnAClqEBNpVIx8aQMlvz8RYmT5C9oq7Z8N4wJsiCWHSGsO0jJ9pXigKZnWRL0StCTg26I5eagQ9tbiuPQI8iFEOavOhtUZ8BLsHUlVrB1JVawdSXvQvwNh3RUe4BnPTvINorE8UH14BEGtveDPNFDb/HrsgH56erU9j9h5gZBV2+Jx4IMPXVE+tZ78ti6okCQGbFMYnK8mXUKxDUlyP7rxDLiCn+d+At3anBndEhwU98AAAAASUVORK5CYII='),
   });
 });
 ipcMain.on('midi:release', (_event, token) => releaseStagedMidi(token));
