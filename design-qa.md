@@ -47,6 +47,33 @@ final result: passed
 
 ---
 
+# Syne 启动字标视觉验收
+
+- source visual truth path: `D:\Code\Project\beat-inspiration\output\font-samples\beat-loop-font-comparison.png`（第 4 行 Syne）
+- implementation screenshot path: `D:\Code\Project\beat-inspiration\output\splash-theme-qa\light-crop.png`
+- dark implementation screenshot path: `D:\Code\Project\beat-inspiration\output\splash-theme-qa\dark-crop.png`
+- focused comparison evidence: `D:\Code\Project\beat-inspiration\output\splash-theme-qa\syne-reference-vs-implementation.png`
+- viewport: 1500 × 940 CSS px，deviceScaleFactor 1
+- state: Logo 回弹完成，Syne 字标已显现
+
+## Findings
+
+- 字体与排版：正式启动页使用 Syne Variable 640，与选定样例的字重、字距和字形一致；实际字标宽度约 137.5 px，无截断。
+- 间距与布局：保持原有 27 px 字号、20 px Logo 间距和整体居中，不引入额外布局变化。
+- 色彩：亮色保持 `#0a9f49`，暗色保持 `#f4f7f5`。
+- 字体资产：使用 Google Fonts 官方 Syne 可变字体，并内置 SIL OFL 1.1 许可证；旧 Sora 资产已移除。
+- 文案：继续使用 `Beat Loop`，无内容变化。
+
+## Comparison History
+
+1. 用户从真实字体对比板中选择第 4 款 Syne。
+2. 将启动页字体从 Sora 替换为 Syne，其他字号、颜色、间距与动画参数保持不变。
+3. 明暗两版与对比板实际尺寸样例进行同图核对，无可执行的 P0/P1/P2 问题。
+
+final result: passed
+
+---
+
 # 启动动画视觉验收
 
 - source visual truth path: `C:\Users\Administrator\AppData\Local\Temp\codex-clipboard-68a52b9e-a95f-4cbb-9d33-f8a8710efe3f.png`
