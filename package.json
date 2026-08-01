@@ -54,6 +54,10 @@
     "appId": "com.yooface.beatloop",
     "productName": "Beat Loop",
     "asar": false,
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
     "npmRebuild": false,
     "nodeGypRebuild": false,
     "directories": {
