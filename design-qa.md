@@ -44,3 +44,47 @@
 - 修复后结果列表 `clientHeight` 与 `scrollHeight` 均为 343px，6 条结果完整可见。
 
 final result: passed
+
+---
+
+# 启动动画视觉验收
+
+- source visual truth path: `C:\Users\Administrator\AppData\Local\Temp\codex-clipboard-68a52b9e-a95f-4cbb-9d33-f8a8710efe3f.png`
+- implementation screenshot path: `D:\Code\Project\beat-inspiration\output\splash-theme-qa\light.png`
+- dark implementation screenshot path: `D:\Code\Project\beat-inspiration\output\splash-theme-qa\dark.png`
+- full-view comparison evidence: `D:\Code\Project\beat-inspiration\output\splash-theme-qa\comparison-light.png`
+- focused region evidence: `D:\Code\Project\beat-inspiration\output\splash-theme-qa\light-crop.png`、`D:\Code\Project\beat-inspiration\output\splash-theme-qa\dark-crop.png`
+- viewport: 1500 × 940 CSS px，deviceScaleFactor 1
+- source pixels: 1500 × 940
+- implementation pixels: 1500 × 940
+- state: Logo 下压回弹完成，字标已显现，涟漪正在扩散
+
+## Findings
+
+- 字体与排版：字标使用清晰的系统无衬线字体，字重和字号与缩小后的 Logo 形成稳定层级，无换行或截断。
+- 间距与布局：Logo 从约 224 px 收敛至 168 px，字标间距 20 px，组合整体居中；未发现裁切或溢出。
+- 色彩与视觉：已移除大面积径向渐变、底部模糊反射和 Logo 模糊阴影。亮色为纯净浅底，暗色为 `#121212`，两种主题均有足够对比。
+- 图像质量：继续使用项目 512 × 512 官方透明 Logo，未生成替代图形；缩放后边缘清晰。
+- 文案：新增 `Beat Loop` 品牌字标，并在 Logo 回弹完成后淡入。
+
+## Comparison History
+
+1. 初始截图存在 P1 的中心雾化问题：径向渐变、反射和阴影叠加，Logo 周围像覆盖半透明蒙层。
+2. 初始截图存在 P2 的品牌呈现问题：Logo 偏大，动画完成后没有产品名称。
+3. 修复后完全移除雾化层和反射，缩小 Logo，增加延后出现的 `Beat Loop` 字标。
+4. 亮色与暗色最终关键帧复核后，无可执行的 P0/P1/P2 问题。
+
+## Focused Region Comparison
+
+中心区域需要单独放大检查，因为全屏截图中的 Logo 和字标较小。放大结果确认 Logo 边缘、字标抗锯齿、主题对比和 20 px 垂直间距均正常。
+
+## Implementation Checklist
+
+- [x] 移除中心雾状渐变
+- [x] 移除底部模糊反射
+- [x] 缩小 Logo
+- [x] Logo 回弹后显示 `Beat Loop`
+- [x] 适配亮色与暗色主题
+- [x] 检查 1500 × 940 实际渲染关键帧
+
+final result: passed

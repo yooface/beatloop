@@ -19,23 +19,17 @@
 
     :root {
       --surface-bg: #fafbf8;
-      --stage-glow: rgba(24, 185, 85, .09);
-      --stage-edge: rgba(250, 251, 248, 0);
-      --ripple-primary: rgba(24, 185, 85, .30);
-      --ripple-secondary: rgba(24, 185, 85, .20);
-      --reflection-bg: rgba(24, 185, 85, .09);
-      --logo-shadow: rgba(22, 142, 67, .18);
+      --wordmark-color: #171a18;
+      --ripple-primary: rgba(17, 190, 79, .24);
+      --ripple-secondary: rgba(17, 190, 79, .14);
     }
 
     :root[data-theme='dark'] {
       color-scheme: dark;
       --surface-bg: #121212;
-      --stage-glow: rgba(29, 185, 84, .14);
-      --stage-edge: rgba(18, 18, 18, 0);
-      --ripple-primary: rgba(30, 215, 96, .38);
-      --ripple-secondary: rgba(30, 215, 96, .24);
-      --reflection-bg: rgba(29, 185, 84, .13);
-      --logo-shadow: rgba(0, 0, 0, .38);
+      --wordmark-color: #f4f7f5;
+      --ripple-primary: rgba(30, 215, 96, .34);
+      --ripple-secondary: rgba(30, 215, 96, .19);
     }
 
     * {
@@ -79,33 +73,42 @@
     .stage {
       position: absolute;
       inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .mark {
+      position: relative;
       display: grid;
+      width: clamp(148px, 11.2vw, 168px);
+      height: clamp(148px, 11.2vw, 168px);
       place-items: center;
-      background: radial-gradient(
-        circle at 50% 48%,
-        var(--stage-glow),
-        var(--stage-edge) 34%
-      );
     }
 
     .logo {
       position: relative;
       z-index: 3;
-      width: clamp(180px, 15vw, 224px);
-      height: clamp(180px, 15vw, 224px);
+      width: 100%;
+      height: 100%;
       object-fit: contain;
-      filter: drop-shadow(0 16px 24px var(--logo-shadow));
       opacity: 0;
       transform: scale(.94);
-      will-change: transform, opacity, filter;
+      will-change: transform, opacity;
     }
 
     .ripple {
       position: absolute;
       z-index: 1;
-      width: clamp(176px, 15vw, 224px);
-      height: clamp(176px, 15vw, 224px);
-      border: 2px solid var(--ripple-primary);
+      inset: 0;
+      border: 1.5px solid var(--ripple-primary);
       border-radius: 50%;
       opacity: 0;
       will-change: transform, opacity;
@@ -115,17 +118,17 @@
       border: 1px solid var(--ripple-secondary);
     }
 
-    .reflection {
-      position: absolute;
-      z-index: 0;
-      width: 210px;
-      height: 54px;
-      margin-top: 300px;
-      border-radius: 50%;
-      background: var(--reflection-bg);
-      filter: blur(14px);
+    .wordmark {
+      color: var(--wordmark-color);
+      font-family: Inter, "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      font-size: clamp(23px, 1.8vw, 27px);
+      font-weight: 650;
+      letter-spacing: -.025em;
+      line-height: 1;
       opacity: 0;
-      transform: scaleX(.42);
+      transform: translateY(7px);
+      transition: color .24s ease;
+      will-change: transform, opacity;
     }
   </style>
   <script src="../node_modules/gsap/dist/gsap.min.js"></script>
@@ -133,10 +136,14 @@
 <body>
   <main class="surface" aria-label="Beat Loop 正在启动">
     <div class="stage">
-      <div class="reflection"></div>
-      <div class="ripple"></div>
-      <div class="ripple secondary"></div>
-      <img class="logo" src="icon.png" alt="Beat Loop">
+      <div class="brand">
+        <div class="mark">
+          <div class="ripple"></div>
+          <div class="ripple secondary"></div>
+          <img class="logo" src="icon.png" alt="Beat Loop">
+        </div>
+        <div class="wordmark">Beat Loop</div>
+      </div>
     </div>
   </main>
   <script>
@@ -148,7 +155,7 @@
         opacity: 1,
         scale: 1,
       });
-      gsap.set('.reflection', { opacity: 1, scaleX: .76 });
+      gsap.set('.wordmark', { opacity: 1, y: 0 });
     } else {
       gsap.timeline({ defaults: { overwrite: 'auto' } })
         .to('.logo', {
@@ -157,12 +164,6 @@
           duration: .48,
           ease: 'power3.out',
         }, .12)
-        .to('.reflection', {
-          opacity: 1,
-          scaleX: .76,
-          duration: .56,
-          ease: 'sine.out',
-        }, .22)
         .to('.logo', {
           y: 6,
           scaleY: .97,
@@ -174,7 +175,13 @@
           scaleY: 1,
           duration: .30,
           ease: 'back.out(1.22)',
-        }, .80);
+        }, .80)
+        .to('.wordmark', {
+          opacity: 1,
+          y: 0,
+          duration: .42,
+          ease: 'power2.out',
+        }, 1.02);
 
       rippleTweens.push(
         gsap.fromTo('.ripple:not(.secondary)',
