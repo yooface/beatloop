@@ -15,6 +15,7 @@ import CreativeIntentPanel, {
 import GenerateButton from '../components/generator/GenerateButton';
 import PianoRoll from '../components/results/PianoRoll';
 import GenerationWorkflow from '../components/common/GenerationWorkflow';
+import ErrorAlert from '../components/common/ErrorAlert';
 import { aiStore, historyStore, midiIdeasStore, playerStore } from '../stores';
 import { createGenerationRequestId, fetchStyles, generateMidiIdeas } from '../services/api-client';
 import { ideaIdFromHistoryItem, takeIdeaHistoryGroup } from '../services/midi-ideas-bridge';
@@ -267,6 +268,7 @@ const MidiIdeas = observer(function MidiIdeas() {
   const [creativeIntent, setCreativeIntent] = useState<CreativeIntentValue>(() => toCreativeIntentValue(savedContext?.creativeIntent));
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(savedContext?.selectedIdeaId || null);
   const [generationRequestId, setGenerationRequestId] = useState<string>();
+  const [generationError, setGenerationError] = useState<string | null>(null);
   const [midiView, setMidiView] = useState<'overview' | string>('overview');
   const [expandedIdeaSection, setExpandedIdeaSection] = useState<string | null>('production');
   const [drumPreviewLoading, setDrumPreviewLoading] = useState(false);
@@ -506,6 +508,7 @@ const MidiIdeas = observer(function MidiIdeas() {
     if (!selectedSubStyle || !aiStore.selectedModelId) return;
     const requestId = createGenerationRequestId();
     setGenerationRequestId(requestId);
+    setGenerationError(null);
     midiIdeasStore.setLoading();
     setSelectedIdeaId(null);
     setMidiView('overview');
@@ -545,8 +548,8 @@ const MidiIdeas = observer(function MidiIdeas() {
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : '生成失败';
-      midiIdeasStore.clearError();
-      message.error(errorMessage);
+      midiIdeasStore.setError(errorMessage);
+      setGenerationError(errorMessage);
     } finally {}
   };
 
@@ -608,7 +611,11 @@ const MidiIdeas = observer(function MidiIdeas() {
           />
         )}
 
-        {!midiIdeasStore.loading && ideas.length === 0 && !midiIdeasStore.error && (
+        {!midiIdeasStore.loading && generationError && (
+          <ErrorAlert message={generationError} onRetry={() => { void handleGenerate(); }} />
+        )}
+
+        {!midiIdeasStore.loading && ideas.length === 0 && !midiIdeasStore.error && !generationError && (
           <div className="midi-ideas-page__idle">
             <img src={logoUrl} alt="Beat Loop" className="midi-ideas-page__logo" />
             <div className="midi-ideas-page__idle-title">选择一种风格，获取旋律灵感</div>
