@@ -10,7 +10,7 @@ Beat Loop 是一款面向 Hip-Hop 制作的桌面 MIDI 灵感工具。选择风�
 
 | 平台 | 文件 | 说明 |
 | --- | --- | --- |
-| Windows 10/11 | `Beat Loop Setup 0.1.0.exe` | 安装版，支持自定义安装目录 |
+| Windows 10/11 | `Beat-Loop-Setup-0.1.0.exe` | 安装版，支持自定义安装目录 |
 
 macOS 版本正在准备中，本次 Release 暂不提供 macOS 下载。后续完成签名与公证后再单独发布。
 
