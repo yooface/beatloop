@@ -3,7 +3,7 @@ import { Stage, Layer, Rect, Text, Line } from 'react-konva';
 import { Icon } from '@iconify/react';
 import { observer } from 'mobx-react-lite';
 import { themeStore } from '../../stores/theme.store';
-import type { CompositionTrack } from '../../types/composition';
+import type { CompositionPlan, CompositionTrack } from '../../types/composition';
 import './PianoRoll.scss';
 
 interface Props {
@@ -15,6 +15,9 @@ interface Props {
   playheadBeat?: number;
   showPlayhead?: boolean;
   fillHeight?: boolean;
+  midiId?: string;
+  midiFileName?: string;
+  compositionPlan?: CompositionPlan;
 }
 
 const KEY_WIDTH = 80;
@@ -270,7 +273,7 @@ const PianoRollContent = observer(function PianoRollContent({
       {fullscreen && (
         <div className="piano-roll__full-header">
           <span>{filterTrack ? `${filterTrack} - MIDI 钢琴窗` : '总览 - MIDI 钢琴窗'}</span>
-          <button className="piano-roll__full-close" onClick={onCloseFull}>
+          <button className="piano-roll__full-close" onClick={onCloseFull} onDragStart={event => event.stopPropagation()}>
             <Icon icon="mdi:fullscreen-exit" /> 退出全屏
           </button>
         </div>
@@ -329,7 +332,7 @@ const PianoRollContent = observer(function PianoRollContent({
                   {index + 1}
                 </span>
               ))}
-              <div className="piano-roll__zoom-control" title="调整 MIDI 宽度">
+              <div className="piano-roll__zoom-control" title="调整 MIDI 宽度" onDragStart={event => event.stopPropagation()}>
                 <button type="button" aria-label="缩小 MIDI 宽度" onClick={() => adjustZoom(-8)}>
                   <Icon icon="mdi:minus" />
                 </button>
@@ -429,18 +432,78 @@ const PianoRollContent = observer(function PianoRollContent({
 
 const PianoRoll = observer(function PianoRoll(props: Props) {
   const [fullscreen, setFullscreen] = useState(false);
+  const [dragToken, setDragToken] = useState<string>();
+  const [isStagingMidi, setIsStagingMidi] = useState(false);
+  const [isDraggingMidi, setIsDraggingMidi] = useState(false);
+  const isDesktop = Boolean(window.beatLoopDesktop?.midi);
+  const resolvedFileName = props.midiFileName || 'beat-loop.mid';
+
+  useEffect(() => {
+    if (!isDesktop || (!props.midiId && !props.compositionPlan)) return undefined;
+
+    let active = true;
+    let stagedToken: string | undefined;
+    setDragToken(undefined);
+    setIsStagingMidi(true);
+
+    void window.beatLoopDesktop?.midi.stage({
+      id: props.midiId,
+      fileName: resolvedFileName,
+      compositionPlan: props.midiId ? undefined : props.compositionPlan,
+    }).then(result => {
+      stagedToken = result.token;
+      if (active) setDragToken(result.token);
+      else window.beatLoopDesktop?.midi.release(result.token);
+    }).catch(() => {
+      if (active) setDragToken(undefined);
+    }).finally(() => {
+      if (active) setIsStagingMidi(false);
+    });
+
+    return () => {
+      active = false;
+      if (stagedToken) window.beatLoopDesktop?.midi.release(stagedToken);
+    };
+  }, [isDesktop, props.midiId, props.compositionPlan, resolvedFileName]);
+
+  const handleDragStart = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!dragToken) {
+      event.preventDefault();
+      return;
+    }
+    event.dataTransfer.effectAllowed = 'copy';
+    event.dataTransfer.setData('text/plain', resolvedFileName);
+    setIsDraggingMidi(true);
+    window.beatLoopDesktop?.midi.startDrag(dragToken);
+  };
+
+  const handleDragEnd = () => setIsDraggingMidi(false);
 
   if (fullscreen) {
     return (
-      <div className="piano-roll piano-roll--fullscreen">
+      <div
+        className={`piano-roll piano-roll--fullscreen${dragToken ? ' piano-roll--daw-ready' : ''}${isStagingMidi ? ' piano-roll--daw-staging' : ''}${isDraggingMidi ? ' piano-roll--daw-dragging' : ''}`}
+        draggable={Boolean(dragToken)}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        title={dragToken ? '拖动钢琴窗至 DAW，即可导入 MIDI' : undefined}
+      >
+        {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon="mdi:file-music-outline" /><span>{isDraggingMidi ? resolvedFileName : '拖到 DAW 导入 MIDI'}</span></div>}
         <PianoRollContent {...props} fullscreen onCloseFull={() => setFullscreen(false)} />
       </div>
     );
   }
 
   return (
-    <div className={`piano-roll${props.fillHeight ? ' piano-roll--fill-height' : ''}`}>
-      <button className="piano-roll__fs-btn" title="全屏" onClick={() => setFullscreen(true)}>
+    <div
+      className={`piano-roll${props.fillHeight ? ' piano-roll--fill-height' : ''}${dragToken ? ' piano-roll--daw-ready' : ''}${isStagingMidi ? ' piano-roll--daw-staging' : ''}${isDraggingMidi ? ' piano-roll--daw-dragging' : ''}`}
+      draggable={Boolean(dragToken)}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      title={dragToken ? '拖动钢琴窗至 DAW，即可导入 MIDI' : undefined}
+    >
+      {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon="mdi:file-music-outline" /><span>{isDraggingMidi ? resolvedFileName : '拖到 DAW 导入 MIDI'}</span></div>}
+      <button className="piano-roll__fs-btn" title="全屏" onClick={() => setFullscreen(true)} onDragStart={event => event.stopPropagation()}>
         <Icon icon="mdi:fullscreen" />
       </button>
       <PianoRollContent {...props} />

@@ -9,5 +9,10 @@ interface Window {
       close: () => Promise<void>;
       onStateChange: (callback: (state: { maximized: boolean }) => void) => () => void;
     };
+    midi: {
+      stage: (payload: { id?: string; fileName?: string; compositionPlan?: unknown }) => Promise<{ token: string; fileName: string }>;
+      startDrag: (token: string) => void;
+      release: (token: string) => void;
+    };
   };
 }

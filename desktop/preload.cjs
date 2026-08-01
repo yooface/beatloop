@@ -14,4 +14,9 @@ contextBridge.exposeInMainWorld('beatLoopDesktop', {
       return () => ipcRenderer.removeListener('window:state', listener);
     },
   },
+  midi: {
+    stage: payload => ipcRenderer.invoke('midi:stage', payload),
+    startDrag: token => ipcRenderer.send('midi:start-drag', token),
+    release: token => ipcRenderer.send('midi:release', token),
+  },
 });

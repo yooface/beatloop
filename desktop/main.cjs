@@ -1,4 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain, nativeTheme } = require('electron');
+const crypto = require('crypto');
 const { fork } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -9,6 +10,81 @@ const desktopServerUrl = `http://127.0.0.1:${desktopServerPort}`;
 let serverProcess;
 let mainWindow;
 let splashWindow;
+const stagedMidiFiles = new Map();
+
+function getMidiTempDirectory() {
+  return path.join(app.getPath('temp'), 'beat-loop-midi');
+}
+
+function sanitizeMidiFileName(fileName) {
+  const fallback = 'beat-loop.mid';
+  const baseName = path.basename(String(fileName || fallback))
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+    .slice(0, 120) || fallback;
+  return baseName.toLowerCase().endsWith('.mid') ? baseName : `${baseName}.mid`;
+}
+
+function requestMidiBuffer(requestPath, method = 'GET', body) {
+  return new Promise((resolve, reject) => {
+    const payload = body ? Buffer.from(JSON.stringify(body)) : undefined;
+    const request = http.request({
+      hostname: '127.0.0.1',
+      port: desktopServerPort,
+      path: requestPath,
+      method,
+      headers: payload ? {
+        'Content-Type': 'application/json',
+        'Content-Length': payload.length,
+      } : undefined,
+    }, response => {
+      const chunks = [];
+      let byteLength = 0;
+      response.on('data', chunk => {
+        byteLength += chunk.length;
+        if (byteLength > 16 * 1024 * 1024) {
+          request.destroy(new Error('MIDI 文件过大'));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      response.on('end', () => {
+        if (response.statusCode !== 200) {
+          reject(new Error(`MIDI 暂存失败（${response.statusCode || '未知错误'}）`));
+          return;
+        }
+        resolve(Buffer.concat(chunks));
+      });
+    });
+    request.on('error', reject);
+    if (payload) request.write(payload);
+    request.end();
+  });
+}
+
+async function stageMidiForDrag(payload) {
+  const hasResultId = typeof payload?.id === 'string' && payload.id.length > 0;
+  const hasPlan = payload?.compositionPlan && typeof payload.compositionPlan === 'object';
+  if (!hasResultId && !hasPlan) throw new Error('没有可拖拽的 MIDI 数据');
+
+  const midiBuffer = hasResultId
+    ? await requestMidiBuffer(`/api/generate/${encodeURIComponent(payload.id)}/download`)
+    : await requestMidiBuffer('/api/generate/download-from-json', 'POST', { compositionPlan: payload.compositionPlan });
+  const token = crypto.randomUUID();
+  const fileName = sanitizeMidiFileName(payload.fileName);
+  const filePath = path.join(getMidiTempDirectory(), `${token}-${fileName}`);
+
+  fs.mkdirSync(getMidiTempDirectory(), { recursive: true });
+  fs.writeFileSync(filePath, midiBuffer);
+  stagedMidiFiles.set(token, filePath);
+  return { token, fileName };
+}
+
+function releaseStagedMidi(token) {
+  const filePath = stagedMidiFiles.get(token);
+  if (!filePath) return;
+  stagedMidiFiles.delete(token);
+  try { fs.rmSync(filePath, { force: true }); } catch { /* 临时文件会在系统清理时移除 */ }
+}
 
 function delay(milliseconds) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -174,5 +250,18 @@ ipcMain.handle('window:toggle-maximize', () => {
 });
 ipcMain.handle('window:close', () => mainWindow?.close());
 ipcMain.handle('theme:set', (_event, theme) => writeDesktopTheme(theme));
+ipcMain.handle('midi:stage', (_event, payload) => stageMidiForDrag(payload));
+ipcMain.on('midi:start-drag', (event, token) => {
+  const filePath = stagedMidiFiles.get(token);
+  if (!filePath || !fs.existsSync(filePath)) return;
+  event.sender.startDrag({
+    file: filePath,
+    icon: path.join(app.getAppPath(), 'desktop', 'icon.png'),
+  });
+});
+ipcMain.on('midi:release', (_event, token) => releaseStagedMidi(token));
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('before-quit', () => { if (serverProcess && !serverProcess.killed) serverProcess.kill(); });
+app.on('before-quit', () => {
+  if (serverProcess && !serverProcess.killed) serverProcess.kill();
+  for (const token of stagedMidiFiles.keys()) releaseStagedMidi(token);
+});

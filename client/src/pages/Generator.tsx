@@ -366,6 +366,9 @@ const Generator = observer(function Generator() {
                 filterTrack={midiView === 'overview' ? undefined : midiView}
                 playheadBeat={detailUsesCurrentPlayer ? playerStore.currentBeat : 0}
                 showPlayhead={detailUsesCurrentPlayer}
+                midiId={gen.result && activePlan === gen.result.compositionPlan ? gen.result.id : undefined}
+                midiFileName={gen.result && activePlan === gen.result.compositionPlan ? gen.result.fileName : undefined}
+                compositionPlan={activePlan}
               />
             </section>
           </div>
