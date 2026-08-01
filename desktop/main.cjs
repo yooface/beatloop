@@ -259,7 +259,9 @@ ipcMain.on('midi:start-drag', (event, token) => {
   if (!filePath || !fs.existsSync(filePath)) return;
   event.sender.startDrag({
     file: filePath,
-    icon: nativeImage.createEmpty(),
+    // Windows 需要一个有效的 NativeImage 才会开始系统级文件拖拽。
+    // 使用 1px 透明图像，既不改变钢琴窗视觉，也不会显示应用 Logo 拖影。
+    icon: nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLk1wAAAABJRU5ErkJggg=='),
   });
 });
 ipcMain.on('midi:release', (_event, token) => releaseStagedMidi(token));

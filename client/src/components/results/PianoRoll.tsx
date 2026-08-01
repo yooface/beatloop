@@ -445,9 +445,6 @@ const PianoRollContent = observer(function PianoRollContent({
 const PianoRoll = observer(function PianoRoll(props: Props) {
   const [fullscreen, setFullscreen] = useState(false);
   const [dragToken, setDragToken] = useState<string>();
-  const [isStagingMidi, setIsStagingMidi] = useState(false);
-  const [isDraggingMidi, setIsDraggingMidi] = useState(false);
-  const [midiDragError, setMidiDragError] = useState(false);
   const isDesktop = Boolean(window.beatLoopDesktop?.midi);
   const resolvedFileName = props.midiFileName || 'beat-loop.mid';
 
@@ -457,8 +454,6 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
     let active = true;
     let stagedToken: string | undefined;
     setDragToken(undefined);
-    setIsStagingMidi(true);
-    setMidiDragError(false);
 
     void fetchMidiBytesForDrag(props.midiId, props.compositionPlan).then(midiBytes => window.beatLoopDesktop?.midi.stage({
       fileName: resolvedFileName,
@@ -469,12 +464,7 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
       if (active) setDragToken(result.token);
       else window.beatLoopDesktop?.midi.release(result.token);
     }).catch(() => {
-      if (active) {
-        setDragToken(undefined);
-        setMidiDragError(true);
-      }
-    }).finally(() => {
-      if (active) setIsStagingMidi(false);
+      if (active) setDragToken(undefined);
     });
 
     return () => {
@@ -490,22 +480,17 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
     }
     // Electron 需要取消浏览器的默认拖拽，再由主进程发起真实文件拖放。
     event.preventDefault();
-    setIsDraggingMidi(true);
     window.beatLoopDesktop?.midi.startDrag(dragToken);
   };
-
-  const handleDragEnd = () => setIsDraggingMidi(false);
 
   if (fullscreen) {
     return (
       <div
-        className={`piano-roll piano-roll--fullscreen${dragToken ? ' piano-roll--daw-ready' : ''}${isStagingMidi ? ' piano-roll--daw-staging' : ''}${isDraggingMidi ? ' piano-roll--daw-dragging' : ''}${midiDragError ? ' piano-roll--daw-error' : ''}`}
+        className="piano-roll piano-roll--fullscreen"
         draggable={Boolean(dragToken)}
         onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
         title={dragToken ? '拖动钢琴窗至 DAW，即可导入 MIDI' : undefined}
       >
-        {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon={midiDragError ? 'mdi:alert-circle-outline' : 'mdi:file-music-outline'} /><span>{midiDragError ? 'MIDI 准备失败，请重新生成后再试' : '拖到 DAW 中导入 MIDI'}</span></div>}
         <PianoRollContent {...props} fullscreen onCloseFull={() => setFullscreen(false)} />
       </div>
     );
@@ -513,13 +498,11 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
 
   return (
     <div
-      className={`piano-roll${props.fillHeight ? ' piano-roll--fill-height' : ''}${dragToken ? ' piano-roll--daw-ready' : ''}${isStagingMidi ? ' piano-roll--daw-staging' : ''}${isDraggingMidi ? ' piano-roll--daw-dragging' : ''}${midiDragError ? ' piano-roll--daw-error' : ''}`}
+      className={`piano-roll${props.fillHeight ? ' piano-roll--fill-height' : ''}`}
       draggable={Boolean(dragToken)}
       onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
       title={dragToken ? '拖动钢琴窗至 DAW，即可导入 MIDI' : undefined}
     >
-      {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon={midiDragError ? 'mdi:alert-circle-outline' : 'mdi:file-music-outline'} /><span>{midiDragError ? 'MIDI 准备失败，请重新生成后再试' : '拖到 DAW 中导入 MIDI'}</span></div>}
       <button className="piano-roll__fs-btn" title="全屏" onClick={() => setFullscreen(true)} onDragStart={event => event.stopPropagation()}>
         <Icon icon="mdi:fullscreen" />
       </button>
