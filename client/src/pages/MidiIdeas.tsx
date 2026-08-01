@@ -199,9 +199,9 @@ async function fetchDrumPreviewKits(styleId: string, bars: number): Promise<Drum
 
 function loopTypeLabel(value?: string): string {
   if (value === 'chord_melody') return '和弦旋律';
-  if (value === 'mixed_batch') return '混合灵感';
-  if (value === 'arp_loop') return '分解和弦';
-  if (value === 'hook_melody') return '单线条旋律';
+  if (value === 'mixed_batch') return '自动探索';
+  if (value === 'arp_loop') return '琶音 Loop';
+  if (value === 'hook_melody') return '旋律 Hook';
   return '-';
 }
 

@@ -161,10 +161,10 @@ const DEFAULT_GM_POOL: GMInstrumentPool = {
 };
 
 const LOOP_TYPE_LABELS: Record<IdeaLoopType | 'mixed_batch', string> = {
-  hook_melody: 'Hook Melody',
-  arp_loop: 'Arp Loop',
-  chord_melody: 'Chord Melody',
-  mixed_batch: 'Mixed Batch',
+  hook_melody: 'Melodic Hook',
+  arp_loop: 'Arpeggiated Loop',
+  chord_melody: 'Chord-Melody',
+  mixed_batch: 'Auto Explore',
 };
 
 const LOOP_TYPE_LAYOUT: Record<IdeaLoopType, ReferenceLayout> = {
