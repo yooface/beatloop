@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, nativeTheme } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, nativeTheme, nativeImage } = require('electron');
 const crypto = require('crypto');
 const { fork } = require('child_process');
 const fs = require('fs');
@@ -259,7 +259,7 @@ ipcMain.on('midi:start-drag', (event, token) => {
   if (!filePath || !fs.existsSync(filePath)) return;
   event.sender.startDrag({
     file: filePath,
-    icon: path.join(app.getAppPath(), 'desktop', 'icon.png'),
+    icon: nativeImage.createEmpty(),
   });
 });
 ipcMain.on('midi:release', (_event, token) => releaseStagedMidi(token));

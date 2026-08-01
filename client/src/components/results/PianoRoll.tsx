@@ -505,7 +505,7 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
         onDragEnd={handleDragEnd}
         title={dragToken ? '拖动钢琴窗至 DAW，即可导入 MIDI' : undefined}
       >
-        {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon={midiDragError ? 'mdi:alert-circle-outline' : 'mdi:file-music-outline'} /><span>{midiDragError ? 'MIDI 准备失败，请重新生成后再试' : isDraggingMidi ? resolvedFileName : '拖到 DAW 导入 MIDI'}</span></div>}
+        {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon={midiDragError ? 'mdi:alert-circle-outline' : 'mdi:file-music-outline'} /><span>{midiDragError ? 'MIDI 准备失败，请重新生成后再试' : '拖到 DAW 中导入 MIDI'}</span></div>}
         <PianoRollContent {...props} fullscreen onCloseFull={() => setFullscreen(false)} />
       </div>
     );
@@ -519,7 +519,7 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
       onDragEnd={handleDragEnd}
       title={dragToken ? '拖动钢琴窗至 DAW，即可导入 MIDI' : undefined}
     >
-      {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon={midiDragError ? 'mdi:alert-circle-outline' : 'mdi:file-music-outline'} /><span>{midiDragError ? 'MIDI 准备失败，请重新生成后再试' : isDraggingMidi ? resolvedFileName : '拖到 DAW 导入 MIDI'}</span></div>}
+      {isDesktop && <div className="piano-roll__daw-drag-feedback"><Icon icon={midiDragError ? 'mdi:alert-circle-outline' : 'mdi:file-music-outline'} /><span>{midiDragError ? 'MIDI 准备失败，请重新生成后再试' : '拖到 DAW 中导入 MIDI'}</span></div>}
       <button className="piano-roll__fs-btn" title="全屏" onClick={() => setFullscreen(true)} onDragStart={event => event.stopPropagation()}>
         <Icon icon="mdi:fullscreen" />
       </button>

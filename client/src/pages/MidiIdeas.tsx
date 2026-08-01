@@ -801,6 +801,7 @@ const MidiIdeas = observer(function MidiIdeas() {
                 playheadBeat={isSelectedIdeaInPlayer ? playerStore.currentBeat : 0}
                 showPlayhead={isSelectedIdeaInPlayer}
                 fillHeight
+                compositionPlan={activePlan}
               />
             </section>
           </section>
