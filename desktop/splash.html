@@ -17,9 +17,17 @@
       initial-value: 0%;
     }
 
+    @font-face {
+      font-family: "Sora";
+      src: url("fonts/Sora-Variable.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 100 800;
+      font-display: block;
+    }
+
     :root {
       --surface-bg: #fafbf8;
-      --wordmark-color: #171a18;
+      --wordmark-color: #0a9f49;
       --ripple-primary: rgba(17, 190, 79, .24);
       --ripple-secondary: rgba(17, 190, 79, .14);
     }
@@ -120,10 +128,10 @@
 
     .wordmark {
       color: var(--wordmark-color);
-      font-family: Inter, "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      font-family: "Sora", "Segoe UI", sans-serif;
       font-size: clamp(23px, 1.8vw, 27px);
-      font-weight: 650;
-      letter-spacing: -.025em;
+      font-weight: 640;
+      letter-spacing: -.035em;
       line-height: 1;
       opacity: 0;
       transform: translateY(7px);
