@@ -90,7 +90,7 @@ export default function PromptEditor() {
         <span className="prompt-editor__hint">每次保存自动记录版本，可回退到历史版本</span>
         <Button icon={<ReloadOutlined />} onClick={loadPrompts} loading={loading}>刷新</Button>
       </div>
-      <Row gutter={[16, 16]}>
+      <Row gutter={[0, 16]}>
         {prompts.map(p => (
           <Col key={p.id} span={24}>
             <Card title={<Space><span style={{ fontWeight: 600 }}>{p.name}</span><Tag>{p.id}</Tag><Tag color="blue">v{p.version}</Tag></Space>}
