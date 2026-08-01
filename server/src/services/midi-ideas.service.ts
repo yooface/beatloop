@@ -1473,10 +1473,14 @@ export function midiIdeaToPlan(idea: MidiIdea, req: MidiIdeaGenerateRequest, gen
 }
 
 export function attachMidiToIdeas(ideas: MidiIdea[], _req: MidiIdeaGenerateRequest): MidiIdea[] {
-  return ideas.map(idea => ({
-    ...idea,
-    fileName: `${idea.title.replace(/[^a-z0-9]+/gi, '_')}_${idea.key.replace(/\s+/g, '_')}_${idea.bpm}bpm.mid`,
-  }));
+  return ideas.map(idea => {
+    const instrumentName = idea.instrument?.programName || idea.title || 'Instrument';
+    const safeInstrumentName = instrumentName.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'Instrument';
+    return {
+      ...idea,
+      fileName: `${safeInstrumentName}_${idea.key.replace(/\s+/g, '_')}_${idea.bpm}bpm.mid`,
+    };
+  });
 }
 
 export async function generateMidiIdeas(

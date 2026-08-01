@@ -209,6 +209,12 @@ function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
   const details = plan.ideaDetails;
   const melodicTrack = plan.tracks.find(track => track.type === 'melody') || plan.tracks[0];
   const contextTrack = plan.tracks.find(track => track.type === 'chords' && track !== melodicTrack);
+  const instrumentName = details?.primaryInstrument?.programName
+    || melodicTrack?.programName
+    || melodicTrack?.instrument?.programName
+    || melodicTrack?.instrument?.name
+    || 'Instrument';
+  const safeInstrumentName = instrumentName.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'Instrument';
   return {
     id: ideaIdFromHistoryItem(item, index),
     historyId: item.id,
@@ -244,7 +250,7 @@ function historyItemToIdea(item: HistoryItem, index: number): MidiIdea {
     chordProgression: plan.chordProgression || [],
     melodyNotes: melodicTrack?.notes || [],
     chordNotes: contextTrack?.notes,
-    fileName: `${item.subStyle}_${item.key.replace(/\s+/g, '_')}_${item.bpm}bpm.mid`,
+    fileName: `${safeInstrumentName}_${item.key.replace(/\s+/g, '_')}_${item.bpm}bpm.mid`,
   };
 }
 
