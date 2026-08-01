@@ -62,7 +62,7 @@
     "nodeGypRebuild": false,
     "directories": {
       "app": "desktop-app",
-      "output": "release"
+      "output": "release-latest"
     },
     "win": {
       "icon": "desktop/icon.ico",
