@@ -61,3 +61,4 @@ coverage/
 
 last_plan.json
 debug/
+release*
