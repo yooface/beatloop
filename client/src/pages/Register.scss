@@ -27,7 +27,9 @@
 
   &__brand-name {
     font-size: 18px;
-    font-weight: 600;
+    font-family: var(--font-brand);
+    font-weight: 640;
+    letter-spacing: -0.035em;
     color: var(--text-primary);
   }
 

@@ -1,4 +1,12 @@
 /* Beat Loop global theme tokens */
+@font-face {
+  font-family: 'Syne';
+  src: url('../../../desktop/fonts/Syne-Variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
 *,
 *::before,
 *::after {
@@ -9,6 +17,7 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --font-brand: 'Syne', 'Segoe UI', sans-serif;
   --bg-primary: #121212;
   --bg-secondary: #1E1E1E;
   --bg-tertiary: #282828;
@@ -58,6 +67,7 @@
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
+  --font-brand: 'Syne', 'Segoe UI', sans-serif;
   --bg-primary: #FFFFFF;
   --bg-secondary: #FFFFFF;
   --bg-tertiary: #ECEDE8;

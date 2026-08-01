@@ -34,7 +34,9 @@
   &__title {
     color: var(--text-logo-primary);
     font-size: 17px;
-    font-weight: 700;
+    font-family: var(--font-brand);
+    font-weight: 640;
+    letter-spacing: -0.035em;
   }
 
   &__local {
