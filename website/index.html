@@ -1,12 +1,249 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Prototype</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Beat Loop 是一款面向 Hip-Hop 制作的桌面 MIDI 工具。选择风格、调整 BPM 和调式，生成多组 Beat 灵感，试听、下载或拖进 DAW。" />
+    <link rel="canonical" href="https://beatloop.cc/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Beat Loop" />
+    <meta property="og:title" content="Beat Loop — 选择风格，生成 Beat 灵感" />
+    <meta property="og:description" content="从风格库选择方向，调整 BPM、调式和小节数，生成可以试听、下载和拖进 DAW 的 MIDI 灵感。" />
+    <meta property="og:url" content="https://beatloop.cc/" />
+    <meta property="og:image" content="https://beatloop.cc/assets/home-beat-inspiration-light.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Beat Loop — 选择风格，生成 Beat 灵感" />
+    <meta name="twitter:description" content="面向 Hip-Hop 制作的桌面 MIDI 工具。" />
+    <link rel="icon" href="/assets/beat-loop-logo.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>Beat Loop — 选择风格，生成 Beat 灵感</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Beat Loop",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "description": "选择风格、调整 BPM 和调式，生成多组可以试听、下载和拖进 DAW 的 MIDI 灵感。",
+        "url": "https://beatloop.cc/",
+        "downloadUrl": "https://github.com/yooface/beatloop/releases",
+        "softwareVersion": "0.1.0"
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div class="site-shell" id="top">
+      <header class="site-header">
+        <a class="brand" href="#top" data-i18n-aria-label="brand.home" aria-label="Beat Loop 首页">
+          <img src="/assets/beat-loop-logo.png" alt="" />
+          <span>Beat Loop</span>
+        </a>
+        <nav class="site-nav" data-i18n-aria-label="nav.aria" aria-label="主导航">
+          <a href="#product" data-i18n="nav.product">产品</a>
+          <a href="#workflow" data-i18n="nav.workflow">工作流</a>
+          <a href="#library" data-i18n="nav.library">素材库</a>
+          <a href="#history" data-i18n="nav.history">生成历史</a>
+          <a href="#download" data-i18n="nav.download">下载</a>
+        </nav>
+        <div class="header-actions">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到暗色主题">
+            <iconify-icon icon="solar:moon-stars-linear" aria-hidden="true"></iconify-icon>
+          </button>
+          <a class="header-github" href="https://github.com/yooface/beatloop" target="_blank" rel="noreferrer" aria-label="在 GitHub 查看 Beat Loop">
+            <iconify-icon icon="mdi:github" aria-hidden="true"></iconify-icon>
+          </a>
+          <button class="language-toggle" type="button" data-language-toggle aria-label="切换到英文"><span data-language-zh>中</span><i>/</i><span data-language-en>EN</span></button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero" id="product">
+          <div class="hero-intro">
+            <h1 data-i18n="hero.title">选择风格，生成 <em>Beat 灵感</em></h1>
+            <p class="hero-lead" data-i18n="hero.lead">从风格库选择方向，调整 BPM、调式和小节数，生成多组 MIDI 灵感。试听、下载，或直接拖进 DAW 继续制作。</p>
+            <div class="hero-actions">
+              <a class="button button--primary" href="https://github.com/yooface/beatloop/releases" target="_blank" rel="noreferrer"><span data-i18n="actions.download">免费下载</span> <iconify-icon icon="solar:arrow-right-up-linear" aria-hidden="true"></iconify-icon></a>
+              <a class="button button--outline" href="https://github.com/yooface/beatloop" target="_blank" rel="noreferrer"><span data-i18n="actions.github">查看 GitHub</span> <iconify-icon icon="mdi:github" aria-hidden="true"></iconify-icon></a>
+            </div>
+            <p class="hero-meta"><span data-i18n="hero.meta.windows">Windows 10 / 11</span><i></i><span data-i18n="hero.meta.releases">GitHub Releases</span><i></i><span data-i18n="hero.meta.signup">无需注册</span></p>
+          </div>
+
+          <div class="hero-product-shot" data-i18n-aria-label="hero.productAria" aria-label="Beat Loop 主界面截图">
+            <button class="image-button" type="button" data-lightbox="inspiration" aria-label="放大查看 Beat 灵感界面截图">
+              <img src="/assets/home-beat-inspiration-light.png" data-light="/assets/home-beat-inspiration-light.png" data-dark="/assets/full-beat-dark.png" alt="Beat Loop Beat 灵感界面：风格选择、生成结果和 MIDI 总览" />
+              <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> 放大查看</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="workflow" id="workflow">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker" data-i18n="workflow.kicker">使用方式</p>
+              <h2 data-i18n="workflow.title">从选择开始，<br /><em>到拖进 DAW。</em></h2>
+            </div>
+            <p data-i18n="workflow.lead">把创作决定留在你的手里，Beat Loop 负责把选择整理成可以马上试听的 MIDI 结果。</p>
+          </div>
+          <div class="workflow-list">
+            <article class="workflow-row">
+              <div class="workflow-icon"><iconify-icon icon="solar:widget-4-linear" aria-hidden="true"></iconify-icon></div>
+              <div class="workflow-number">01</div>
+              <h3 data-i18n="workflow.step1.title">选择风格</h3>
+              <p data-i18n="workflow.step1.body">从风格库选择 Trap、BoomBap、PluggnB 等方向，先确定这一条 Beat 的气质。</p>
+            </article>
+            <article class="workflow-row">
+              <div class="workflow-icon"><iconify-icon icon="solar:tuning-2-linear" aria-hidden="true"></iconify-icon></div>
+              <div class="workflow-number">02</div>
+              <h3 data-i18n="workflow.step2.title">调整参数</h3>
+              <p data-i18n="workflow.step2.body">设置 BPM、调式和小节数，按你的制作习惯调整生成范围。</p>
+            </article>
+            <article class="workflow-row">
+              <div class="workflow-icon"><iconify-icon icon="solar:soundwave-linear" aria-hidden="true"></iconify-icon></div>
+              <div class="workflow-number">03</div>
+              <h3 data-i18n="workflow.step3.title">试听并继续制作</h3>
+              <p data-i18n="workflow.step3.body">一次获得多组 Beat 灵感，试听后下载 MIDI，或直接拖进 DAW 扩展成完整 Beat。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="agents" id="agents">
+          <div class="agents-heading">
+            <div>
+              <p class="section-kicker" data-i18n="agents.kicker">模型接入</p>
+              <h2 data-i18n="agents.title">选择熟悉的方式，<br /><em>开始你的 Beat。</em></h2>
+            </div>
+            <p data-i18n="agents.lead">启动时自动检测本机可用的本地 Agent。已经安装 Codex CLI、Claude Code 或 OpenCode，可以直接在模型列表中选择；也可以配置 API Key，连接常用模型供应商。更多本地 Agent 工具还在适配。</p>
+          </div>
+          <div class="agent-grid">
+            <article class="agent-card">
+              <div class="agent-icon"><img src="/assets/agent-icons/codex.svg" alt="" /></div>
+              <div><h3>Codex CLI</h3><p data-i18n="agents.codex">检测本机安装状态，直接选择使用</p></div>
+              <span class="agent-status" data-i18n="agents.local">本地</span>
+            </article>
+            <article class="agent-card">
+              <div class="agent-icon"><img src="/assets/agent-icons/claude.svg" alt="" /></div>
+              <div><h3>Claude Code</h3><p data-i18n="agents.claude">本地 Agent 接入，适合持续创作</p></div>
+              <span class="agent-status" data-i18n="agents.local">本地</span>
+            </article>
+            <article class="agent-card">
+              <div class="agent-icon"><img src="/assets/agent-icons/opencode.svg" alt="" /></div>
+              <div><h3>OpenCode</h3><p data-i18n="agents.opencode">检测到即可出现在模型列表中</p></div>
+              <span class="agent-status" data-i18n="agents.local">本地</span>
+            </article>
+            <article class="agent-card agent-card--key">
+              <div class="agent-icon"><iconify-icon icon="solar:key-square-linear" aria-hidden="true"></iconify-icon></div>
+              <div><h3>API Key</h3><p data-i18n="agents.apiKey">填写密钥，获取可用模型列表</p></div>
+              <span class="agent-status" data-i18n="agents.providers">多供应商</span>
+            </article>
+          </div>
+        </section>
+
+        <section class="library" id="library">
+          <div class="section-heading section-heading--split">
+            <div>
+              <p class="section-kicker" data-i18n="library.kicker">本地素材库</p>
+              <h2 data-i18n="library.title">把常用的声音，<br /><em>留在自己的电脑里。</em></h2>
+            </div>
+            <p data-i18n="library.lead">风格管理、MIDI DSL、鼓的 MIDI Key、One-shot 音色库和生成提示词，都可以在本地素材库里维护。</p>
+          </div>
+          <button class="image-button screenshot-card screenshot-card--library" type="button" data-lightbox="library" data-i18n-aria-label="lightbox.libraryAria" aria-label="放大查看本地素材库总览">
+            <img src="/assets/local-library-light.png" data-light="/assets/local-library-light.png" data-dark="/assets/local-library-dark.png" alt="Beat Loop 本地素材库总览" />
+            <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> <span data-i18n="actions.zoom">放大查看</span></span>
+          </button>
+          <div class="library-grid">
+            <figure class="library-tile">
+              <button class="image-button" type="button" data-lightbox="library-reference-midi" data-i18n-aria-label="lightbox.referenceMidiAria" aria-label="放大查看参考 MIDI 管理截图">
+                <img src="/assets/local-library-reference-midi-light.png" data-light="/assets/local-library-reference-midi-light.png" data-dark="/assets/local-library-reference-midi-light.png" alt="风格管理中的参考 MIDI 列表" />
+                <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> <span data-i18n="actions.zoom">放大查看</span></span>
+              </button>
+              <figcaption><strong data-i18n="library.referenceTitle">参考 MIDI</strong><span data-i18n="library.referenceBody">把常用的旋律和和弦参考整理起来</span></figcaption>
+            </figure>
+            <figure class="library-tile">
+              <button class="image-button" type="button" data-lightbox="library-drum-kit" data-i18n-aria-label="lightbox.drumKitAria" aria-label="放大查看鼓组编排截图">
+                <img src="/assets/local-library-drum-kit-light.png" data-light="/assets/local-library-drum-kit-light.png" data-dark="/assets/local-library-drum-kit-light.png" alt="风格管理中的鼓组编排" />
+                <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> <span data-i18n="actions.zoom">放大查看</span></span>
+              </button>
+              <figcaption><strong data-i18n="library.drumTitle">鼓组编排</strong><span data-i18n="library.drumBody">为每种风格配置对应的鼓 MIDI Kit</span></figcaption>
+            </figure>
+            <figure class="library-tile">
+              <button class="image-button" type="button" data-lightbox="library-oneshot" data-i18n-aria-label="lightbox.oneshotAria" aria-label="放大查看 One-shot 音色库截图">
+                <img src="/assets/local-library-oneshot-light.png" data-light="/assets/local-library-oneshot-light.png" data-dark="/assets/local-library-oneshot-light.png" alt="本地 One-shot 音色库" />
+                <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> <span data-i18n="actions.zoom">放大查看</span></span>
+              </button>
+              <figcaption><strong data-i18n="library.oneshotTitle">One-shot 音色库</strong><span data-i18n="library.oneshotBody">按用途、乐器和音源维护素材</span></figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="history" id="history">
+          <div class="history-copy">
+            <p class="section-kicker" data-i18n="history.kicker">生成历史</p>
+            <h2 data-i18n="history.title">每一次生成，<br /><em>都可以回看。</em></h2>
+            <p data-i18n="history.lead">生成过的风格、调式、BPM 和和弦走向都会留在历史记录里，随时回看、试听或下载。</p>
+          </div>
+          <button class="image-button history-shot" type="button" data-lightbox="history" data-i18n-aria-label="lightbox.historyAria" aria-label="放大查看生成历史截图">
+            <img src="/assets/generation-history-light.png" data-light="/assets/generation-history-light.png" data-dark="/assets/generation-history-light.png" alt="Beat Loop 生成历史列表" />
+            <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> <span data-i18n="actions.zoom">放大查看</span></span>
+          </button>
+        </section>
+
+        <section class="showcase" aria-labelledby="showcase-title">
+          <div class="showcase-heading">
+            <div>
+              <p class="section-kicker" data-i18n="showcase.kicker">产品界面</p>
+              <h2 id="showcase-title" data-i18n="showcase.title">每一步，<em>都为制作服务。</em></h2>
+            </div>
+            <p data-i18n="showcase.lead">从风格选择，到完整 Beat，制作流程顺着页面自然展开。</p>
+          </div>
+          <div class="showcase-grid">
+            <figure class="showcase-card">
+              <button class="image-button" type="button" data-lightbox="style" data-i18n-aria-label="lightbox.styleAria" aria-label="放大查看风格选择截图">
+                <img src="/assets/style-modal-light.png" data-light="/assets/style-modal-light.png" data-dark="/assets/style-modal-dark.png" alt="Beat Loop 风格选择弹框" />
+                <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> <span data-i18n="actions.zoom">放大查看</span></span>
+              </button>
+              <figcaption><strong data-i18n="showcase.styleTitle">选择风格</strong><span data-i18n="showcase.styleBody">从风格库快速确定创作方向</span></figcaption>
+            </figure>
+            <figure class="showcase-card">
+              <button class="image-button" type="button" data-lightbox="full-beat" data-i18n-aria-label="lightbox.fullBeatAria" aria-label="放大查看完整 Beat 截图">
+                <img src="/assets/full-beat-dark.png" data-light="/assets/full-beat-dark.png" data-dark="/assets/full-beat-dark.png" alt="Beat Loop 完整 Beat 工作区和 MIDI 总览" />
+                <span class="image-hint"><iconify-icon icon="solar:magnifer-zoom-in-linear" aria-hidden="true"></iconify-icon> <span data-i18n="actions.zoom">放大查看</span></span>
+              </button>
+              <figcaption><strong data-i18n="showcase.fullBeatTitle">完整 Beat</strong><span data-i18n="showcase.fullBeatBody">从一条灵感继续扩展编曲草图</span></figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="download" id="download">
+          <div class="download-inner">
+            <div>
+              <p class="section-kicker" data-i18n="download.kicker">现在就开始</p>
+              <h2 data-i18n="download.title">下一条 Beat，<br /><em>从你的选择开始。</em></h2>
+              <p data-i18n="download.lead">下载桌面版，配置自己的 API Key，打开 Beat Loop 后即可开始制作。</p>
+            </div>
+            <div class="download-actions">
+              <a class="button button--primary" href="https://github.com/yooface/beatloop/releases" target="_blank" rel="noreferrer"><span data-i18n="actions.download">免费下载</span> <iconify-icon icon="solar:arrow-right-up-linear" aria-hidden="true"></iconify-icon></a>
+              <a class="text-button" href="https://github.com/yooface/beatloop" target="_blank" rel="noreferrer"><span data-i18n="actions.github">查看 GitHub</span> <iconify-icon icon="solar:arrow-right-up-linear" aria-hidden="true"></iconify-icon></a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <a class="brand brand--footer" href="#top" data-i18n-aria-label="brand.home" aria-label="Beat Loop 首页"><img src="/assets/beat-loop-logo.png" alt="" /><span>Beat Loop</span></a>
+        <p data-i18n="footer.tagline">为每一次制作，留一条可以继续的路。</p>
+        <div class="footer-links"><a href="https://github.com/yooface/beatloop" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/yooface/beatloop/releases" target="_blank" rel="noreferrer">Releases</a><a href="#top"><span data-i18n="footer.top">回到顶部</span> <iconify-icon icon="solar:arrow-up-linear" aria-hidden="true"></iconify-icon></a></div>
+      </footer>
+    </div>
+
+    <div class="lightbox" data-lightbox-dialog hidden>
+      <button class="lightbox-close" type="button" data-lightbox-close data-i18n-aria-label="lightbox.close" aria-label="关闭截图"><iconify-icon icon="solar:close-circle-linear" aria-hidden="true"></iconify-icon></button>
+      <div class="lightbox-content" role="dialog" aria-modal="true" data-i18n-aria-label="lightbox.dialog" aria-label="产品截图大图">
+        <img src="" alt="" data-lightbox-image />
+        <div><strong data-lightbox-title></strong><span data-lightbox-caption></span></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
