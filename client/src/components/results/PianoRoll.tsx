@@ -471,8 +471,8 @@ const PianoRoll = observer(function PianoRoll(props: Props) {
       event.preventDefault();
       return;
     }
-    event.dataTransfer.effectAllowed = 'copy';
-    event.dataTransfer.setData('text/plain', resolvedFileName);
+    // Electron 需要取消浏览器的默认拖拽，再由主进程发起真实文件拖放。
+    event.preventDefault();
     setIsDraggingMidi(true);
     window.beatLoopDesktop?.midi.startDrag(dragToken);
   };
