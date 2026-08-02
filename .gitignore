@@ -43,6 +43,12 @@ Thumbs.db
 *.mid
 *.midi
 
+# 公开内置参考素材（与用户生成的 MIDI 输出分开管理）
+!server/public/samples/midi-references/
+!server/public/samples/midi-references/*.mid
+!server/public/samples/drum-midi-kits/
+!server/public/samples/drum-midi-kits/*.mid
+
 # Claude Code local settings (do NOT commit)
 .claude/settings.local.json
 .claude/scheduled_tasks.json

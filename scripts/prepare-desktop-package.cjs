@@ -8,7 +8,14 @@ const rootPackage = require(path.join(root, 'package.json'));
 fs.rmSync(appDir, { recursive: true, force: true });
 fs.mkdirSync(appDir, { recursive: true });
 
-for (const relativePath of ['desktop', 'client/dist', 'server/dist', 'server/public/samples/one-shots']) {
+for (const relativePath of [
+  'desktop',
+  'client/dist',
+  'server/dist',
+  'server/public/samples/one-shots',
+  'server/public/samples/midi-references',
+  'server/public/samples/drum-midi-kits',
+]) {
   const source = path.join(root, relativePath);
   const destination = path.join(appDir, relativePath);
   if (!fs.existsSync(source)) throw new Error(`缺少桌面打包所需文件：${relativePath}`);
@@ -24,6 +31,9 @@ fs.copyFileSync(schemaSource, schemaDestination);
 const seedSource = path.join(root, 'server/src/db/default-data.json');
 const seedDestination = path.join(appDir, 'server/dist/db/default-data.json');
 fs.copyFileSync(seedSource, seedDestination);
+const librarySource = path.join(root, 'server/src/db/public-library.json');
+const libraryDestination = path.join(appDir, 'server/dist/db/public-library.json');
+fs.copyFileSync(librarySource, libraryDestination);
 
 const packageJson = {
   name: 'beat-loop-desktop',

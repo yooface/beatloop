@@ -2,6 +2,7 @@ import { STYLE_CATEGORIES } from '../data/style-presets';
 import { GM_MELODIC } from '../data/gm-instruments';
 import { getPool } from './connection';
 import publicSeed from './default-data.json';
+import publicLibrary from './public-library.json';
 
 const DISCOVERY_TAGS = [
   ['dreamy', 'mood', '梦幻', 'airy / cloud / ambient', 'mdi:weather-night', 10],
@@ -133,6 +134,54 @@ export async function seedDefaultData(): Promise<void> {
   if (Number(assignmentCountRows[0]?.count || 0) === 0) {
     for (const row of publicSeed.styleInstruments) {
       await db.query('INSERT OR IGNORE INTO style_instruments (style_id, role, one_shot_id) VALUES (?, ?, ?)', [row.style_id, row.role, row.one_shot_id]);
+    }
+  }
+
+  // 参考 MIDI 与鼓 MIDI Key 是公开的内置创作素材，不应因切换到 SQLite 而消失。
+  // 只在对应表为空时恢复，避免覆盖用户后来在本地素材库中的修改。
+  const [referenceCountRows] = await db.query<any[]>('SELECT COUNT(*) AS count FROM style_midi_references');
+  if (Number(referenceCountRows[0]?.count || 0) === 0) {
+    for (const row of publicLibrary.midiReferences) {
+      await db.query(
+        `INSERT OR IGNORE INTO style_midi_references
+         (id, style_id, sub_style_id, title, original_file_name, file_path, "key", bpm, bars, quality, enabled,
+          loop_type, layout, rating, approved, tags, notes, pattern_card, melody_dsl, analysis_json, warnings, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          row.id, row.style_id, row.sub_style_id, row.title, row.original_file_name, row.file_path, row.key, row.bpm, row.bars,
+          row.quality, row.enabled, row.loop_type, row.layout, row.rating, row.approved, nullableJson(row.tags), row.notes,
+          row.pattern_card, JSON.stringify(row.melody_dsl || []), JSON.stringify(row.analysis_json || {}), nullableJson(row.warnings),
+          row.created_at, row.updated_at,
+        ],
+      );
+    }
+  }
+
+  const [kitCountRows] = await db.query<any[]>('SELECT COUNT(*) AS count FROM style_drum_midi_kits');
+  if (Number(kitCountRows[0]?.count || 0) === 0) {
+    for (const row of publicLibrary.styleDrumMidiKits) {
+      await db.query(
+        `INSERT OR IGNORE INTO style_drum_midi_kits
+         (id, style_id, name, enabled, quality, rating, notes, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [row.id, row.style_id, row.name, row.enabled, row.quality, row.rating, row.notes, row.created_at, row.updated_at],
+      );
+    }
+  }
+
+  const [partCountRows] = await db.query<any[]>('SELECT COUNT(*) AS count FROM style_drum_midi_parts');
+  if (Number(partCountRows[0]?.count || 0) === 0) {
+    for (const row of publicLibrary.styleDrumMidiParts) {
+      await db.query(
+        `INSERT OR IGNORE INTO style_drum_midi_parts
+         (id, kit_id, instrument, original_file_name, file_path, bpm, bars, note_count, target_midi_note,
+          pattern_card, notes_json, warnings, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          row.id, row.kit_id, row.instrument, row.original_file_name, row.file_path, row.bpm, row.bars, row.note_count,
+          row.target_midi_note, row.pattern_card, JSON.stringify(row.notes_json || []), nullableJson(row.warnings), row.created_at,
+        ],
+      );
     }
   }
 
