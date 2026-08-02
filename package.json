@@ -65,6 +65,7 @@
       "app": "desktop-app",
       "output": "release-latest"
     },
+    "artifactName": "Beat-Loop-Setup-${version}.${ext}",
     "win": {
       "icon": "desktop/icon.ico",
       "target": [
