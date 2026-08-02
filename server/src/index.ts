@@ -1,6 +1,7 @@
 // Beat Loop — Express Server Entry Point
 // Env loaded via preload.ts (--import flag in dev/start scripts)
 import path from 'path';
+import fs from 'fs';
 import express from 'express';
 import cors from 'cors';
 import { config } from './config';
@@ -14,6 +15,7 @@ import generationProgressRouter from './routes/generation-progress.route';
 import modelsRouter from './routes/models.route';
 import adminRouter from './routes/admin';
 import { seedStyleGmInstrumentPools } from './db/seed-style-gm-pools';
+import { seedDefaultData } from './db/seed-default-data';
 import { ensureMidiReferencesTable } from './services/midi-reference.service';
 import { ensureDrumMidiKitTables } from './services/drum-midi-kit.service';
 
@@ -23,7 +25,9 @@ const app = express();
 app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '1mb' }));
 
-// Static sample files
+// 静态素材：用户上传内容放在 userData，仓库内置素材只读提供。
+fs.mkdirSync(config.uploadDir, { recursive: true });
+app.use('/samples', express.static(config.uploadDir));
 app.use('/samples', express.static(path.resolve(__dirname, '../public/samples')));
 
 // Request logging
@@ -94,69 +98,10 @@ app.use(errorHandler);
 // Start
 async function start() {
   await initDb();
-  const pool = getPool();
-
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN gm_instrument_pool JSON AFTER instrument_guidance`); } catch {}
+  await seedDefaultData();
   try { await seedStyleGmInstrumentPools(); } catch (error) { console.error('[DB] Failed to seed GM instrument pools:', error); }
-
-  try { await pool.query(`ALTER TABLE ai_models ADD COLUMN api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions' AFTER endpoint_url`); } catch {}
   try { await ensureMidiReferencesTable(); } catch (error) { console.error('[DB] Failed to ensure MIDI references table:', error); }
   try { await ensureDrumMidiKitTables(); } catch (error) { console.error('[DB] Failed to ensure drum MIDI kit tables:', error); }
-
-  // Migration: add client discovery metadata for style browser/admin
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN is_featured TINYINT(1) DEFAULT 0 AFTER is_active`); } catch {}
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN featured_order INT DEFAULT 0 AFTER is_featured`); } catch {}
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN display_tags JSON NULL AFTER featured_order`); } catch {}
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN mood_tags JSON NULL AFTER display_tags`); } catch {}
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN sound_tags JSON NULL AFTER mood_tags`); } catch {}
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN search_aliases JSON NULL AFTER sound_tags`); } catch {}
-  try { await pool.query(`ALTER TABLE style_presets ADD COLUMN card_description VARCHAR(255) DEFAULT '' AFTER search_aliases`); } catch {}
-
-  await pool.query(`CREATE TABLE IF NOT EXISTS discovery_tags (
-    id VARCHAR(32) PRIMARY KEY,
-    type ENUM('mood','sound') NOT NULL,
-    label VARCHAR(32) NOT NULL,
-    subtitle VARCHAR(128) DEFAULT '',
-    icon VARCHAR(64) NOT NULL,
-    sort_order INT DEFAULT 0,
-    is_active TINYINT(1) DEFAULT 1,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-
-  await pool.query(`
-    INSERT IGNORE INTO discovery_tags (id, type, label, subtitle, icon, sort_order) VALUES
-      ('dreamy', 'mood', '梦幻', 'airy / cloud / ambient', 'mdi:weather-night', 10),
-      ('dark', 'mood', '阴暗', 'dark / drill / horror', 'mdi:moon-waning-crescent', 20),
-      ('sad', 'mood', '伤感', 'emo / guitar / melancholy', 'mdi:heart-broken-outline', 30),
-      ('retro', 'mood', '复古', 'dusty / jazz / sample', 'mdi:record-player', 40),
-      ('aggressive', 'mood', '攻击性', 'rage / metal / distortion', 'mdi:flash-outline', 50),
-      ('club', 'mood', 'Club', 'bounce / dance / dembow', 'mdi:disc-player', 60),
-      ('experimental', 'mood', '实验', 'abstract / glitch / texture', 'mdi:shape-outline', 70),
-      ('808', 'sound', '808', 'sub / slide / low end', 'mdi:sine-wave', 10),
-      ('guitar', 'sound', '吉他', 'nylon / emo / riff', 'mdi:guitar-acoustic', 20),
-      ('rhodes', 'sound', 'Rhodes', 'keys / warm chords', 'mdi:piano', 30),
-      ('sample', 'sound', '采样', 'soul / vinyl / chops', 'mdi:waveform', 40),
-      ('heavy-drums', 'sound', '鼓很重', 'hard kick / bounce', 'game-icons:drum-kit', 50),
-      ('melody-first', 'sound', '旋律优先', 'lead / hook / motif', 'mdi:music-note-eighth', 60),
-      ('pad', 'sound', '氛围 Pad', 'texture / atmosphere', 'mdi:blur', 70),
-      ('club-drums', 'sound', 'Club Drums', 'jersey / garage / house', 'mdi:metronome', 80)
-  `);
-
-  await pool.query(`CREATE TABLE IF NOT EXISTS ai_models (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(64) NOT NULL,
-    provider ENUM('claude','openai','compatible') NOT NULL DEFAULT 'compatible',
-    model_id VARCHAR(128) NOT NULL,
-    api_key VARCHAR(512) NOT NULL,
-    endpoint_url VARCHAR(512),
-    api_protocol VARCHAR(32) NOT NULL DEFAULT 'chat_completions',
-    is_default TINYINT(1) DEFAULT 0,
-    is_active TINYINT(1) DEFAULT 1,
-    sort_order INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 
   app.listen(config.port, () => {
     console.log(`Beat Loop server running on http://localhost:${config.port}`);

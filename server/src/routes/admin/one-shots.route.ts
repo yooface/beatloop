@@ -5,8 +5,9 @@ import { getPool } from '../../db/connection';
 import path from 'path';
 import fs from 'fs';
 import { deleteUploadedAsset, saveUploadedAsset } from '../../services/object-storage.service';
+import { config } from '../../config';
 
-const UPLOAD_DIR = path.resolve(__dirname, '../../../public/samples/one-shots');
+const UPLOAD_DIR = path.join(config.uploadDir, 'one-shots');
 
 // Ensure upload dir exists
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });

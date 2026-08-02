@@ -8,13 +8,22 @@ const rootPackage = require(path.join(root, 'package.json'));
 fs.rmSync(appDir, { recursive: true, force: true });
 fs.mkdirSync(appDir, { recursive: true });
 
-for (const relativePath of ['desktop', 'client/dist', 'server/dist', 'server/public']) {
+for (const relativePath of ['desktop', 'client/dist', 'server/dist', 'server/public/samples/one-shots']) {
   const source = path.join(root, relativePath);
   const destination = path.join(appDir, relativePath);
   if (!fs.existsSync(source)) throw new Error(`缺少桌面打包所需文件：${relativePath}`);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.cpSync(source, destination, { recursive: true });
 }
+
+// tsc 不会复制 SQL 等运行时资源，把 SQLite schema 放到 dist/db 与编译后的代码同目录。
+const schemaSource = path.join(root, 'server/src/db/schema.sql');
+const schemaDestination = path.join(appDir, 'server/dist/db/schema.sql');
+fs.mkdirSync(path.dirname(schemaDestination), { recursive: true });
+fs.copyFileSync(schemaSource, schemaDestination);
+const seedSource = path.join(root, 'server/src/db/default-data.json');
+const seedDestination = path.join(appDir, 'server/dist/db/default-data.json');
+fs.copyFileSync(seedSource, seedDestination);
 
 const packageJson = {
   name: 'beat-loop-desktop',

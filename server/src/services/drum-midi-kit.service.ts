@@ -174,35 +174,32 @@ function rowToKit(row: any, parts: DrumMidiPart[] = []): DrumMidiKit {
 
 export async function ensureDrumMidiKitTables(): Promise<void> {
   await getPool().query(`CREATE TABLE IF NOT EXISTS style_drum_midi_kits (
-    id VARCHAR(64) PRIMARY KEY,
-    style_id VARCHAR(32) NOT NULL,
-    name VARCHAR(128) NOT NULL,
-    enabled TINYINT(1) NOT NULL DEFAULT 1,
-    quality ENUM('curated','draft') NOT NULL DEFAULT 'curated',
-    rating TINYINT NOT NULL DEFAULT 4,
+    id TEXT PRIMARY KEY,
+    style_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    quality TEXT NOT NULL DEFAULT 'curated',
+    rating INTEGER NOT NULL DEFAULT 4,
     notes TEXT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_drum_midi_kit_style (style_id, enabled, quality, rating)
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`);
 
   await getPool().query(`CREATE TABLE IF NOT EXISTS style_drum_midi_parts (
-    id VARCHAR(64) PRIMARY KEY,
-    kit_id VARCHAR(64) NOT NULL,
-    instrument VARCHAR(32) NOT NULL,
-    original_file_name VARCHAR(255) NOT NULL,
-    file_path VARCHAR(255) NOT NULL,
-    bpm INT NOT NULL,
-    bars INT NOT NULL,
-    note_count INT NOT NULL,
-    target_midi_note INT NOT NULL DEFAULT 72,
-    pattern_card MEDIUMTEXT NOT NULL,
-    notes_json JSON NOT NULL,
-    warnings JSON NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_drum_midi_part_kit (kit_id, instrument),
-    CONSTRAINT fk_style_drum_midi_parts_kit FOREIGN KEY (kit_id) REFERENCES style_drum_midi_kits(id) ON DELETE CASCADE
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    id TEXT PRIMARY KEY,
+    kit_id TEXT NOT NULL,
+    instrument TEXT NOT NULL,
+    original_file_name TEXT NOT NULL,
+    file_path TEXT NOT NULL,
+    bpm INTEGER NOT NULL,
+    bars INTEGER NOT NULL,
+    note_count INTEGER NOT NULL,
+    target_midi_note INTEGER NOT NULL DEFAULT 72,
+    pattern_card TEXT NOT NULL,
+    notes_json TEXT NOT NULL,
+    warnings TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`);
 }
 
 export async function listDrumMidiKits(styleId: string): Promise<DrumMidiKit[]> {

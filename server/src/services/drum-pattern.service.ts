@@ -12,7 +12,7 @@ interface DrumStep {
 
 const TPB = 480;
 
-/** MySQL JSON columns are auto-parsed by mysql2; handle both string and object */
+/** SQLite 文本 JSON 与旧数据对象格式都可以读取。 */
 function parseSteps(raw: any): DrumStep[] {
   if (typeof raw === 'string') return JSON.parse(raw);
   if (Array.isArray(raw)) return raw;

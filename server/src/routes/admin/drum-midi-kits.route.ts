@@ -11,8 +11,9 @@ import {
   listDrumMidiKits,
   updateDrumMidiKit,
 } from '../../services/drum-midi-kit.service';
+import { config } from '../../config';
 
-const UPLOAD_DIR = path.resolve(__dirname, '../../../public/samples/drum-midi-kits');
+const UPLOAD_DIR = path.join(config.uploadDir, 'drum-midi-kits');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const storage = multer.diskStorage({

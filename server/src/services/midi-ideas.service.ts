@@ -481,7 +481,7 @@ function formatTargetAssignments(assignments: TargetAssignment[]): string {
 function saveAiPromptDebug(req: MidiIdeaGenerateRequest, prompt: PromptPayload, mode: 'standard' | 'reference'): void {
   if (!config.debugSavePrompts) return;
   try {
-    const promptDir = join(__dirname, '../../../debug/prompts');
+    const promptDir = join(config.debugDir, 'prompts');
     mkdirSync(promptDir, { recursive: true });
     const ts = dayjs().format('MM-DD_HH-mm-ss_SSS');
     const fileName = `midi-ideas_${mode}_${req.subStyle}_${(req.key || 'no-key').replace(/\s+/g, '-')}_${req.bpm}bpm_${ts}.txt`;
@@ -509,7 +509,7 @@ function saveAiPromptDebug(req: MidiIdeaGenerateRequest, prompt: PromptPayload, 
       prompt.userPrompt,
     ].join('\n');
     writeFileSync(join(promptDir, fileName), content, 'utf-8');
-    console.log(`[MidiIdeas] Prompt saved: debug/prompts/${fileName}`);
+    console.log(`[MidiIdeas] Prompt saved: ${join(promptDir, fileName)}`);
   } catch (error) {
     console.error('[MidiIdeas] Failed to save debug prompt:', error);
   }

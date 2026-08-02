@@ -9,8 +9,9 @@ import {
   listMidiReferences,
   updateMidiReference,
 } from '../../services/midi-reference.service';
+import { config } from '../../config';
 
-const UPLOAD_DIR = path.resolve(__dirname, '../../../public/samples/midi-references');
+const UPLOAD_DIR = path.join(config.uploadDir, 'midi-references');
 
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 

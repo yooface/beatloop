@@ -20,7 +20,7 @@ Beat Loop 是一个专注 Hip-Hop Beat 的 AI MIDI 灵感生成工具。用户�
 |---|---|---|
 | Monorepo | npm workspaces | 当前 workspace 为 `server`、`client`、`admin` |
 | 后端 | Node.js + Express + TypeScript | 开发时使用 `tsx` + `nodemon`，默认端口 `3001` |
-| 数据库 | MySQL + mysql2 | 保存风格、鼓模板、Prompt、模型、用户、历史、one-shot |
+| 数据库 | SQLite + sql.js | 每台设备独立保存风格、鼓模板、Prompt、模型和本地素材；生成历史保存在前端本地 |
 | AI | Claude / OpenAI / Compatible provider | 模型配置来自 DB，Compatible 可接 DeepSeek 等兼容接口 |
 | MIDI | 自研 TrackBuilder / MidiWriter | 生成 Type 1 多轨 MIDI，PPQ 固定 480 |
 | 用户前端 | React 18 + Vite + TypeScript + MobX + Ant Design | Vite 默认端口 `5273`，代理 `/api` 和 `/samples` 到后端 |
@@ -37,8 +37,6 @@ beat-inspiration/
 ├── package.json                 # 根 workspace: server, client, admin
 ├── plan.md                      # 本文档
 ├── AGENTS.md                    # Codex 项目说明
-├── sql/
-│   └── beat_inspiration.sql      # 数据库初始化 SQL
 ├── server/
 │   ├── package.json
 │   ├── public/samples/one-shots/ # one-shot wav 文件
@@ -49,8 +47,9 @@ beat-inspiration/
 │       ├── core/                 # MIDI 底层：TrackBuilder、MidiWriter、helper
 │       ├── data/                 # 静态 fallback：style presets、GM instruments
 │       ├── db/
-│       │   ├── connection.ts      # MySQL pool
-│       │   ├── schema.sql         # 当前建表 DDL
+│       │   ├── connection.ts      # SQLite 持久化连接层
+│       │   ├── schema.sql         # SQLite 建表 DDL
+│       │   ├── default-data.json  # 不含个人记录的公开初始数据
 │       │   └── repositories/      # style / drum / prompt 仓储
 │       ├── middleware/           # auth、admin-auth、validator、error handler
 │       ├── routes/
@@ -134,7 +133,7 @@ Generator 页面选择参数
        - 鼓轨使用 DB 模板 notes
        - 生成 Type 1 MIDI Buffer
   -> cacheService 缓存结果
-  -> 登录用户自动写入 generation_history
+   -> 前端将生成结果按设备保存在本地历史记录中；服务端只在内存中短暂缓存 MIDI 下载数据
   -> 返回 CompositionPlan、MIDI base64、文件名、生成 meta
 ```
 
@@ -208,18 +207,15 @@ Admin API 统一挂载在 `/api/admin`，使用 `x-admin-key` 鉴权。
 - `instrument_types`：乐器/鼓组类型。
 - `one_shots`：sample 文件元数据。
 - `style_instruments`：风格到 one-shot 的分配。
-- `users`：用户账号。
-- `verification_codes`：验证码，当前在 `index.ts` 启动时补齐。
-- `generation_history`：登录用户生成历史。
-- `ai_models`：系统模型配置。
-- `user_models`：用户自定义模型配置。
+- `ai_models`：当前设备的模型配置（包含用户自行填写的 API Key），首次启动为空。
+- `style_midi_references` / `style_drum_midi_kits`：当前设备的 MIDI 参考与鼓组素材元数据。
+- 生成历史不进入服务端数据库，由客户端本地存储管理。
 
-当前数据库初始化有两处来源：
+当前数据库初始化来源：
 
 - `server/src/db/schema.sql`
-- `server/src/index.ts` 中启动时的 `CREATE TABLE IF NOT EXISTS` 和若干 `ALTER TABLE`
-
-后续重构建议把启动逻辑和迁移逻辑拆开，避免 schema 漂移。
+- `server/src/db/default-data.json` 中不含用户凭据的公开初始数据
+- `server/src/db/seed-default-data.ts` 中的首次启动种子逻辑
 
 ## 前端架构
 
@@ -393,7 +389,7 @@ npm run typecheck -w admin
        melody_with_context：主旋律乐器 + 可变 context 和声音色
        single_line：纯单线条旋律，不强制补和弦轨
   -> compileCompositionToMidi
-  -> 登录用户按 batch_id 写入 generation_history
+   -> 生成结果由桌面端本地历史记录管理，不写入账号或共享数据库
 ```
 
 ## GM 音色池配置

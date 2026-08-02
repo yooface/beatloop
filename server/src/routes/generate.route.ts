@@ -82,7 +82,7 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
 
     if (config.debugSavePrompts) {
       try {
-        const promptDir = join(__dirname, '../../../debug/prompts');
+        const promptDir = join(config.debugDir, 'prompts');
         mkdirSync(promptDir, { recursive: true });
         const ts = dayjs().format('MM-DD_HH-mm-ss');
         const fileName = `${genRequest.subStyle}_${genRequest.key.replace(/\s+/g, '-')}_${genRequest.bpm}bpm_${ts}.txt`;
@@ -250,8 +250,8 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
 
     if (config.debugSavePrompts) {
       try {
-        writeFileSync(join(__dirname, '../../../last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8');
-        logGenerate(requestId, 'Plan saved', { file: 'last_plan.json' });
+        writeFileSync(join(config.debugDir, 'last_plan.json'), JSON.stringify(compositionPlan, null, 2), 'utf-8');
+        logGenerate(requestId, 'Plan saved', { file: join(config.debugDir, 'last_plan.json') });
       } catch (err) {
         logGenerateError(requestId, 'Plan save failed', err);
       }
@@ -273,8 +273,8 @@ router.post('/', validateGenerateRequest, async (req, res, next) => {
 
     if (config.debugSavePrompts) {
       try {
-        writeFileSync(join(__dirname, '../../../last_generated.mid'), compileResult.midiBuffer);
-        logGenerate(requestId, 'MIDI saved', { file: 'last_generated.mid' });
+        writeFileSync(join(config.debugDir, 'last_generated.mid'), compileResult.midiBuffer);
+        logGenerate(requestId, 'MIDI saved', { file: join(config.debugDir, 'last_generated.mid') });
       } catch (err) {
         logGenerateError(requestId, 'MIDI save failed', err);
       }

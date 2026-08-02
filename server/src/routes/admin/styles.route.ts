@@ -227,7 +227,7 @@ router.get('/:id', async (req, res) => {
 });
 
 router.put('/:id', async (req, res) => {
-  // Exclude auto-managed columns — MySQL handles these automatically
+  // 排除由 SQLite 默认值管理的字段
   const fields = Object.keys(req.body).filter((k: string) =>
     k !== 'id' && k !== 'created_at' && k !== 'updated_at',
   );

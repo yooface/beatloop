@@ -602,59 +602,32 @@ export async function analyzeMidiReference(filePath: string, options: AnalyzeOpt
 
 export async function ensureMidiReferencesTable(): Promise<void> {
   await getPool().query(`CREATE TABLE IF NOT EXISTS style_midi_references (
-    id VARCHAR(64) PRIMARY KEY,
-    style_id VARCHAR(32) NOT NULL,
-    sub_style_id VARCHAR(32) NOT NULL,
-    title VARCHAR(128) NOT NULL,
-    original_file_name VARCHAR(255) NOT NULL,
-    file_path VARCHAR(255) NOT NULL,
-    \`key\` VARCHAR(32) NOT NULL,
-    bpm INT NOT NULL,
-    bars INT NOT NULL,
-    quality ENUM('curated','dev-placeholder') NOT NULL DEFAULT 'curated',
-    enabled TINYINT(1) NOT NULL DEFAULT 1,
-    loop_type ENUM('hook_melody','arp_loop','chord_melody','unknown') NOT NULL DEFAULT 'unknown',
-    layout ENUM('single_line','arp_with_topline','integrated_chord_melody') NOT NULL DEFAULT 'single_line',
-    rating TINYINT NOT NULL DEFAULT 4,
-    approved TINYINT(1) NOT NULL DEFAULT 1,
-    tags JSON NULL,
-    notes TEXT NULL,
-    pattern_card MEDIUMTEXT NOT NULL,
-    melody_dsl JSON NOT NULL,
-    analysis_json JSON NOT NULL,
-    warnings JSON NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_reference_style (style_id, sub_style_id, enabled, quality)
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    id TEXT PRIMARY KEY,
+    style_id TEXT NOT NULL,
+    sub_style_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    original_file_name TEXT NOT NULL,
+    file_path TEXT NOT NULL,
+    \`key\` TEXT NOT NULL,
+    bpm INTEGER NOT NULL,
+    bars INTEGER NOT NULL,
+    quality TEXT NOT NULL DEFAULT 'curated',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    loop_type TEXT NOT NULL DEFAULT 'unknown',
+    layout TEXT NOT NULL DEFAULT 'single_line',
+    rating INTEGER NOT NULL DEFAULT 4,
+    approved INTEGER NOT NULL DEFAULT 1,
+    tags TEXT,
+    notes TEXT,
+    pattern_card TEXT NOT NULL,
+    melody_dsl TEXT NOT NULL,
+    analysis_json TEXT NOT NULL,
+    warnings TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`);
   await getPool().query(
     `UPDATE style_midi_references SET sub_style_id = 'trap' WHERE style_id = 'trap' AND sub_style_id = 'tarp'`,
-  );
-  const migrations = [
-    `ALTER TABLE style_midi_references ADD COLUMN loop_type ENUM('hook_melody','arp_loop','chord_melody','unknown') NOT NULL DEFAULT 'unknown' AFTER enabled`,
-    `ALTER TABLE style_midi_references ADD COLUMN layout ENUM('single_line','arp_with_topline','integrated_chord_melody') NOT NULL DEFAULT 'single_line' AFTER loop_type`,
-    `ALTER TABLE style_midi_references ADD COLUMN rating TINYINT NOT NULL DEFAULT 4 AFTER layout`,
-    `ALTER TABLE style_midi_references ADD COLUMN approved TINYINT(1) NOT NULL DEFAULT 1 AFTER rating`,
-    `ALTER TABLE style_midi_references ADD COLUMN tags JSON NULL AFTER approved`,
-    `ALTER TABLE style_midi_references ADD COLUMN notes TEXT NULL AFTER tags`,
-  ];
-  for (const sql of migrations) {
-    try { await getPool().query(sql); } catch { /* column already exists */ }
-  }
-  await getPool().query(
-    `UPDATE style_midi_references
-     SET layout = JSON_UNQUOTE(JSON_EXTRACT(analysis_json, '$.layout'))
-     WHERE JSON_UNQUOTE(JSON_EXTRACT(analysis_json, '$.layout')) IN ('single_line','arp_with_topline','integrated_chord_melody')`,
-  );
-  await getPool().query(
-    `UPDATE style_midi_references
-     SET loop_type = CASE layout
-       WHEN 'single_line' THEN 'hook_melody'
-       WHEN 'arp_with_topline' THEN 'arp_loop'
-       WHEN 'integrated_chord_melody' THEN 'chord_melody'
-       ELSE 'unknown'
-     END
-     WHERE loop_type = 'unknown'`,
   );
 }
 

@@ -62,3 +62,14 @@ coverage/
 last_plan.json
 debug/
 release*
+
+# 本地桌面用户数据与调试产物
+data/
+*.sqlite
+*.sqlite3
+*.db
+desktop-preferences.json
+desktop-app/
+!server/.env.example
+!client/.env.example
+!admin/.env.example

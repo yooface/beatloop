@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "nodemon --watch src --ext ts --exec tsx --import ./src/preload.ts src/index.ts",
-    "build": "tsc",
+    "build": "tsc && node ../scripts/copy-server-runtime-assets.cjs",
     "start": "node --import ./dist/preload.js dist/index.js",
     "migrate:one-shots:tos": "tsx --import ./src/preload.ts src/scripts/migrate-one-shots-to-tos.ts",
     "typecheck": "tsc --noEmit"
@@ -19,7 +19,6 @@
     "express": "^4.19.2",
     "midi-file": "^1.2.4",
     "multer": "^1.4.5-lts.1",
-    "mysql2": "^3.22.3",
     "openai": "^4.50.0",
     "uuid": "^9.0.1"
   },

@@ -15,8 +15,8 @@
     "gsap": "^3.15.0",
     "midi-file": "^1.2.4",
     "multer": "^1.4.5-lts.1",
-    "mysql2": "^3.22.3",
     "openai": "^4.50.0",
+    "sql.js": "^1.14.1",
     "uuid": "^9.0.1"
   },
   "workspaces": [
@@ -43,6 +43,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.0.1",
     "@commitlint/config-conventional": "^21.0.1",
+    "@types/sql.js": "^1.4.11",
     "@electron/packager": "^20.0.4",
     "concurrently": "^8.2.2",
     "electron": "^37.2.6",

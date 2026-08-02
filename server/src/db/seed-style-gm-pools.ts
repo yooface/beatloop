@@ -1,4 +1,3 @@
-import type { ResultSetHeader } from 'mysql2/promise';
 import { STYLE_GM_INSTRUMENT_POOLS, STYLE_GM_POOL_ALIASES } from '../data/style-gm-instrument-pools';
 import { getPool } from './connection';
 
@@ -20,19 +19,19 @@ export async function seedStyleGmInstrumentPools(): Promise<void> {
     const gmInstrumentPool = resolvePool(styleId);
     if (!gmInstrumentPool) continue;
 
-    const [result] = await db.query<ResultSetHeader>(
-      `UPDATE style_presets
-       SET gm_instrument_pool = ?
-       WHERE id = ?
-         AND (
-           gm_instrument_pool IS NULL
-           OR JSON_LENGTH(gm_instrument_pool) = 0
-           OR COALESCE(JSON_LENGTH(JSON_EXTRACT(gm_instrument_pool, '$.primary')), 0) = 0
-         )`,
+    const [rows] = await db.query<any[]>('SELECT gm_instrument_pool FROM style_presets WHERE id = ?', [styleId]);
+    const current = rows[0]?.gm_instrument_pool;
+    let hasPrimary = false;
+    try {
+      const parsed = typeof current === 'string' ? JSON.parse(current) : current;
+      hasPrimary = Array.isArray(parsed?.primary) && parsed.primary.length > 0;
+    } catch { /* use the bundled pool for malformed legacy values */ }
+    if (hasPrimary) continue;
+    const [result] = await db.query<any>(
+      'UPDATE style_presets SET gm_instrument_pool = ? WHERE id = ?',
       [JSON.stringify(gmInstrumentPool), styleId],
     );
-
-    updated += result.affectedRows;
+    updated += Number(result?.affectedRows || 0);
   }
 
   if (updated > 0) {

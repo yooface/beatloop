@@ -147,6 +147,12 @@ function startServer() {
       PORT: String(desktopServerPort),
       SERVE_CLIENT: 'true',
       NODE_ENV: 'production',
+      // 桌面版所有配置、数据库和上传素材都放在当前用户的 Electron 数据目录。
+      BEAT_LOOP_DATA_DIR: app.getPath('userData'),
+      SQLITE_PATH: path.join(app.getPath('userData'), 'beat-loop.sqlite'),
+      LOAD_ENV_FILES: 'false',
+      DEBUG_SAVE_PROMPTS: 'false',
+      OBJECT_STORAGE_PROVIDER: 'local',
       USE_MELODY_DSL_REFERENCES: 'true',
       NODE_PATH: path.join(appRoot, 'node_modules'),
     },
