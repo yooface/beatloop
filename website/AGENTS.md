@@ -18,3 +18,4 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - 官网已确定采用第 2 张“文档式产品页”方向：居中首屏、三行工作流、底部真实产品截图。
 - 官网实现为语义化静态 HTML + 原生 JavaScript，避免 React 运行时影响 SEO 抓取。
 - 官网文案只描述真实工作流：选择风格、调整 BPM / 调式 / 小节数、生成多组 MIDI、试听 / 下载 / 拖入 DAW。
+- 下载区展示当前正式 Release，并明确区分 Windows、Apple Silicon Mac 与 Intel Mac 安装包。

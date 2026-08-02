@@ -155,7 +155,11 @@ iconify-icon { display: inline-block; width: 1em; height: 1em; }
 .download-inner { display: flex; align-items: end; justify-content: space-between; gap: 40px; padding: 57px 60px 59px; border: 1px solid color-mix(in srgb, var(--green) 30%, var(--line)); border-radius: 12px; background: var(--green-soft); }
 .download h2 { margin-top: 15px; }
 .download-inner > div:first-child > p:last-child { margin-top: 16px; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
-.download-actions { display: flex; align-items: center; gap: 23px; flex-shrink: 0; }
+.download-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 15px; flex-shrink: 0; }
+.download-platforms { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px 13px; }
+.download-platforms a { color: var(--text-muted); font-size: 11px; font-weight: 700; transition: color .2s ease; }
+.download-platforms a:hover { color: var(--green-strong); }
+.download-platforms a + a::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 13px 2px 0; border-radius: 50%; background: var(--line-strong); }
 .text-button { display: inline-flex; align-items: center; gap: 7px; color: var(--green-strong); font-size: 13px; font-weight: 700; }
 .text-button:hover { gap: 10px; }
 
@@ -231,7 +235,8 @@ iconify-icon { display: inline-block; width: 1em; height: 1em; }
   .showcase-card figcaption span { display: block; margin-top: 6px; }
   .download { padding-bottom: 75px; }
   .download-inner { display: block; padding: 38px 24px 32px; }
-  .download-actions { flex-wrap: wrap; gap: 16px; margin-top: 29px; }
+  .download-actions { align-items: flex-start; gap: 16px; margin-top: 29px; }
+  .download-platforms { justify-content: flex-start; }
   .site-footer { display: grid; grid-template-columns: 1fr auto; padding: 23px 17px; }
   .site-footer > p { grid-column: 1 / -1; grid-row: 2; margin: 2px 0 0; }
   .footer-links { gap: 11px; }
