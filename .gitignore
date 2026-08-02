@@ -79,3 +79,6 @@ desktop-app/
 !server/.env.example
 !client/.env.example
 !admin/.env.example
+# 公开的风格知识位于 server/src/data，不属于本地用户数据。
+!server/src/data/
+!server/src/data/expanded-style-presets.ts

@@ -1,7 +1,8 @@
-// Style Knowledge Base — complete presets for all 14 hip-hop sub-styles
+// Style Knowledge Base — complete presets for all 32 hip-hop sub-styles
 // Every preset feeds into the AI prompt to ensure genre-authentic output
 
 import type { SubStylePreset, StyleCategoryGroup } from '../types/composition';
+import { EXTRA_STYLE_PRESETS } from './expanded-style-presets';
 
 const BOOM_BAP_PRESETS: SubStylePreset[] = [
   {
@@ -834,7 +835,8 @@ export const STYLE_CATEGORIES: StyleCategoryGroup[] = [
     id: 'trap',
     name: 'Trap',
     description: '808 驱动的现代嘻哈风格，从 Dark Trap 和 Drill 到 Melodic Rap 和 Pop Trap。涵盖最广泛的子风格谱系。',
-    subStyles: TRAP_PRESETS,
+    // 旧版管理端的扩展风格也归入这里展示；每个 preset 自己保留准确的 parentStyle。
+    subStyles: [...TRAP_PRESETS, ...EXTRA_STYLE_PRESETS],
   },
 ];
 

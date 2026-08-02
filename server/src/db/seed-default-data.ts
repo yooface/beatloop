@@ -3,6 +3,7 @@ import { GM_MELODIC } from '../data/gm-instruments';
 import { getPool } from './connection';
 import publicSeed from './default-data.json';
 import publicLibrary from './public-library.json';
+import { LEGACY_MISSING_MIDI_REFERENCES } from './legacy-public-library';
 
 const DISCOVERY_TAGS = [
   ['dreamy', 'mood', '梦幻', 'airy / cloud / ambient', 'mdi:weather-night', 10],
@@ -30,11 +31,11 @@ function nullableJson(value: unknown): string | null {
 /** 首次启动只写入公开的风格知识，不写入任何模型、历史或个人配置。 */
 export async function seedDefaultData(): Promise<void> {
   const db = getPool();
-  const [styleCountRows] = await db.query<any[]>('SELECT COUNT(*) AS count FROM style_presets');
-  if (Number(styleCountRows[0]?.count || 0) === 0) {
-    for (const category of STYLE_CATEGORIES) {
-      for (const style of category.subStyles) {
-        await db.query(
+  // 每次启动都补齐缺少的公开风格。INSERT OR IGNORE 能保留用户在本地素材库
+  // 中对已有风格的编辑，不会覆盖用户数据。
+  for (const category of STYLE_CATEGORIES) {
+    for (const style of category.subStyles) {
+      await db.query(
           `INSERT OR IGNORE INTO style_presets
            (id, name, parent_style, description, bpm_default, bpm_min, bpm_max, recommended_keys,
             swing, time_signature, harmonic_character, melodic_character, bass_character, drum_character,
@@ -69,8 +70,7 @@ export async function seedDefaultData(): Promise<void> {
             nullableJson(style.searchAliases),
             style.cardDescription || '',
           ],
-        );
-      }
+      );
     }
   }
 
@@ -155,6 +155,23 @@ export async function seedDefaultData(): Promise<void> {
         ],
       );
     }
+  }
+
+  // 补回旧版 SQL 中存在、但公开素材 JSON 初次整理时漏掉的两条记录。
+  // INSERT OR IGNORE 保证不会覆盖用户已经编辑过的参考 MIDI。
+  for (const row of LEGACY_MISSING_MIDI_REFERENCES) {
+    await db.query(
+      `INSERT OR IGNORE INTO style_midi_references
+       (id, style_id, sub_style_id, title, original_file_name, file_path, "key", bpm, bars, quality, enabled,
+        loop_type, layout, rating, approved, tags, notes, pattern_card, melody_dsl, analysis_json, warnings, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        row.id, row.style_id, row.sub_style_id, row.title, row.original_file_name, row.file_path, row.key, row.bpm, row.bars,
+        row.quality, row.enabled, row.loop_type, row.layout, row.rating, row.approved, nullableJson(row.tags), row.notes,
+        row.pattern_card, JSON.stringify(row.melody_dsl || []), JSON.stringify(row.analysis_json || {}), nullableJson(row.warnings),
+        row.created_at, row.updated_at,
+      ],
+    );
   }
 
   const [kitCountRows] = await db.query<any[]>('SELECT COUNT(*) AS count FROM style_drum_midi_kits');
