@@ -41,7 +41,29 @@ const packageJson = {
   description: 'Beat Loop 本地音乐灵感工具',
   main: 'desktop/main.cjs',
   private: true,
-  dependencies: rootPackage.dependencies,
+  // 桌面端启动动画只需要一个压缩后的 GSAP 文件，GSAP 不需要作为 Node
+  // 运行时依赖一起安装。其余依赖都由本地服务实际使用，保持完整。
+  dependencies: Object.fromEntries(
+    Object.entries(rootPackage.dependencies).filter(([name]) => name !== 'gsap'),
+  ),
 };
 
 fs.writeFileSync(path.join(appDir, 'package.json'), `${JSON.stringify(packageJson, null, 2)}\n`);
+
+// 启动动画使用的脚本单独放入桌面资源目录，避免把 GSAP 的源码、插件和
+// 各种模块格式全部带进安装包。
+const gsapSource = path.join(root, 'node_modules', 'gsap', 'dist', 'gsap.min.js');
+const gsapDestination = path.join(appDir, 'desktop', 'gsap.min.js');
+if (!fs.existsSync(gsapSource)) throw new Error(`缺少启动动画依赖：${gsapSource}`);
+fs.copyFileSync(gsapSource, gsapDestination);
+
+const splashFile = path.join(appDir, 'desktop', 'splash.html');
+const splashHtml = fs.readFileSync(splashFile, 'utf8');
+const packagedSplashHtml = splashHtml.replace(
+  '../node_modules/gsap/dist/gsap.min.js',
+  './gsap.min.js',
+);
+if (packagedSplashHtml === splashHtml) {
+  throw new Error('未找到启动动画中的 GSAP 引用，拒绝生成可能缺少动画资源的桌面包。');
+}
+fs.writeFileSync(splashFile, packagedSplashHtml);

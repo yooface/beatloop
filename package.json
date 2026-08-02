@@ -1,6 +1,6 @@
 {
   "name": "beat-inspiration",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "AI-powered Hip-Hop Beat MIDI Generation Tool",
   "main": "desktop/main.cjs",
@@ -33,7 +33,7 @@
     "dev:client": "npm run dev -w client",
     "desktop:dev": "concurrently --kill-others-on-fail --names server,client,desktop -c green,cyan,magenta \"npm run dev -w server\" \"npm run dev -w client\" \"npm run wait-server && electron desktop/main.cjs\"",
     "desktop:start": "npm run build && set SERVE_CLIENT=true&& electron desktop/main.cjs",
-    "desktop:prepare": "npm run build && node scripts/prepare-desktop-package.cjs && npm install --prefix desktop-app --omit=dev --ignore-scripts && node scripts/remove-desktop-workspace-link.cjs && node scripts/sync-desktop-runtime-app.cjs",
+    "desktop:prepare": "npm run build && node scripts/prepare-desktop-package.cjs && npm install --prefix desktop-app --omit=dev --ignore-scripts && node scripts/remove-desktop-workspace-link.cjs && node scripts/prune-desktop-runtime.cjs && node scripts/sync-desktop-runtime-app.cjs",
     "desktop:portable": "npm run desktop:prepare && node scripts/create-portable-desktop.cjs",
     "desktop:package": "npm run desktop:prepare && electron-builder --win nsis --publish never",
     "build": "npm run build -w server && npm run build -w client",

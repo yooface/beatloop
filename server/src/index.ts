@@ -38,7 +38,7 @@ app.use((req, _res, next) => {
 
 // Routes
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', version: '0.1.2' });
+  res.json({ status: 'ok', version: '0.1.3' });
 });
 
 // Public API: get instrument types
