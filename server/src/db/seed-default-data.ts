@@ -1,9 +1,9 @@
-import { STYLE_CATEGORIES } from '../data/style-presets';
 import { GM_MELODIC } from '../data/gm-instruments';
 import { getPool } from './connection';
 import publicSeed from './default-data.json';
 import publicLibrary from './public-library.json';
 import { LEGACY_MISSING_MIDI_REFERENCES } from './legacy-public-library';
+import legacyStylePresets from './legacy-style-presets.json';
 
 const DISCOVERY_TAGS = [
   ['dreamy', 'mood', '梦幻', 'airy / cloud / ambient', 'mdi:weather-night', 10],
@@ -31,11 +31,10 @@ function nullableJson(value: unknown): string | null {
 /** 首次启动只写入公开的风格知识，不写入任何模型、历史或个人配置。 */
 export async function seedDefaultData(): Promise<void> {
   const db = getPool();
-  // 每次启动都补齐缺少的公开风格。INSERT OR IGNORE 能保留用户在本地素材库
-  // 中对已有风格的编辑，不会覆盖用户数据。
-  for (const category of STYLE_CATEGORIES) {
-    for (const style of category.subStyles) {
-      await db.query(
+  // 以旧版本地素材库为唯一公开风格种子。INSERT OR IGNORE 能保留用户在本地
+  // 素材库中对已有风格的编辑，也不会写入模型、历史或其他个人数据。
+  for (const style of legacyStylePresets) {
+    await db.query(
           `INSERT OR IGNORE INTO style_presets
            (id, name, parent_style, description, bpm_default, bpm_min, bpm_max, recommended_keys,
             swing, time_signature, harmonic_character, melodic_character, bass_character, drum_character,
@@ -45,33 +44,32 @@ export async function seedDefaultData(): Promise<void> {
           [
             style.id,
             style.name,
-            style.parentStyle,
+            style.parent_style,
             style.description,
-            style.bpm.default,
-            style.bpm.range[0],
-            style.bpm.range[1],
-            nullableJson(style.keys),
+            style.bpm_default,
+            style.bpm_min,
+            style.bpm_max,
+            style.recommended_keys,
             style.swing,
-            `${style.timeSignature.numerator}/${style.timeSignature.denominator}`,
-            style.harmonicCharacter.join('\n'),
-            style.melodicCharacter.join('\n'),
-            style.bassCharacter.join('\n'),
-            style.drumCharacter.join('\n'),
-            nullableJson(style.commonProgressions),
-            style.productionNotes.join('\n'),
-            style.instrumentGuidance || '',
-            null,
-            style.isActive === false ? 0 : 1,
-            style.isFeatured ? 1 : 0,
-            style.featuredOrder || 0,
-            nullableJson(style.displayTags),
-            nullableJson(style.moodTags),
-            nullableJson(style.soundTags),
-            nullableJson(style.searchAliases),
-            style.cardDescription || '',
+            style.time_signature,
+            style.harmonic_character,
+            style.melodic_character,
+            style.bass_character,
+            style.drum_character,
+            style.common_progressions,
+            style.production_notes,
+            style.instrument_guidance,
+            style.gm_instrument_pool,
+            style.is_active,
+            style.is_featured,
+            style.featured_order,
+            style.display_tags,
+            style.mood_tags,
+            style.sound_tags,
+            style.search_aliases,
+            style.card_description,
           ],
-      );
-    }
+    );
   }
 
   const [tagCountRows] = await db.query<any[]>('SELECT COUNT(*) AS count FROM discovery_tags');

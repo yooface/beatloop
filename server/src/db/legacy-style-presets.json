@@ -1,0 +1,6208 @@
+[
+  {
+    "id": "afro-trap",
+    "name": "Afro Trap",
+    "swing": 0.07,
+    "bpm_max": 115,
+    "bpm_min": 95,
+    "is_active": 0,
+    "mood_tags": [
+      "club"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "club-drums"
+    ],
+    "updated_at": "2026-05-31 22:49:20.000000",
+    "bpm_default": 102,
+    "description": "˵�������ں���trap��Ƶ����޷�����֡��з��ɶ������������ɽ��С�",
+    "is_featured": 0,
+    "display_tags": [
+      "club",
+      "drums",
+      "bounce"
+    ],
+    "parent_style": "global",
+    "bass_character": "Use rounded 808 or warm sub bass.\nBass should follow the groove with syncopated accents.\nKeep low-end danceable and not too distorted.\nAvoid drill slides or static long 808 notes.",
+    "drum_character": "Blend trap kick/snare with Afro percussion.\nSnare/clap can hit on 2 and 4 or adapt to half-time rap feel.\nUse syncopated percussion, shakers, rim clicks, and offbeat accents.\nHats should support the groove, not dominate.\nAvoid generic trap hat rolls or rigid four-on-the-floor.",
+    "featured_order": 0,
+    "search_aliases": [
+      "club",
+      "garage",
+      "dembow",
+      "afro trap",
+      "reggaeton"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Rhythmic interaction is the identity.\nPercussion should feel organic but MIDI-clean.\nKeep melodies bright and loopable.\nDo not over-darken the beat.\nAvoid using Afro percussion as random decoration.",
+    "recommended_keys": [
+      "A minor",
+      "D minor",
+      "G minor",
+      "C major"
+    ],
+    "melodic_character": "Use plucked guitar, kalimba-like plucks, marimba, flute, soft synth, or vocal chops.\nMelodies should be rhythmic, catchy, and syncopated.\nUse short call-response phrases.\nAvoid slow sad trap melodies or overly complex jazz leads.",
+    "gm_instrument_pool": {
+      "harmony": [],
+      "primary": [],
+      "texture": []
+    },
+    "harmonic_character": "Use simple minor or major loops with warm rhythmic chord stabs.\nHarmony should support groove rather than dominate.\nUse guitar, marimba, pluck, or keys to imply chords.\nAvoid dark cinematic trap harmony, dense R&B chords, or static one-note loops.",
+    "common_progressions": [
+      [
+        "i",
+        "VII",
+        "VI"
+      ],
+      [
+        "i",
+        "iv",
+        "VII"
+      ],
+      [
+        "I",
+        "V",
+        "vi",
+        "IV"
+      ],
+      [
+        "vi",
+        "IV",
+        "I",
+        "V"
+      ]
+    ],
+    "instrument_guidance": "Use one rhythmic melodic instrument such as guitar, marimba, kalimba pluck, or flute. Add percussion layer with shakers/rims/congas supporting trap drums. Use rounded 808/sub. Avoid heavy pads, dark bells, and excessive trap rolls."
+  },
+  {
+    "id": "ambient-trap",
+    "name": "Ambient Trap",
+    "swing": 0.04,
+    "bpm_max": 145,
+    "bpm_min": 110,
+    "is_active": 0,
+    "mood_tags": [
+      "dreamy",
+      "experimental"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "pad",
+      "melody-first"
+    ],
+    "updated_at": "2026-05-31 22:48:28.000000",
+    "bpm_default": 130,
+    "description": "�ɳ��������̵ס�ϡ��Ķ������������ɶ���������Ƶ�808�����Ŀ���trap��",
+    "is_featured": 0,
+    "display_tags": [
+      "pad",
+      "texture",
+      "melody"
+    ],
+    "parent_style": "trap",
+    "bass_character": "Use deep sub or soft 808 with long decay.\nBass should enter sparsely and create weight.\nUse minimal slides and simple roots.\nAvoid aggressive 808 spam or distorted bass.",
+    "drum_character": "Snare/clap on beat 3 but often soft and distant.\nKick should be sparse and deep.\nHi-hats can be minimal 1/8 or airy 1/16 with few rolls.\nPercussion should be textural and quiet.\nAvoid dense trap rolls, club bounce, or hard dry drums.",
+    "featured_order": 2,
+    "search_aliases": [
+      "ambient",
+      "texture",
+      "abstract",
+      "experimental"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Space is the composition.\nUse reverb tails and filtering as musical events.\nDo not overfill the loop.\nKeep drums secondary to atmosphere.\nAvoid generic cloud rap if the pad texture is not central.",
+    "recommended_keys": [
+      "F minor",
+      "D minor",
+      "C minor",
+      "A minor"
+    ],
+    "melodic_character": "Use pads, drones, reversed textures, soft bells, granular plucks, or distant vocal chops.\nMelody should be sparse and textural.\nUse long notes, small motifs, and reverb tails.\nAvoid catchy lead hooks, fast arps, or bright synth riffs.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "wide new age bed",
+          "family": "pad",
+          "weight": 94,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "warm pad bed",
+          "family": "pad",
+          "weight": 90,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "halo harmony",
+          "family": "pad",
+          "weight": 82,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "sweep pad movement",
+          "family": "pad",
+          "weight": 74,
+          "enabled": true,
+          "program": 95,
+          "programName": "Pad 8 (Sweep)"
+        },
+        {
+          "hint": "atmospheric harmony",
+          "family": "fx",
+          "weight": 62,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "choir pad",
+          "family": "choir",
+          "weight": 54,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "synth string wash",
+          "family": "strings",
+          "weight": 44,
+          "enabled": true,
+          "program": 50,
+          "programName": "Synth Strings 1"
+        },
+        {
+          "hint": "distant Rhodes",
+          "family": "keys",
+          "weight": 32,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "ambient pad melody",
+          "family": "pad",
+          "weight": 92,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "warm sustained motif",
+          "family": "pad",
+          "weight": 88,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "halo chord melody",
+          "family": "pad",
+          "weight": 78,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "atmospheric tonal loop",
+          "family": "fx",
+          "weight": 68,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "soft Rhodes fragments",
+          "family": "keys",
+          "weight": 58,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "distant flute line",
+          "family": "flute",
+          "weight": 48,
+          "enabled": true,
+          "program": 75,
+          "programName": "Pan Flute"
+        },
+        {
+          "hint": "crystal tone",
+          "family": "fx",
+          "weight": 46,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "choir melody",
+          "family": "choir",
+          "weight": 44,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "washed guitar phrase",
+          "family": "guitar",
+          "weight": 38,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "minimal piano notes",
+          "family": "piano",
+          "weight": 34,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "atmosphere wash",
+          "family": "fx",
+          "weight": 86,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "rain texture",
+          "family": "fx",
+          "weight": 68,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "crystal glints",
+          "family": "fx",
+          "weight": 62,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "halo tail",
+          "family": "pad",
+          "weight": 58,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "bottle air",
+          "family": "flute",
+          "weight": 34,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        }
+      ]
+    },
+    "harmonic_character": "Harmony can be static, drone-based, or very slow-moving.\nUse suspended pads, minor add9, modal tones, and unresolved ambience.\nFull chord progressions are optional and often too active.\nAvoid pop chord loops, busy R&B harmony, or aggressive dark-trap stabs.",
+    "common_progressions": [
+      [
+        "i(add9) drone"
+      ],
+      [
+        "i",
+        "VI with long sustain"
+      ],
+      [
+        "i",
+        "iv suspended"
+      ],
+      [
+        "i pedal with modal upper notes"
+      ]
+    ],
+    "instrument_guidance": "Use one ambient pad/drone texture as the foundation. Add one sparse bell, pluck, or vocal texture for detail. Use soft deep 808 and minimal trap drums. Do not create busy chord progressions or lead melodies."
+  },
+  {
+    "id": "cloud-rap",
+    "name": "Cloud Rap",
+    "swing": 0.04,
+    "bpm_max": 150,
+    "bpm_min": 110,
+    "is_active": 0,
+    "mood_tags": [
+      "dreamy"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "808",
+      "pad",
+      "melody-first"
+    ],
+    "updated_at": "2026-05-31 22:48:34.000000",
+    "bpm_default": 130,
+    "description": "Atmospheric, weightless trap loop built around blurred texture, simple motifs, and floating 808 movement.",
+    "is_featured": 0,
+    "display_tags": [
+      "808",
+      "pad",
+      "melody"
+    ],
+    "parent_style": "melodic",
+    "bass_character": "808 should be round, deep, and slightly gliding.\nUse sparse root-note movement with occasional pitch slides into emotional notes.\nLet the 808 breathe; do not fill every beat.\nAvoid aggressive distorted basslines, funk bass, or melodic bass runs.",
+    "drum_character": "Snare or clap usually lands on beat 3 in half-time trap feel.\nKick pattern should be sparse and supportive, often hitting before or with 808 accents.\nHi-hats should use simple 1/8 or 1/16 patterns with light rolls near bar ends.\nUse slight swing and soft velocity variation.\nAvoid over-programmed hats, constant triplet rolls, EDM trap drops, or overly punchy dry drums.",
+    "featured_order": 10,
+    "search_aliases": [
+      "cloud",
+      "cloud rap",
+      "yung lean",
+      "clams casino",
+      "dreamy 808"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Atmosphere is the main instrument.\nUse reverb, delay, filtering, and reversed tails as part of the composition.\nLeave negative space for vocals.\nKeep the loop emotionally blurred rather than musically over-explained.\nAvoid stacking too many layers just because the JSON supports them.",
+    "recommended_keys": [
+      "F minor",
+      "D minor",
+      "A minor",
+      "C minor"
+    ],
+    "melodic_character": "Use short, airy motifs with lots of space.\nPrefer bells, plucks, vocal chops, glassy synths, reversed keys, or filtered mallets.\nMelody should drift behind the beat instead of aggressively leading it.\nUse repetition with tiny variations every 2 or 4 bars.\nAvoid busy arpeggios, heroic lead melodies, video-game style themes, or overly resolved hooks.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "warm cloud bed",
+          "family": "pad",
+          "weight": 94,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "new age pad harmony",
+          "family": "pad",
+          "weight": 82,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "atmospheric chord wash",
+          "family": "fx",
+          "weight": 72,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "Rhodes harmony",
+          "family": "keys",
+          "weight": 68,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "halo support",
+          "family": "pad",
+          "weight": 62,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "choir haze",
+          "family": "choir",
+          "weight": 48,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "soft piano chords",
+          "family": "piano",
+          "weight": 40,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "synth strings bed",
+          "family": "strings",
+          "weight": 36,
+          "enabled": true,
+          "program": 50,
+          "programName": "Synth Strings 1"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "warm pad chord melody",
+          "family": "pad",
+          "weight": 92,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "airy new age pad loop",
+          "family": "pad",
+          "weight": 82,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "soft Rhodes loop",
+          "family": "keys",
+          "weight": 80,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "floating pan flute motif",
+          "family": "flute",
+          "weight": 62,
+          "enabled": true,
+          "program": 75,
+          "programName": "Pan Flute"
+        },
+        {
+          "hint": "distant music box",
+          "family": "bell",
+          "weight": 60,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "crystal melodic accent",
+          "family": "fx",
+          "weight": 55,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "washed guitar arpeggio",
+          "family": "guitar",
+          "weight": 52,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "soft flute phrase",
+          "family": "flute",
+          "weight": 50,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "halo pad topline",
+          "family": "pad",
+          "weight": 48,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "vibraphone cloud motif",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "crystal shimmer",
+          "family": "fx",
+          "weight": 78,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "wide atmosphere",
+          "family": "fx",
+          "weight": 74,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "rain wash",
+          "family": "fx",
+          "weight": 54,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "breathy texture",
+          "family": "flute",
+          "weight": 50,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "halo tail",
+          "family": "pad",
+          "weight": 58,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "voice ooh haze",
+          "family": "choir",
+          "weight": 42,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        }
+      ]
+    },
+    "harmonic_character": "Use soft minor colors, suspended intervals, add9 voicings, and unresolved loops.\nHarmony should feel hazy and circular rather than functional or cinematic.\nCan use no explicit chord track if the atmosphere is carried by a pad, reversed sample, or washed-out one-shot.\nAvoid bright pop progressions, strong cadences, orchestral harmony, or complex jazz movement.",
+    "common_progressions": [
+      [
+        "i",
+        "VI",
+        "III",
+        "VII"
+      ],
+      [
+        "i",
+        "VII",
+        "VI",
+        "VII"
+      ],
+      [
+        "i(add9)",
+        "VImaj7"
+      ],
+      [
+        "i",
+        "iv with suspended extensions"
+      ]
+    ],
+    "instrument_guidance": "Use 1 atmospheric bed such as pad, reversed sample, or airy texture; 1 simple bell/pluck/vocal-chop motif as the main hook; optional soft counter-melody only after bar 4; 808 replaces traditional bass; drums should be soft trap drums with restrained hats. Do not automatically create chords, pad, lead, bass, and FX all at once unless each has a clear function."
+  },
+  {
+    "id": "dark-trap",
+    "name": "Dark Trap",
+    "swing": 0.02,
+    "bpm_max": 160,
+    "bpm_min": 120,
+    "is_active": 1,
+    "mood_tags": [
+      "dark"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "808",
+      "heavy-drums"
+    ],
+    "updated_at": "2026-05-31 22:50:07.000000",
+    "bpm_default": 140,
+    "description": "��Լ����в�Ե�trap�����������С��������ǿ����808���Լ�ϡ�赫������в�ԵĹĵ㲼�֡�",
+    "is_featured": 1,
+    "display_tags": [
+      "808",
+      "dark",
+      "drums"
+    ],
+    "parent_style": "trap",
+    "bass_character": "808 should be heavy, clipped, and dominant.\nUse hard root notes, short slides, and sudden octave drops.\nBass rhythm should follow kick accents but can leave holes for impact.\nAvoid smooth sub-bass, live bass guitar, or overly melodic 808 movement.",
+    "drum_character": "Snare or clap on beat 3 in half-time.\nKicks should be aggressive, syncopated, and tied closely to 808 hits.\nHi-hats usually run 1/16 with occasional 1/32 rolls and triplet bursts.\nUse snare fills or rim accents at phrase endings.\nAvoid funky swing, jazzy ghost-note grooves, or overly soft lo-fi drums.",
+    "featured_order": 3,
+    "search_aliases": [
+      "dark trap",
+      "hard 808",
+      "menacing trap"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Tension matters more than harmonic richness.\nKeep the main loop hypnotic and threatening.\nUse silence before 808 hits for impact.\nMake the drums dry, forward, and hard.\nAvoid cinematic trailer orchestration unless used as a tiny texture.",
+    "recommended_keys": [
+      "F minor",
+      "G minor",
+      "D# minor",
+      "C minor"
+    ],
+    "melodic_character": "Use bells, music boxes, dark pianos, distorted plucks, low strings, or eerie vocal chops.\nMelody should be simple, repetitive, and intimidating.\nPrefer 2-bar motifs with small pitch variation.\nUse chromatic passing notes sparingly for tension.\nAvoid pretty top-line melodies, complex runs, or bright synth leads.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "bowed glass chord bed",
+          "family": "pad",
+          "weight": 88,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "warm dark pad",
+          "family": "pad",
+          "weight": 78,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "choir harmony",
+          "family": "choir",
+          "weight": 66,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "gritty keys",
+          "family": "keys",
+          "weight": 56,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "dark Rhodes support",
+          "family": "keys",
+          "weight": 48,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "string tension",
+          "family": "strings",
+          "weight": 52,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "church organ color",
+          "family": "organ",
+          "weight": 36,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "low piano chords",
+          "family": "piano",
+          "weight": 34,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "dark bell hook",
+          "family": "bell",
+          "weight": 96,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "icy glock motif",
+          "family": "bell",
+          "weight": 78,
+          "enabled": true,
+          "program": 9,
+          "programName": "Glockenspiel"
+        },
+        {
+          "hint": "saw lead stab",
+          "family": "lead",
+          "weight": 78,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "square lead motif",
+          "family": "lead",
+          "weight": 66,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "bowed pad melody",
+          "family": "pad",
+          "weight": 58,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "minor guitar loop",
+          "family": "guitar",
+          "weight": 55,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "music box tension",
+          "family": "bell",
+          "weight": 54,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "dark choir phrase",
+          "family": "choir",
+          "weight": 48,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "string stab",
+          "family": "strings",
+          "weight": 46,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "gritty Wurlitzer",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "crystal dark accent",
+          "family": "fx",
+          "weight": 68,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "dark atmosphere",
+          "family": "fx",
+          "weight": 58,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "rainy texture",
+          "family": "fx",
+          "weight": 44,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "slow tension strings",
+          "family": "strings",
+          "weight": 42,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "blown bottle texture",
+          "family": "flute",
+          "weight": 26,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "halo unease",
+          "family": "pad",
+          "weight": 36,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        }
+      ]
+    },
+    "harmonic_character": "Often does not need a full chord progression.\nUse single-note motifs, minor seconds, tritones, diminished colors, or low sustained roots.\nIf chords are used, keep them sparse, dark, and repetitive.\nAvoid lush R&B harmony, cheerful minor-pop loops, or emotional cloud-rap pads.",
+    "common_progressions": [
+      [
+        "i",
+        "bII"
+      ],
+      [
+        "i",
+        "VI"
+      ],
+      [
+        "i",
+        "VII",
+        "VI"
+      ],
+      [
+        "i pedal with chromatic motif"
+      ]
+    ],
+    "instrument_guidance": "Start with one dark motif instrument such as bell, piano, music box, or pluck. Add optional low string or drone only if it increases tension. Use clipped 808 as the low-end lead. Drums should be hard trap drums with tight kick-808 locking. Do not add warm pads, pretty chord stacks, or decorative FX unless they serve the dark pocket."
+  },
+  {
+    "id": "dream-plugg",
+    "name": "Dream Plugg",
+    "swing": 0.05,
+    "bpm_max": 155,
+    "bpm_min": 120,
+    "is_active": 0,
+    "mood_tags": [
+      "dreamy"
+    ],
+    "created_at": "2026-06-28 16:46:53.000000",
+    "sound_tags": [
+      "melody-first",
+      "pad",
+      "rhodes",
+      "808"
+    ],
+    "updated_at": "2026-06-28 16:51:55.000000",
+    "bpm_default": 140,
+    "description": "Dream Plugg is a dreamy, melody-driven Trap subgenre characterized by ethereal synth leads, lush pads, soft bell motifs, and warm, floating 808s. It creates a hypnotic, blissful atmosphere with a laid-back trap groove.",
+    "is_featured": 0,
+    "display_tags": [
+      "melody-first",
+      "pad",
+      "rhodes"
+    ],
+    "parent_style": "trap",
+    "bass_character": "808 ��ε���Ӧ����Ҿ�֧���ԣ����ó��������������Ử������˹�����������ҽ��У�������ǿ���ϡ����ֵͶ�̬�������⼤����������ʧ�����ٵ� 808 ���С�����ʹ��ǿ�ҳ�������ͻ���ĵ�����",
+    "drum_character": "�����Trap�ĵ�ģʽ����������С���Snare/Clap�ڵ����ģ�Kickϡ��������Hi-hats��1/8������1/16���࣬ż��������Ĺ���Ϳ������Rim shots��Finger snaps�������������������������ܼ���Hi-hat���ࡢClub bounce���Ӳ�Ĺ�����",
+    "featured_order": 0,
+    "search_aliases": [
+      "dream plugg",
+      "dreamplug",
+      "dreamy plugg",
+      "plugg beat",
+      "�λ�˵��",
+      "�λ�����",
+      "dreamtrap",
+      "dreamy trap"
+    ],
+    "time_signature": "4/4",
+    "card_description": "�λ�����������Trap�ӷ�񣬿���ϳ�������͵�bell��pad����ů808Ӫ���Իó�����Χ��",
+    "production_notes": "���ֻ�������͸����������ʹ�ú��صĻ�����ӳ�Ӫ��Ư���С�����Ӧ��ˬ����͡����������ѹ����808����ů��ͻ������������й����ԡ�����ʹ�÷�Χ���ת�����������λ÷�Χ����Ҫ�������ѭ���������ռ��������ͷ�Χ͸����",
+    "recommended_keys": [
+      "A minor",
+      "C minor",
+      "D minor",
+      "F minor"
+    ],
+    "melodic_character": "������ͨ�������������Ҳ������������л���д���������ӳٵ�Rhodes���ࡣ\n����Ӧ�򵥡�ץ�����ظ�������ͬ�λð�ĸ��衣\nʹ����������������������ż���Ļ�����\n����������ࡢ������������������ҵ�����������",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "Rhodes chord bed",
+          "family": "keys",
+          "weight": 88,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "open piano chords",
+          "family": "piano",
+          "weight": 82,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "airy new age pad",
+          "family": "pad",
+          "weight": 80,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "warm pad support",
+          "family": "pad",
+          "weight": 78,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "halo shimmer background",
+          "family": "pad",
+          "weight": 72,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "soft guitar chord support",
+          "family": "guitar",
+          "weight": 60,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "Wurlitzer warmth",
+          "family": "keys",
+          "weight": 48,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "vocal pad bed",
+          "family": "choir",
+          "weight": 46,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "dreamy bell hook",
+          "family": "bell",
+          "weight": 95,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "ethereal bell motif",
+          "family": "bell",
+          "weight": 90,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "sparkly melody",
+          "family": "bell",
+          "weight": 82,
+          "enabled": true,
+          "program": 9,
+          "programName": "Glockenspiel"
+        },
+        {
+          "hint": "soft square lead",
+          "family": "lead",
+          "weight": 78,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "warm saw lead",
+          "family": "lead",
+          "weight": 72,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "dreamy Rhodes phrase",
+          "family": "keys",
+          "weight": 85,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "gentle piano top line",
+          "family": "piano",
+          "weight": 68,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "breathy melodic line",
+          "family": "flute",
+          "weight": 55,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "sustained pad melody",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "atmospheric wash",
+          "family": "fx",
+          "weight": 65,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "crystal tear accents",
+          "family": "fx",
+          "weight": 60,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "halo pad tail",
+          "family": "pad",
+          "weight": 56,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "floating pad texture",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "light rain ambience",
+          "family": "fx",
+          "weight": 38,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "bottle air texture",
+          "family": "flute",
+          "weight": 34,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "soft vocal texture",
+          "family": "choir",
+          "weight": 30,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        }
+      ]
+    },
+    "harmonic_character": "ʹ��������С�����ҽ��У���i-VI-III-VII��i-ii-VI-V��������7�Ȼ�9����������ů���λøС�ƫ���������к�ͨ͸�ĺ���תλ�Ա��ֿռ�С������򵥵�˫����ѭ����Ӫ��������ظ������⼤���ļ����ҡ�������С���������ӵľ�ʿ������",
+    "common_progressions": [
+      [
+        "Am",
+        "F",
+        "C",
+        "G"
+      ],
+      [
+        "Dm",
+        "Am",
+        "Bb",
+        "F"
+      ],
+      [
+        "F",
+        "G",
+        "Am",
+        "C"
+      ]
+    ],
+    "instrument_guidance": "ʹ��һ����Ҫ�������������ӣ����ֺС����ӡ����٣���ϳ�����������������ݲ������Ҳ�������ѡ�ؼ�����ů��Rhodes�������������ҡ��ĵ�ӦΪ��Լ��Trap���ʹ����͵ĵ׹ĺ;��ġ��ڱ���������һ����ӯ��Pad����ʱ������ů����η�񣩡�����ʹ�ó��ص�ʧ�桢������808�������ܼ���Hi-Hat���ࡣ���������ִ���ʹ�û�����ӳ١�"
+  },
+  {
+    "id": "drill",
+    "name": "Drill",
+    "swing": 0.03,
+    "bpm_max": 155,
+    "bpm_min": 130,
+    "is_active": 0,
+    "mood_tags": [
+      "dark",
+      "aggressive"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "808",
+      "heavy-drums"
+    ],
+    "updated_at": "2026-05-31 22:48:42.000000",
+    "bpm_default": 142,
+    "description": "Cold minor street beat driven by sliding 808s, staggered kicks, and tense sparse melodies.",
+    "is_featured": 0,
+    "display_tags": [
+      "808",
+      "drill",
+      "dark"
+    ],
+    "parent_style": "trap",
+    "bass_character": "808 slides are central to the style.\nUse glides between root, fifth, flat sixth, and flat seventh.\nBass rhythm should be syncopated and not always tied to downbeats.\nUse rests before slides for maximum impact.\nAvoid static long 808 roots or smooth R&B basslines.",
+    "drum_character": "Snare/clap commonly lands on beat 3 but can feel displaced by kick and 808 syncopation.\nKick pattern should be staggered, often hitting off-grid-feeling syncopations.\nHi-hats use 1/8, 1/16, triplet rolls, and sudden gaps.\nUse slides, rolls, and percussion accents as call-and-response with vocal space.\nAvoid generic trap kick patterns, four-on-the-floor energy, or constant hat rolls.",
+    "featured_order": 40,
+    "search_aliases": [
+      "drill",
+      "uk drill",
+      "sliding 808",
+      "dark drill"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "The 808 pattern is the main composition engine.\nMelody should create threat, not beauty.\nKeep arrangement skeletal and aggressive.\nUse tension through repetition and empty space.\nAvoid over-layering; drill loses power when it becomes orchestral clutter.",
+    "recommended_keys": [
+      "F minor",
+      "G minor",
+      "C minor",
+      "D minor"
+    ],
+    "melodic_character": "Use short dark piano, violin, choir, bell, or vocal sample phrases.\nMotifs often repeat every 2 bars with minor rhythmic displacement.\nUse descending phrases and tense intervals.\nKeep top melodies cold and minimal.\nAvoid happy arps, cloud-rap softness, or busy lead hooks.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "low string support",
+          "family": "strings",
+          "weight": 86,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "choir bed",
+          "family": "choir",
+          "weight": 78,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "sparse piano chords",
+          "family": "piano",
+          "weight": 66,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "bowed pad tension",
+          "family": "pad",
+          "weight": 56,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "organ support",
+          "family": "organ",
+          "weight": 44,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "slow strings",
+          "family": "strings",
+          "weight": 48,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "very quiet pad",
+          "family": "pad",
+          "weight": 30,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "cold EP color",
+          "family": "keys",
+          "weight": 22,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "cold string motif",
+          "family": "strings",
+          "weight": 90,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "eerie piano stab",
+          "family": "piano",
+          "weight": 82,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "icy bell phrase",
+          "family": "bell",
+          "weight": 78,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "choir hit motif",
+          "family": "choir",
+          "weight": 72,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "glock tension",
+          "family": "bell",
+          "weight": 62,
+          "enabled": true,
+          "program": 9,
+          "programName": "Glockenspiel"
+        },
+        {
+          "hint": "dark guitar pluck",
+          "family": "guitar",
+          "weight": 52,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "church organ threat",
+          "family": "organ",
+          "weight": 45,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "thin saw tension",
+          "family": "lead",
+          "weight": 36,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "cold flute line",
+          "family": "flute",
+          "weight": 32,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "cold atmosphere",
+          "family": "fx",
+          "weight": 58,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "icy accent",
+          "family": "fx",
+          "weight": 52,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "bottle texture",
+          "family": "flute",
+          "weight": 34,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "rain noise",
+          "family": "fx",
+          "weight": 30,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "voice texture",
+          "family": "choir",
+          "weight": 32,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        }
+      ]
+    },
+    "harmonic_character": "Usually does not rely on full chord progressions.\nUse minor motifs, dark piano stabs, choir textures, strings, or eerie samples.\nHarmony should be sparse so the 808 slides and vocal cadence have space.\nAvoid lush pad progressions, cheerful loops, or chord-heavy melodic trap writing.",
+    "common_progressions": [],
+    "instrument_guidance": "Use one main dark instrument: piano, string, choir, bell, or vocal chop. Optional secondary texture should answer the main motif only once per phrase. Let sliding 808 handle low-end melody. Drums need drill-specific staggered kick placement and hat gaps. Do not generate a full chord pad unless the prompt explicitly asks for melodic drill."
+  },
+  {
+    "id": "east-coast",
+    "name": "BoomBap",
+    "swing": 0.1,
+    "bpm_max": 100,
+    "bpm_min": 80,
+    "is_active": 1,
+    "mood_tags": [
+      "retro"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "sample",
+      "rhodes"
+    ],
+    "updated_at": "2026-05-31 18:16:24.000000",
+    "bpm_default": 92,
+    "description": "ԭʼ����������˵�����ģ�����Ӳ�˹ĵ㡢���ϵ�ѭ�����зֶ̾��Լ�����ĵ�ͷҡ���ɶ���",
+    "is_featured": 1,
+    "display_tags": [
+      "sample",
+      "Rhodes",
+      "soul"
+    ],
+    "parent_style": "boom-bap",
+    "bass_character": "Use sampled bass, electric bass, or short sub notes.\nBass should be gritty and pocket-based.\nMay follow sample root movement or reinforce kick hits.\nAvoid 808 slides, distorted trap bass, or overly melodic bass runs.",
+    "drum_character": "Kick and snare are the center; snare on beats 2 and 4.\nUse heavy sampled kick, cracking snare, and swung hats.\nGhost snares and small timing imperfections are important.\nKick pattern should create head-nod bounce.\nAvoid trap snare on beat 3, machine-gun hats, or overly clean drums.",
+    "featured_order": 4,
+    "search_aliases": [
+      "boom bap",
+      "soul sample",
+      "jazz rap",
+      "dusty drums"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Think sample chop first, not chord composition first.\nDrums must have weight and grit.\nLoop authenticity matters more than harmonic completeness.\nUse vinyl/tape texture if available.\nAvoid making it too polished or too melodic.",
+    "recommended_keys": [
+      "C minor",
+      "F minor",
+      "D minor",
+      "A minor"
+    ],
+    "melodic_character": "Use chopped samples, piano stabs, horn hits, vinyl keys, or gritty guitar loops.\nMelody should be sample-like and rhythmically looped.\nSmall chops and stabs are better than long composed leads.\nAvoid bright synth hooks, orchestral melodies, or pretty lo-fi lullabies.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "Rhodes support",
+          "family": "keys",
+          "weight": 76,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "piano chord chop",
+          "family": "piano",
+          "weight": 74,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "string support",
+          "family": "strings",
+          "weight": 60,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "jazz guitar chords",
+          "family": "guitar",
+          "weight": 52,
+          "enabled": true,
+          "program": 26,
+          "programName": "Electric Guitar (jazz)"
+        },
+        {
+          "hint": "organ bed",
+          "family": "organ",
+          "weight": 48,
+          "enabled": true,
+          "program": 16,
+          "programName": "Drawbar Organ"
+        },
+        {
+          "hint": "brass support",
+          "family": "brass",
+          "weight": 38,
+          "enabled": true,
+          "program": 61,
+          "programName": "Brass Section"
+        },
+        {
+          "hint": "Wurlitzer color",
+          "family": "keys",
+          "weight": 36,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "gritty piano chop",
+          "family": "piano",
+          "weight": 86,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "trumpet stab",
+          "family": "brass",
+          "weight": 78,
+          "enabled": true,
+          "program": 56,
+          "programName": "Trumpet"
+        },
+        {
+          "hint": "brass section hit",
+          "family": "brass",
+          "weight": 72,
+          "enabled": true,
+          "program": 61,
+          "programName": "Brass Section"
+        },
+        {
+          "hint": "string chop",
+          "family": "strings",
+          "weight": 70,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "jazz guitar sample",
+          "family": "guitar",
+          "weight": 58,
+          "enabled": true,
+          "program": 26,
+          "programName": "Electric Guitar (jazz)"
+        },
+        {
+          "hint": "Rhodes stab",
+          "family": "keys",
+          "weight": 55,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "organ riff",
+          "family": "organ",
+          "weight": 48,
+          "enabled": true,
+          "program": 16,
+          "programName": "Drawbar Organ"
+        },
+        {
+          "hint": "vibraphone phrase",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "tenor sax stab",
+          "family": "reed",
+          "weight": 36,
+          "enabled": true,
+          "program": 66,
+          "programName": "Tenor Sax"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "sax accent",
+          "family": "reed",
+          "weight": 40,
+          "enabled": true,
+          "program": 66,
+          "programName": "Tenor Sax"
+        },
+        {
+          "hint": "horn accent",
+          "family": "brass",
+          "weight": 38,
+          "enabled": true,
+          "program": 56,
+          "programName": "Trumpet"
+        },
+        {
+          "hint": "slow string sample",
+          "family": "strings",
+          "weight": 36,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "small sparkle",
+          "family": "fx",
+          "weight": 24,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "voice sample color",
+          "family": "choir",
+          "weight": 18,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        }
+      ]
+    },
+    "harmonic_character": "Harmony usually comes from a sample chop, not a newly composed chord stack.\nUse short loops, dusty stabs, minor jazz/soul fragments, or one-bar samples.\nChords may be implied and incomplete.\nAvoid full modern trap progressions, glossy pads, or clean pop harmony.",
+    "common_progressions": [],
+    "instrument_guidance": "Use one sample-like loop or chopped instrument as the main material: piano, horn, guitar, soul sample, or dusty keys. Add bass only if it strengthens the pocket. Drums should be hard boom-bap with swing and ghost notes. Do not add pads, trap hats, or modern 808s."
+  },
+  {
+    "id": "emo-rap",
+    "name": "Emo Rap",
+    "swing": 0.03,
+    "bpm_max": 160,
+    "bpm_min": 120,
+    "is_active": 1,
+    "mood_tags": [
+      "sad"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "guitar",
+      "808",
+      "melody-first"
+    ],
+    "updated_at": "2026-05-31 22:44:24.000000",
+    "bpm_default": 140,
+    "description": "Melancholic rap beat centered on emotional guitars, minor progressions, soft drums, and vulnerable melodic space.",
+    "is_featured": 0,
+    "display_tags": [
+      "guitar",
+      "808",
+      "melody"
+    ],
+    "parent_style": "alternative",
+    "bass_character": "808 should be warm and supportive.\nUse simple root movement following the chords.\nOccasional slides can add emotion but should not dominate.\nAvoid harsh distorted 808s or drill-style bass.",
+    "drum_character": "Snare/clap on beat 3 with soft or medium transient.\nKick should support the emotional groove without becoming too aggressive.\nHi-hats can use simple 1/8 or 1/16 with restrained rolls.\nUse occasional open hats for lift.\nAvoid dense trap rolls, club kicks, or boom-bap breakbeat swing.",
+    "featured_order": 30,
+    "search_aliases": [
+      "lil peep",
+      "sad guitar",
+      "emo rap",
+      "juice wrld"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "The guitar or piano loop is the emotional anchor.\nKeep the beat open enough for sung rap.\nUse reverb and delay but avoid washing out the vocal space.\nMake sadness feel direct, not theatrical.\nAvoid overproduced pop-rock arrangement.",
+    "recommended_keys": [
+      "F minor",
+      "A minor",
+      "D minor",
+      "C# minor"
+    ],
+    "melodic_character": "Use clean electric guitar, acoustic guitar, soft piano, or emotional plucks.\nMelody should be singable, sad, and simple.\nUse repeated motifs that leave room for vocal melodies.\nCounter-melodies should be minimal and emotional.\nAvoid flashy guitar solos, horror motifs, or hyperactive synth leads.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "Rhodes chord bed",
+          "family": "keys",
+          "weight": 88,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "open piano chords",
+          "family": "piano",
+          "weight": 82,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "warm pad support",
+          "family": "pad",
+          "weight": 72,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "airy pad",
+          "family": "pad",
+          "weight": 58,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "guitar harmony",
+          "family": "guitar",
+          "weight": 55,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "Wurlitzer warmth",
+          "family": "keys",
+          "weight": 46,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "quiet vocal pad",
+          "family": "choir",
+          "weight": 36,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "soft string layer",
+          "family": "strings",
+          "weight": 32,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "nylon guitar arpeggio",
+          "family": "guitar",
+          "weight": 92,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "steel guitar loop",
+          "family": "guitar",
+          "weight": 82,
+          "enabled": true,
+          "program": 25,
+          "programName": "Acoustic Guitar (steel)"
+        },
+        {
+          "hint": "sad piano top line",
+          "family": "piano",
+          "weight": 78,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "Rhodes melody and chords",
+          "family": "keys",
+          "weight": 78,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "music box hook",
+          "family": "bell",
+          "weight": 70,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "soft bell motif",
+          "family": "bell",
+          "weight": 62,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "breathy hook",
+          "family": "flute",
+          "weight": 46,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "soft square lead",
+          "family": "lead",
+          "weight": 42,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "pad chord melody",
+          "family": "pad",
+          "weight": 42,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "vibraphone phrase",
+          "family": "keys",
+          "weight": 36,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "crystal ear candy",
+          "family": "fx",
+          "weight": 58,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "atmospheric wash",
+          "family": "fx",
+          "weight": 48,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "breathy color",
+          "family": "flute",
+          "weight": 36,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "slow strings tail",
+          "family": "strings",
+          "weight": 34,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "halo shimmer",
+          "family": "pad",
+          "weight": 42,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "voice ooh texture",
+          "family": "choir",
+          "weight": 30,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        },
+        {
+          "hint": "rain texture",
+          "family": "fx",
+          "weight": 28,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        }
+      ]
+    },
+    "harmonic_character": "Use sad minor progressions, suspended chords, add9s, and simple guitar voicings.\nHarmony should feel intimate and loopable rather than cinematic.\nUse descending movement and unresolved cadences.\nAvoid bright happy pop loops, aggressive rage synths, or complex jazz harmony.",
+    "common_progressions": [
+      [
+        "i",
+        "VI",
+        "III",
+        "VII"
+      ],
+      [
+        "i",
+        "VII",
+        "VI",
+        "VII"
+      ],
+      [
+        "vi",
+        "IV",
+        "I",
+        "V"
+      ],
+      [
+        "i",
+        "iv",
+        "VI",
+        "VII"
+      ]
+    ],
+    "instrument_guidance": "Use one main guitar or piano loop. Add optional soft lead guitar response or reverse texture. Use warm 808 and restrained trap drums. Do not add unnecessary pads, orchestral strings, or complex chord stacks."
+  },
+  {
+    "id": "gunna-type",
+    "name": "Gunna Type Beat",
+    "swing": 0.02,
+    "bpm_max": 155,
+    "bpm_min": 130,
+    "is_active": 1,
+    "mood_tags": [
+      "dreamy"
+    ],
+    "created_at": "2026-05-31 22:32:37.000000",
+    "sound_tags": [
+      "808",
+      "melody-first",
+      "club-drums"
+    ],
+    "updated_at": "2026-05-31 22:32:37.000000",
+    "bpm_default": 140,
+    "description": "Melodic trap beat with smooth bounce, clean 808 slides, and catchy lead lines inspired by Gunna��s signature sound.",
+    "is_featured": 0,
+    "display_tags": [
+      "melody-first",
+      "808"
+    ],
+    "parent_style": "type-beat",
+    "bass_character": "808 should be smooth, warm, and melodic with controlled slides on phrase endings.\nFollow chord roots with occasional passing tones to add interest.\nBass rhythm should lock with kick pattern for a bouncy pocket.\nAvoid harsh clipping, random high slides, or busy bass runs.",
+    "drum_character": "Snare/clap on beat 3 with crisp trap texture and medium reverb.\nKick pattern should be bouncy and syncopated, not too busy.\nHi-hats use 1/16 patterns with tasteful rolls, open hats, and velocity variation.\nAdd occasional rim shots or percussion fills to lift transitions.\nAvoid boom-bap swing, club kick patterns, or overly aggressive trap-metal programming.",
+    "featured_order": 0,
+    "search_aliases": [
+      "gunna type",
+      "melodic trap",
+      "atlanta melodic",
+      "gunna beat",
+      "trap melody"
+    ],
+    "time_signature": "4/4",
+    "card_description": "Gunna ��������������࣬���������808 ���е��ԣ�����ץ�����ʺ�˵�����ɶ��䡣",
+    "production_notes": "Keep arrangement clean and spacious, prioritize vocal pocket.\nUse light reverb and delay on melody to create air without clutter.\nLeave space for ad-libs between melody phrases.\nAvoid layering too many instruments; let the 808 and lead define the beat.\nUse polished but not overly glossy mix; keep trap edge.",
+    "recommended_keys": [
+      "F minor",
+      "C# minor",
+      "G minor",
+      "A minor"
+    ],
+    "melodic_character": "Use bright synth plucks, bells, clean guitar, or soft mallets as primary lead.\nMelodies should be catchy, repetitive, and easy to hum or sing over.\nRequire clear 2- or 4-bar motifs with minimal variation to leave vocal room.\nAvoid aggressive distortion leads, complex arpeggios, or sad piano ballad clich��s.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "chord bed",
+          "family": "keys",
+          "weight": 70,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "atmospheric chords",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "catchy lead motif",
+          "family": "bell",
+          "weight": 60,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "melodic riff",
+          "family": "guitar",
+          "weight": 40,
+          "enabled": true,
+          "program": 27,
+          "programName": "Electric Guitar (clean)"
+        },
+        {
+          "hint": "bright pluck",
+          "family": "synth",
+          "weight": 50,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 5 (Charang)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "subtle layer",
+          "family": "pad",
+          "weight": 30,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "ear candy fill",
+          "family": "bell",
+          "weight": 20,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        }
+      ]
+    },
+    "harmonic_character": "Use minor progressions with melodic movement, often repeating 2-4 chord loops.\nPrefer add9, sus2, or minor seventh colors for a smooth, open feel.\nAvoid complex jazz harmony, overly dark diminished chords, or major-key pop progressions.\nHarmony should support singable top lines and ad-lib friendly space.",
+    "common_progressions": [
+      [
+        "Fm",
+        "C#",
+        "G#m",
+        "A#m"
+      ],
+      [
+        "Cm",
+        "Ab",
+        "Eb",
+        "Bb"
+      ],
+      [
+        "Gm",
+        "Dm",
+        "Eb",
+        "Bb"
+      ]
+    ],
+    "instrument_guidance": "Use one primary melodic instrument: synth pluck, bell, or clean guitar. Add one chord pad (Rhodes or warm synth) if needed. Use smooth melodic 808 and modern trap drums. No aggressive distortion or complex counter-melodies. Keep the focus on the vocal pocket."
+  },
+  {
+    "id": "hyperpop-rap",
+    "name": "Hyperpop",
+    "swing": 0.01,
+    "bpm_max": 180,
+    "bpm_min": 145,
+    "is_active": 1,
+    "mood_tags": [
+      "club"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "club-drums"
+    ],
+    "updated_at": "2026-05-31 22:49:38.000000",
+    "bpm_default": 160,
+    "description": "Glitchy maximal rap beat with bright synths, pitched textures, fast edits, and elastic trap/electronic drums.",
+    "is_featured": 1,
+    "display_tags": [
+      "club",
+      "drums",
+      "bounce"
+    ],
+    "parent_style": "electronic",
+    "bass_character": "Use distorted 808, sub, or synthetic bass.\nBass should be energetic and sometimes sidechain-like.\nUse octave jumps, slides, and sudden stops.\nAvoid warm understated bass or live bass realism.",
+    "drum_character": "Drums can mix trap, pop, and electronic rhythms.\nSnare/clap should be bright and sharp, often on beat 3 in trap sections or 2 and 4 in pop sections.\nHats can be fast, glitchy, and edited.\nUse fills, stutters, and sudden mutes.\nAvoid slow boom-bap swing or overly sparse dark trap drums.",
+    "featured_order": 4,
+    "search_aliases": [
+      "club",
+      "garage",
+      "dembow",
+      "afro trap",
+      "reggaeton"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Synthetic exaggeration is the identity.\nUse contrast, glitches, and bright transients.\nKeep hooks simple despite maximal sound design.\nDo not let ear candy destroy the vocal pocket.\nAvoid generic EDM without rap groove.",
+    "recommended_keys": [
+      "F minor",
+      "C major",
+      "A minor",
+      "D minor"
+    ],
+    "melodic_character": "Use bright digital leads, chip synths, supersaws, vocal chops, glitch plucks, and pitch-shifted textures.\nMelodies should be catchy, synthetic, and exaggerated.\nUse fast ornaments, octave jumps, and processed ear candy.\nAvoid realistic acoustic-only hooks or slow ambient melodies.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "bright polysynth chords",
+          "family": "pad",
+          "weight": 84,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        },
+        {
+          "hint": "warm glossy pad",
+          "family": "pad",
+          "weight": 72,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "digital EP chords",
+          "family": "keys",
+          "weight": 62,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "square chord stack",
+          "family": "lead",
+          "weight": 54,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "airy chord layer",
+          "family": "pad",
+          "weight": 48,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "brightness support",
+          "family": "fx",
+          "weight": 42,
+          "enabled": true,
+          "program": 100,
+          "programName": "FX 5 (Brightness)"
+        },
+        {
+          "hint": "processed piano",
+          "family": "piano",
+          "weight": 30,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "vocal synth layer",
+          "family": "choir",
+          "weight": 26,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "bright square hook",
+          "family": "lead",
+          "weight": 88,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "hyper saw lead",
+          "family": "lead",
+          "weight": 82,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "brightness melody",
+          "family": "fx",
+          "weight": 76,
+          "enabled": true,
+          "program": 100,
+          "programName": "FX 5 (Brightness)"
+        },
+        {
+          "hint": "crystal lead",
+          "family": "fx",
+          "weight": 68,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "celesta sparkle",
+          "family": "bell",
+          "weight": 64,
+          "enabled": true,
+          "program": 8,
+          "programName": "Celesta"
+        },
+        {
+          "hint": "music box gloss",
+          "family": "bell",
+          "weight": 58,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "polysynth loop",
+          "family": "pad",
+          "weight": 56,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        },
+        {
+          "hint": "calliope lead",
+          "family": "lead",
+          "weight": 50,
+          "enabled": true,
+          "program": 82,
+          "programName": "Lead 3 (Calliope)"
+        },
+        {
+          "hint": "glossy EP",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "halo melody",
+          "family": "pad",
+          "weight": 38,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "crystal glitch",
+          "family": "fx",
+          "weight": 82,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "bright digital accent",
+          "family": "fx",
+          "weight": 78,
+          "enabled": true,
+          "program": 100,
+          "programName": "FX 5 (Brightness)"
+        },
+        {
+          "hint": "rain noise",
+          "family": "fx",
+          "weight": 36,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "halo tail",
+          "family": "pad",
+          "weight": 34,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        }
+      ]
+    },
+    "harmonic_character": "Use bright, emotional, or exaggerated pop chords with synthetic sound design.\nHarmony can be major, minor, or bittersweet.\nUse suspended chords, add9s, and high-energy chord stabs.\nAvoid dusty boom-bap loops, naturalistic jazz harmony, or dark minimal trap only.",
+    "common_progressions": [
+      [
+        "I",
+        "V",
+        "vi",
+        "IV"
+      ],
+      [
+        "vi",
+        "IV",
+        "I",
+        "V"
+      ],
+      [
+        "i",
+        "VI",
+        "III",
+        "VII"
+      ],
+      [
+        "I",
+        "iii",
+        "vi",
+        "IV"
+      ]
+    ],
+    "instrument_guidance": "Use one bright digital chord/lead stack as the hook, plus glitch/vocal-chop ear candy in short bursts. Use distorted 808 or synth bass. Drums can be trap-electronic hybrid with edits and stutters. Do not use warm dusty sample aesthetics."
+  },
+  {
+    "id": "jazz-hiphop",
+    "name": "Jazz Hip-Hop",
+    "swing": 0.14,
+    "bpm_max": 105,
+    "bpm_min": 78,
+    "is_active": 0,
+    "mood_tags": [
+      "retro"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "sample",
+      "rhodes"
+    ],
+    "updated_at": "2026-05-31 22:49:11.000000",
+    "bpm_default": 90,
+    "description": "Hip-hop groove built from jazz harmony, live-feeling melodic phrases, swung drums, and warm bass movement.",
+    "is_featured": 0,
+    "display_tags": [
+      "sample",
+      "Rhodes",
+      "soul"
+    ],
+    "parent_style": "boom-bap",
+    "bass_character": "Use upright bass, electric bass, or warm synth bass.\nBass can walk lightly or outline chord tones.\nAvoid 808 dominance or distorted sub.\nKeep bass rhythm connected to drum swing.",
+    "drum_character": "Snare on beats 2 and 4 with boom-bap pocket.\nKick can syncopate around bass and sample accents.\nUse swung hats, ride patterns, ghost snares, and humanized velocity.\nDrums should feel like a break or live kit sample.\nAvoid half-time trap snare, 1/32 trap rolls, or rigid quantization.",
+    "featured_order": 0,
+    "search_aliases": [
+      "boom bap",
+      "soul sample",
+      "jazz rap",
+      "dusty drums"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Jazz harmony must still loop cleanly for rap.\nDo not overplay.\nHuman timing is more important than dense notes.\nUse warm sample-like sonics.\nAvoid academic jazz that ignores hip-hop pocket.",
+    "recommended_keys": [
+      "D minor",
+      "G minor",
+      "C major",
+      "F major"
+    ],
+    "melodic_character": "Use piano, Rhodes, sax-like lead, trumpet-like lead, guitar, flute, or sample chops.\nMelodies should be phrased like short jazz lines with rests.\nUse syncopation, approach notes, and expressive timing.\nAvoid robotic quantization, trap bell clich��s, or long virtuosic solos.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "Rhodes jazz chords",
+          "family": "keys",
+          "weight": 88,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "piano voicings",
+          "family": "piano",
+          "weight": 82,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "jazz guitar chords",
+          "family": "guitar",
+          "weight": 74,
+          "enabled": true,
+          "program": 26,
+          "programName": "Electric Guitar (jazz)"
+        },
+        {
+          "hint": "organ voicings",
+          "family": "organ",
+          "weight": 56,
+          "enabled": true,
+          "program": 16,
+          "programName": "Drawbar Organ"
+        },
+        {
+          "hint": "vibraphone support",
+          "family": "keys",
+          "weight": 48,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "string bed",
+          "family": "strings",
+          "weight": 34,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "subtle vocal pad",
+          "family": "choir",
+          "weight": 24,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "Wurlitzer support",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "jazz Rhodes phrase",
+          "family": "keys",
+          "weight": 90,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "jazz piano motif",
+          "family": "piano",
+          "weight": 82,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "jazz guitar loop",
+          "family": "guitar",
+          "weight": 78,
+          "enabled": true,
+          "program": 26,
+          "programName": "Electric Guitar (jazz)"
+        },
+        {
+          "hint": "vibraphone lead",
+          "family": "keys",
+          "weight": 72,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "tenor sax phrase",
+          "family": "reed",
+          "weight": 62,
+          "enabled": true,
+          "program": 66,
+          "programName": "Tenor Sax"
+        },
+        {
+          "hint": "trumpet phrase",
+          "family": "brass",
+          "weight": 52,
+          "enabled": true,
+          "program": 56,
+          "programName": "Trumpet"
+        },
+        {
+          "hint": "flute line",
+          "family": "flute",
+          "weight": 48,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "organ color",
+          "family": "organ",
+          "weight": 42,
+          "enabled": true,
+          "program": 16,
+          "programName": "Drawbar Organ"
+        },
+        {
+          "hint": "string sample",
+          "family": "strings",
+          "weight": 32,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "Wurlitzer jazz color",
+          "family": "keys",
+          "weight": 38,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "sax accent",
+          "family": "reed",
+          "weight": 50,
+          "enabled": true,
+          "program": 66,
+          "programName": "Tenor Sax"
+        },
+        {
+          "hint": "trumpet accent",
+          "family": "brass",
+          "weight": 40,
+          "enabled": true,
+          "program": 56,
+          "programName": "Trumpet"
+        },
+        {
+          "hint": "flute answer",
+          "family": "flute",
+          "weight": 44,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "small sparkle",
+          "family": "fx",
+          "weight": 26,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "slow string tail",
+          "family": "strings",
+          "weight": 30,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "voice color",
+          "family": "choir",
+          "weight": 20,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        },
+        {
+          "hint": "breathy color",
+          "family": "flute",
+          "weight": 22,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        }
+      ]
+    },
+    "harmonic_character": "Use seventh, ninth, eleventh, and altered dominant colors when tasteful.\nHarmony can include ii-V-I, modal interchange, and chromatic passing chords.\nChords should feel sampled or performed, not randomly complex.\nAvoid trap one-note loops, bright EDM chords, or fake jazz clutter.",
+    "common_progressions": [
+      [
+        "ii7",
+        "V7",
+        "Imaj7"
+      ],
+      [
+        "i7",
+        "iv7",
+        "bVII7"
+      ],
+      [
+        "Imaj7",
+        "VI7",
+        "ii7",
+        "V7"
+      ],
+      [
+        "iii7",
+        "VI7",
+        "ii7",
+        "V7"
+      ]
+    ],
+    "instrument_guidance": "Use jazz piano/Rhodes/guitar chords as the harmonic bed, a short horn/flute/piano phrase as the melodic hook, and upright/electric bass. Drums should be swung boom-bap with ghost notes. Do not use 808 unless making a deliberate jazz-trap hybrid."
+  },
+  {
+    "id": "jersey-club-rap",
+    "name": "Jersey Club Rap",
+    "swing": 0.01,
+    "bpm_max": 160,
+    "bpm_min": 135,
+    "is_active": 1,
+    "mood_tags": [
+      "club"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "club-drums",
+      "heavy-drums"
+    ],
+    "updated_at": "2026-06-14 20:22:07.000000",
+    "bpm_default": 145,
+    "description": "���پ��ֲ�˵���ɶ������������׹�ģʽ����Ƭ������ֱ�ӵ���ؽ���Ϊ������",
+    "is_featured": 0,
+    "display_tags": [
+      "club",
+      "bounce",
+      "drums"
+    ],
+    "parent_style": "electronic",
+    "bass_character": "Use short 808/sub hits locked to the club kick pattern.\nBass should punch and reset quickly.\nAvoid long sustained 808s that blur the bounce.\nDo not use melodic basslines unless very minimal.",
+    "drum_character": "Core groove uses Jersey-style kick triplets: kick-kick-kick patterns around the pulse.\nSnare/clap can hit on beat 3 or as sharp club backbeat accents.\nUse bed squeaks, vocal chops, or percussion hits as rhythmic hooks.\nHi-hats should be secondary, often sparse or straight 1/8/1/16.\nAvoid generic trap half-time drums, swingy boom-bap, or overfilled hat rolls.",
+    "featured_order": 50,
+    "search_aliases": [
+      "jersey",
+      "club rap",
+      "bounce",
+      "dance rap"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "The kick pattern is the main composition.\nUse repetitive vocal chops as groove elements.\nKeep decay short and transients sharp.\nArrangement should feel instantly danceable.\nAvoid too much atmosphere; it weakens the club bounce.",
+    "recommended_keys": [
+      "F minor",
+      "G minor",
+      "A minor",
+      "C minor"
+    ],
+    "melodic_character": "Use short vocal chops, squeaky synth stabs, simple bells, or repeated sample fragments.\nMelody should function as rhythmic punctuation.\nUse tight looped phrases and chopped repetition.\nKeep melodic content minimal so the bounce dominates.\nAvoid long lyrical melodies, cinematic strings, or complex counterpoint.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "short chord stab",
+          "family": "keys",
+          "weight": 54,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "brief pad chord",
+          "family": "pad",
+          "weight": 42,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "polysynth hit",
+          "family": "pad",
+          "weight": 40,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        },
+        {
+          "hint": "piano stab",
+          "family": "piano",
+          "weight": 36,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "square chord hit",
+          "family": "lead",
+          "weight": 34,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "brass support",
+          "family": "brass",
+          "weight": 24,
+          "enabled": true,
+          "program": 61,
+          "programName": "Brass Section"
+        },
+        {
+          "hint": "string hit",
+          "family": "strings",
+          "weight": 22,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "Wurlitzer stab",
+          "family": "keys",
+          "weight": 24,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "short club bell chop",
+          "family": "bell",
+          "weight": 70,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "simple square stab",
+          "family": "lead",
+          "weight": 68,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "saw stab",
+          "family": "lead",
+          "weight": 58,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "vocal-like crystal chop",
+          "family": "fx",
+          "weight": 56,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "bright stab",
+          "family": "fx",
+          "weight": 46,
+          "enabled": true,
+          "program": 100,
+          "programName": "FX 5 (Brightness)"
+        },
+        {
+          "hint": "vibe chop",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "short key stab",
+          "family": "keys",
+          "weight": 40,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "glock bounce",
+          "family": "bell",
+          "weight": 36,
+          "enabled": true,
+          "program": 9,
+          "programName": "Glockenspiel"
+        },
+        {
+          "hint": "short flute chop",
+          "family": "flute",
+          "weight": 24,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "vocal chop color",
+          "family": "fx",
+          "weight": 78,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "bright club accent",
+          "family": "fx",
+          "weight": 62,
+          "enabled": true,
+          "program": 100,
+          "programName": "FX 5 (Brightness)"
+        },
+        {
+          "hint": "rain noise",
+          "family": "fx",
+          "weight": 30,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "short atmosphere",
+          "family": "fx",
+          "weight": 26,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        }
+      ]
+    },
+    "harmonic_character": "Often does not need a full chord progression.\nUse one short sample stab, vocal chop, or simple minor synth phrase.\nHarmony is secondary to kick rhythm and chop placement.\nAvoid chord-heavy melodic trap, ambient pads, or slow emotional progressions.",
+    "common_progressions": [],
+    "instrument_guidance": "Build around a Jersey club kick pattern first. Add one vocal chop or short synth/sample stab as the hook. Use short sub/808 hits only where they reinforce kicks. Pads, long chords, and cinematic FX are usually unnecessary."
+  },
+  {
+    "id": "juice-wrld-type",
+    "name": "Juice WRLD Type Beat",
+    "swing": 0,
+    "bpm_max": 150,
+    "bpm_min": 120,
+    "is_active": 1,
+    "mood_tags": [],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [],
+    "updated_at": "2026-05-30 14:18:24.000000",
+    "bpm_default": 125,
+    "description": "Melodic emo-trap beat with catchy sad chord loops, singable lead space, and smooth 808 bounce.",
+    "is_featured": 0,
+    "display_tags": [],
+    "parent_style": "type-beat",
+    "bass_character": "808 should be smooth, warm, and melodic.\nFollow the chord progression with clean root movement.\nUse occasional slides into emotional passing notes.\nAvoid harsh clipping or overly sparse bass.",
+    "drum_character": "Snare/clap on beat 3 with modern trap feel.\nKicks should bounce but not overpower melody.\nHi-hats usually 1/16 with tasteful rolls at phrase ends.\nUse open hats and snare fills to lift hooks.\nAvoid boom-bap drums, club patterns, or overly aggressive trap-metal programming.",
+    "featured_order": 0,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "The beat must support a melodic vocal hook.\nKeep emotion clear and accessible.\nDo not make the instrumental too dense.\nUse polished but not overly glossy sound selection.\nAvoid generic sad piano without trap bounce.",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "A minor",
+      "D minor"
+    ],
+    "melodic_character": "Use guitar, piano, bell, or soft synth lead.\nMelodies should be catchy, emotional, and easy to sing over.\nUse repeating 2-bar motifs and simple counter melodies.\nLeave enough space for vocal freestyling.\nAvoid busy arps, horror motifs, or experimental texture-only loops.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "",
+          "family": "guitar",
+          "weight": 50,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "",
+          "family": "piano",
+          "weight": 50,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        },
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "��Ϊɨ�ң��ֽ���ң����ɶ������˸�",
+          "family": "guitar",
+          "weight": 50,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "��Ϊɨ�ң��ֽ���ң����ɶ������˸�",
+          "family": "guitar",
+          "weight": 50,
+          "enabled": true,
+          "program": 25,
+          "programName": "Acoustic Guitar (steel)"
+        },
+        {
+          "hint": "��Ϊɨ�ң��ֽ���ң����ɶ������˸�",
+          "family": "guitar",
+          "weight": 50,
+          "enabled": true,
+          "program": 27,
+          "programName": "Electric Guitar (clean)"
+        },
+        {
+          "hint": "",
+          "family": "bell",
+          "weight": 50,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "",
+          "family": "piano",
+          "weight": 50,
+          "enabled": true,
+          "program": 1,
+          "programName": "Bright Acoustic Piano"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "",
+          "family": "bell",
+          "weight": 50,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "",
+          "family": "bell",
+          "weight": 50,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "",
+          "family": "keys",
+          "weight": 50,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "",
+          "family": "world",
+          "weight": 50,
+          "enabled": true,
+          "program": 108,
+          "programName": "Kalimba"
+        }
+      ]
+    },
+    "harmonic_character": "Use emotional minor progressions that support sung rap hooks.\nPrefer clear chord movement with pop-like memorability.\nUse add9, sus2, and simple seventh colors if they do not clutter the topline.\nAvoid dark minimal drill harmony, abstract atonality, or overly jazzy reharmonization.",
+    "common_progressions": [
+      [
+        "i",
+        "VI",
+        "III",
+        "VII"
+      ],
+      [
+        "i",
+        "VII",
+        "VI",
+        "VII"
+      ],
+      [
+        "vi",
+        "IV",
+        "I",
+        "V"
+      ],
+      [
+        "i",
+        "VI",
+        "iv",
+        "VII"
+      ]
+    ],
+    "instrument_guidance": "Use one main emotional chord instrument: guitar, piano, or soft synth. Add a simple memorable lead or bell response. Use smooth melodic 808 and modern trap drums. Pads are optional and should stay behind the vocal range."
+  },
+  {
+    "id": "lil-tjay-polo-g",
+    "name": "Lil Tjay / Polo G Type Beat",
+    "swing": 0.02,
+    "bpm_max": 140,
+    "bpm_min": 100,
+    "is_active": 1,
+    "mood_tags": [
+      "sad",
+      "dreamy"
+    ],
+    "created_at": "2026-06-02 23:03:13.000000",
+    "sound_tags": [
+      "melody-first",
+      "808",
+      "guitar"
+    ],
+    "updated_at": "2026-06-02 23:03:13.000000",
+    "bpm_default": 120,
+    "description": "Melodic emo-trap beat with emotional piano/guitar loops, clean 808 slides, and vocal-friendly space, inspired by Lil Tjay and Polo G's signature sad melodic style.",
+    "is_featured": 0,
+    "display_tags": [
+      "melody-first",
+      "808"
+    ],
+    "parent_style": "type-beat",
+    "bass_character": "808 should be clean, warm, and melodic, following chord roots with controlled slides.\nBass rhythm should lock with kick pattern to create a smooth bounce.\nUse occasional passing tones for interest but keep it pocket-focused.\nAvoid harsh clipping, chaotic slides, or overly busy bass runs.",
+    "drum_character": "Snare/clap on beat 3 with a crisp, modern trap texture and medium reverb.\nKick pattern should be simple and bouncy, not too syncopated.\nHi-hats use 1/16 patterns with tasteful rolls, open hats, and velocity variation.\nAdd occasional rim shots or percussion fills to lift transitions.\nAvoid boom-bap swing, Jersey club kicks, or overly aggressive trap-metal patterns.",
+    "featured_order": 0,
+    "search_aliases": [
+      "lil tjay type",
+      "polo g type",
+      "melodic sad trap",
+      "emo trap beat",
+      "ny melodic trap",
+      "�˸�����˵������",
+      "lil tjay ����",
+      "polo g ����"
+    ],
+    "time_signature": "4/4",
+    "card_description": "�������������࣬����/����ѭ�����ɾ�808���ʺ��˸�����˵�����䡣",
+    "production_notes": "Keep arrangement clean and spacious, prioritize vocal pocket.\nUse light reverb and delay on melody to create emotion without clutter.\nLeave space between melodic phrases for ad-libs and vocal runs.\nAvoid layering too many instruments; let the lead and 808 define the beat.\nMix should be polished but retain a raw emotional edge.",
+    "recommended_keys": [
+      "A minor",
+      "F minor",
+      "C minor",
+      "G minor"
+    ],
+    "melodic_character": "Use piano, acoustic guitar, clean electric guitar, or bell as primary lead.\nMelodies should be simple, repetitive, and emotionally resonant, easy to hum or sing over.\nUse 2-bar motifs with minimal variation to keep vocal focus.\nAvoid distortion leads, aggressive arpeggios, or experimental texture-only loops.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "warm chord bed",
+          "family": "keys",
+          "weight": 50,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "atmospheric pad",
+          "family": "pad",
+          "weight": 30,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "emotional lead motif",
+          "family": "piano",
+          "weight": 70,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "melodic riff / strum",
+          "family": "guitar",
+          "weight": 60,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "soft bell hook",
+          "family": "bell",
+          "weight": 30,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "subtle ear candy",
+          "family": "bell",
+          "weight": 20,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "string swell",
+          "family": "strings",
+          "weight": 15,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble 1"
+        }
+      ]
+    },
+    "harmonic_character": "Use emotional minor progressions, often cycling through 2-4 chords like i-VI-III-VII.\nPrefer clean piano or guitar chords with occasional add9 or sus2 for a bittersweet touch.\nAvoid complex jazz voicings, overly dark diminished chords, or bright major-key pop progressions.\nHarmony should leave room for sung hooks and melodic ad-libs.",
+    "common_progressions": [
+      [
+        "Am",
+        "F",
+        "C",
+        "G"
+      ],
+      [
+        "Fm",
+        "Db",
+        "Ab",
+        "Eb"
+      ],
+      [
+        "Cm",
+        "Ab",
+        "Eb",
+        "Bb"
+      ],
+      [
+        "Gm",
+        "Eb",
+        "Bb",
+        "F"
+      ]
+    ],
+    "instrument_guidance": "Use one primary melodic instrument: acoustic piano, acoustic guitar (nylon or steel), or clean electric guitar. Add a soft chord pad like Rhodes or warm synth for harmony if needed. Use a clean melodic 808 and modern trap drums. No aggressive distortion, complex counter-melodies, or sad piano ballad clich��s without trap bounce. Keep the focus on the vocal hook and emotional simplicity."
+  },
+  {
+    "id": "lofi-hiphop",
+    "name": "Lo-Fi Hip-Hop",
+    "swing": 0.12,
+    "bpm_max": 95,
+    "bpm_min": 70,
+    "is_active": 1,
+    "mood_tags": [
+      "retro",
+      "dreamy"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "sample",
+      "rhodes"
+    ],
+    "updated_at": "2026-05-31 22:50:40.000000",
+    "bpm_default": 82,
+    "description": "Warm dusty hip-hop loop with soft chords, relaxed swing, muted drums, and intimate sample-like texture.",
+    "is_featured": 1,
+    "display_tags": [
+      "sample",
+      "Rhodes",
+      "lo-fi"
+    ],
+    "parent_style": "boom-bap",
+    "bass_character": "Use warm electric bass, upright-style bass, or soft sub.\nBass should be round and understated.\nUse simple root-fifth movement or short walking fragments.\nAvoid 808 slides, distorted bass, or hard trap low end.",
+    "drum_character": "Snare usually on beats 2 and 4 with laid-back swing.\nKick pattern should be relaxed and slightly behind the grid.\nHi-hats should use human velocity variation and soft swing.\nGhost snares and vinyl-style drum texture are useful.\nAvoid trap hats, hard quantization, and aggressive club drums.",
+    "featured_order": 7,
+    "search_aliases": [
+      "nujabes",
+      "jazz hop",
+      "lofi",
+      "dusty sample"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Imperfection is part of the feel.\nUse soft transients and warm saturation.\nKeep the loop small and intimate.\nAvoid excessive FX or big arrangement drops.\nDo not make it sound like generic background piano without groove.",
+    "recommended_keys": [
+      "C major",
+      "A minor",
+      "D minor",
+      "F major"
+    ],
+    "melodic_character": "Use dusty keys, Rhodes, muted guitar, vibraphone, tape piano, or chopped samples.\nMelodies should be simple, sleepy, and human.\nUse small imperfections and timing looseness.\nAvoid flashy solos, aggressive leads, or mechanical arps.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "Rhodes chords",
+          "family": "keys",
+          "weight": 90,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "dusty piano chords",
+          "family": "piano",
+          "weight": 84,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "warm guitar harmony",
+          "family": "guitar",
+          "weight": 68,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "Wurlitzer bed",
+          "family": "keys",
+          "weight": 58,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "very soft pad",
+          "family": "pad",
+          "weight": 44,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "organ support",
+          "family": "organ",
+          "weight": 40,
+          "enabled": true,
+          "program": 16,
+          "programName": "Drawbar Organ"
+        },
+        {
+          "hint": "string bed",
+          "family": "strings",
+          "weight": 34,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "jazz guitar support",
+          "family": "guitar",
+          "weight": 36,
+          "enabled": true,
+          "program": 26,
+          "programName": "Electric Guitar (jazz)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "dusty piano loop",
+          "family": "piano",
+          "weight": 92,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "warm Rhodes fragment",
+          "family": "keys",
+          "weight": 88,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "nylon guitar loop",
+          "family": "guitar",
+          "weight": 76,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "vibraphone motif",
+          "family": "keys",
+          "weight": 66,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "Wurlitzer stabs",
+          "family": "keys",
+          "weight": 60,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "jazz guitar phrase",
+          "family": "guitar",
+          "weight": 54,
+          "enabled": true,
+          "program": 26,
+          "programName": "Electric Guitar (jazz)"
+        },
+        {
+          "hint": "tiny music box",
+          "family": "bell",
+          "weight": 42,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "soft flute phrase",
+          "family": "flute",
+          "weight": 36,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "organ color",
+          "family": "organ",
+          "weight": 34,
+          "enabled": true,
+          "program": 16,
+          "programName": "Drawbar Organ"
+        },
+        {
+          "hint": "sampled string chop",
+          "family": "strings",
+          "weight": 30,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "vinyl-like sparkle",
+          "family": "fx",
+          "weight": 48,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "rain texture",
+          "family": "fx",
+          "weight": 38,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "slow string tail",
+          "family": "strings",
+          "weight": 34,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "air texture",
+          "family": "flute",
+          "weight": 30,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "atmosphere",
+          "family": "fx",
+          "weight": 30,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "tiny bell detail",
+          "family": "bell",
+          "weight": 28,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "soft voice color",
+          "family": "choir",
+          "weight": 22,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        }
+      ]
+    },
+    "harmonic_character": "Use warm seventh chords, maj7, min7, add9, and simple jazz colors.\nHarmony should feel cozy, nostalgic, and looped.\nProgressions can be short and repetitive.\nAvoid trap minor darkness, cinematic strings, or overly bright pop chords.",
+    "common_progressions": [
+      [
+        "Imaj7",
+        "vi7",
+        "ii7",
+        "V7"
+      ],
+      [
+        "i7",
+        "iv7"
+      ],
+      [
+        "Imaj7",
+        "iii7",
+        "vi7"
+      ],
+      [
+        "ii7",
+        "V7",
+        "Imaj7"
+      ]
+    ],
+    "instrument_guidance": "Use one warm chord instrument such as Rhodes, muted piano, or guitar. Add optional small melodic sample or vibraphone motif. Use warm bass instead of 808. Program swung boom-bap drums with ghost notes and soft velocity."
+  },
+  {
+    "id": "melodic-rap",
+    "name": "Melodic Rap",
+    "swing": 0.05,
+    "bpm_max": 155,
+    "bpm_min": 120,
+    "is_active": 1,
+    "mood_tags": [],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [],
+    "updated_at": "2026-05-31 22:49:56.000000",
+    "bpm_default": 140,
+    "description": "���������� Trap ˵�������нṹ��ץ�� Hook�������Ѻá�",
+    "is_featured": 1,
+    "display_tags": [],
+    "parent_style": "trap",
+    "bass_character": "808 ֧���Ե���\n�����������\nHook ������ǿ",
+    "drum_character": "��׼���ִ� Trap ������\n808 �׹� + ����\nHi-hat �ܼ���������\n���ܼ������������ɶ�",
+    "featured_order": 5,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "�����ѺõĻ���\n�������и�Ƶ\n��ҵ���������\nVerse �� Chorus �Ķ�̬����",
+    "recommended_keys": [
+      "A minor",
+      "E minor",
+      "D minor",
+      "G major",
+      "C major",
+      "F major",
+      "B minor"
+    ],
+    "melodic_character": "ǿ���� Hook\n�����Ѻõ�������\n������ + ������\n��Ԥ�⵫�������õ����ɷ�չ",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "Rhodes chord bed",
+          "family": "keys",
+          "weight": 88,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "open piano chords",
+          "family": "piano",
+          "weight": 82,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "warm pad support",
+          "family": "pad",
+          "weight": 72,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "airy pad",
+          "family": "pad",
+          "weight": 58,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "guitar harmony",
+          "family": "guitar",
+          "weight": 55,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "Wurlitzer warmth",
+          "family": "keys",
+          "weight": 46,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "quiet vocal pad",
+          "family": "choir",
+          "weight": 36,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "soft string layer",
+          "family": "strings",
+          "weight": 32,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "nylon guitar arpeggio",
+          "family": "guitar",
+          "weight": 92,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "steel guitar loop",
+          "family": "guitar",
+          "weight": 82,
+          "enabled": true,
+          "program": 25,
+          "programName": "Acoustic Guitar (steel)"
+        },
+        {
+          "hint": "sad piano top line",
+          "family": "piano",
+          "weight": 78,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "Rhodes melody and chords",
+          "family": "keys",
+          "weight": 78,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "music box hook",
+          "family": "bell",
+          "weight": 70,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "soft bell motif",
+          "family": "bell",
+          "weight": 62,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "breathy hook",
+          "family": "flute",
+          "weight": 46,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "soft square lead",
+          "family": "lead",
+          "weight": 42,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "pad chord melody",
+          "family": "pad",
+          "weight": 42,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "vibraphone phrase",
+          "family": "keys",
+          "weight": 36,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "crystal ear candy",
+          "family": "fx",
+          "weight": 58,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "atmospheric wash",
+          "family": "fx",
+          "weight": 48,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "breathy color",
+          "family": "flute",
+          "weight": 36,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "slow strings tail",
+          "family": "strings",
+          "weight": 34,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "halo shimmer",
+          "family": "pad",
+          "weight": 42,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "voice ooh texture",
+          "family": "choir",
+          "weight": 30,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        },
+        {
+          "hint": "rain texture",
+          "family": "fx",
+          "weight": 28,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        }
+      ]
+    },
+    "harmonic_character": "���и����ṹ��verse/chorus/bridge\nI-V-vi-IV �������\nMajor/minor ����\nHook ���ֺ�������",
+    "common_progressions": [
+      [
+        "Am",
+        "F",
+        "C",
+        "G"
+      ],
+      [
+        "Em",
+        "C",
+        "G",
+        "D"
+      ],
+      [
+        "Dm",
+        "Bb",
+        "F",
+        "C"
+      ],
+      [
+        "Bm",
+        "G",
+        "D",
+        "A"
+      ]
+    ],
+    "instrument_guidance": null
+  },
+  {
+    "id": "memphis",
+    "name": "Memphis Rap",
+    "swing": 0.02,
+    "bpm_max": 160,
+    "bpm_min": 120,
+    "is_active": 0,
+    "mood_tags": [],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [],
+    "updated_at": "2026-05-31 22:48:25.000000",
+    "bpm_default": 145,
+    "description": "Raw dark southern rap with sinister loops, gritty drums, repetitive chants, and underground tape energy.",
+    "is_featured": 0,
+    "display_tags": [],
+    "parent_style": "underground",
+    "bass_character": "Use distorted 808 or sub hits with aggressive decay.\nBass should be repetitive and physical.\nSimple root movement is preferred.\nAvoid smooth slides, jazzy bass, or soft sub textures.",
+    "drum_character": "Snare/clap can be sharp, dry, and repetitive.\nKick patterns should be hard but not overly modern-polished.\nHi-hats can use fast 1/16 or triplet patterns with raw velocity.\nUse cowbell or percussion accents for menace.\nAvoid polished trap-metal drums, lo-fi boom-bap swing, or EDM club rhythms.",
+    "featured_order": 1,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Rawness is part of the style.\nUse tape grit, saturation, and limited melodic material.\nRepetition should feel hypnotic and dangerous.\nKeep the sound underground rather than cinematic.\nAvoid over-arranging the loop.",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "G minor",
+      "D minor"
+    ],
+    "melodic_character": "Use eerie bells, cowbells, low piano, organ stabs, choir hits, or lo-fi samples.\nMelody should be simple, repetitive, and threatening.\nUse minor seconds, tritones, and descending motifs.\nOptional vocal chant or chopped phrase can be rhythmic.\nAvoid beautiful melodic hooks or complex lead writing.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "dark piano center",
+          "family": "piano",
+          "weight": 62,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "string tension",
+          "family": "strings",
+          "weight": 58,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "organ bed",
+          "family": "organ",
+          "weight": 52,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "choir loop",
+          "family": "choir",
+          "weight": 44,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "bowed pad unease",
+          "family": "pad",
+          "weight": 34,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "minimal pad",
+          "family": "pad",
+          "weight": 26,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "lo-fi EP",
+          "family": "keys",
+          "weight": 22,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "dark lo-fi piano",
+          "family": "piano",
+          "weight": 72,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "horror string stab",
+          "family": "strings",
+          "weight": 64,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "cheap organ loop",
+          "family": "organ",
+          "weight": 54,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "vocal chant tone",
+          "family": "choir",
+          "weight": 48,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "dark bell",
+          "family": "bell",
+          "weight": 42,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "thin saw menace",
+          "family": "lead",
+          "weight": 32,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "icy bell",
+          "family": "bell",
+          "weight": 30,
+          "enabled": true,
+          "program": 9,
+          "programName": "Glockenspiel"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "voice texture",
+          "family": "choir",
+          "weight": 44,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        },
+        {
+          "hint": "dark atmosphere",
+          "family": "fx",
+          "weight": 36,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "noise texture",
+          "family": "fx",
+          "weight": 24,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        }
+      ]
+    },
+    "harmonic_character": "Often does not depend on chords.\nUse dark minor loops, horror intervals, low drones, or repeated sample stabs.\nHarmony should feel primitive, hypnotic, and ominous.\nAvoid polished modern R&B harmony, bright pop chords, or clean cinematic orchestration.",
+    "common_progressions": [],
+    "instrument_guidance": "Use one sinister motif instrument such as cowbell, bell, low piano, organ, or sample stab. Add optional chant/vocal chop as rhythmic texture. Use distorted 808/sub and raw drum machine patterns. Do not add lush pads or polished melodic layers."
+  },
+  {
+    "id": "metro-boomin-type",
+    "name": "Metro Boomin Type Beat",
+    "swing": 0.02,
+    "bpm_max": 160,
+    "bpm_min": 125,
+    "is_active": 0,
+    "mood_tags": [],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [],
+    "updated_at": "2026-05-31 22:47:04.000000",
+    "bpm_default": 142,
+    "description": "Dark polished trap with cinematic motifs, elite drum spacing, ominous textures, and hard 808 control.",
+    "is_featured": 0,
+    "display_tags": [],
+    "parent_style": "type-beat",
+    "bass_character": "808 should be clean, deep, controlled, and hard.\nUse purposeful slides and strong root movement.\nBass rhythm should enhance pocket, not spam notes.\nAvoid weak subs, random glide abuse, or live bass.",
+    "drum_character": "Snare/clap on beat 3 with sharp polished trap texture.\nKick placement should be deliberate and memorable.\nHi-hats should use tasteful rolls and velocity changes, not constant machine-gun patterns.\nUse percussion fills sparingly and musically.\nAvoid loose sloppy timing, overfilled hats, or generic stock trap grooves.",
+    "featured_order": 0,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Every element must earn its place.\nMinimalism should sound expensive, not empty.\nPrioritize drum pocket and negative space.\nUse cinematic texture with restraint.\nAvoid adding layers just to fill the arrangement.",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "G minor",
+      "D# minor"
+    ],
+    "melodic_character": "Use bells, dark piano, strings, choir, mallets, or reversed samples.\nMelody should be iconic, minimal, and ominous.\nUse strong 2-bar motifs with subtle variation.\nLeave space between phrases for drums and vocals.\nAvoid cluttered melodies, cute plugg sounds, or generic horror clich��s.",
+    "gm_instrument_pool": {
+      "harmony": [],
+      "primary": [],
+      "texture": []
+    },
+    "harmonic_character": "Use minor loops with cinematic tension but keep them simple.\nHarmony may be carried by bells, strings, choir, or piano motifs rather than full chords.\nUse dark intervals, sparse chord stabs, and unresolved movement.\nAvoid over-orchestrated film scoring, happy progressions, or overly soft cloud pads.",
+    "common_progressions": [
+      [
+        "i",
+        "VI",
+        "VII"
+      ],
+      [
+        "i",
+        "bII"
+      ],
+      [
+        "i",
+        "VII",
+        "VI"
+      ],
+      [
+        "i pedal with moving minor motif"
+      ]
+    ],
+    "instrument_guidance": "Use one dark premium motif instrument such as bell, piano, string, choir, or mallet. Add one supporting texture only if it deepens the mood. Use controlled hard 808 and polished trap drums. Do not add pads, FX, or counter-melodies without a clear arrangement role."
+  },
+  {
+    "id": "new-boom-bap",
+    "name": "New Boom Bap",
+    "swing": 0.45,
+    "bpm_max": 95,
+    "bpm_min": 80,
+    "is_active": 1,
+    "mood_tags": [
+      "retro"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "sample",
+      "rhodes"
+    ],
+    "updated_at": "2026-05-31 22:05:55.000000",
+    "bpm_default": 88,
+    "description": "�ִ����� Boom Bap��������������ʸе���������������ɫ���ɾ���",
+    "is_featured": 0,
+    "display_tags": [
+      "sample",
+      "Rhodes",
+      "soul"
+    ],
+    "parent_style": "boom-bap",
+    "bass_character": "���������ı�˹\n���ܻ��ԭ����˹�ͺϳ�����˹\n����ȷ�Ľ����λ",
+    "drum_character": "�������ִ��׹� + ���������ɫ\nKick: ���г���������ܼ��� 808 Ԫ��\n����ɫ���ɾ������Ա�����ů�ʸ�\nHi-hat ���ܸ�����",
+    "featured_order": 0,
+    "search_aliases": [
+      "boom bap",
+      "soul sample",
+      "jazz rap",
+      "dusty drums"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "�ɾ������¶ȵĻ���\nKick �� Bass �Ĳ�������\n�ʶȵĻ�����ӳ�\n��Ƶ���ƾ�ȷ",
+    "recommended_keys": [
+      "D minor",
+      "F minor",
+      "G minor",
+      "A minor",
+      "C minor"
+    ],
+    "melodic_character": "�ɾ����б�ʶ�ȵ�����\n��ϲ����ͺϳ�����ɫ\n���ɸ������ие��Ա��ֽ�ͷζ��",
+    "gm_instrument_pool": {
+      "harmony": [],
+      "primary": [],
+      "texture": []
+    },
+    "harmonic_character": "�����ʸ� + �ִ�����\nm7, m9 ���ҳ����������������\n�������� neo-soul ����ɫ��\nsus4, add9 ���������ִ���",
+    "common_progressions": [
+      [
+        "Dm7",
+        "Gm7",
+        "Bbmaj7",
+        "Am7"
+      ],
+      [
+        "Fm7",
+        "Bbm7",
+        "Ebmaj7",
+        "Cm7"
+      ]
+    ],
+    "instrument_guidance": null
+  },
+  {
+    "id": "pain-rap",
+    "name": "Pain Rap",
+    "swing": 0.05,
+    "bpm_max": 145,
+    "bpm_min": 115,
+    "is_active": 1,
+    "mood_tags": [
+      "sad",
+      "dreamy",
+      "dark"
+    ],
+    "created_at": "2026-05-28 11:10:41.000000",
+    "sound_tags": [
+      "melody-first",
+      "pad",
+      "guitar",
+      "rhodes",
+      "808"
+    ],
+    "updated_at": "2026-05-29 16:37:01.000000",
+    "bpm_default": 130,
+    "description": "Pain rap��һ�������������ʡ��Trap�ӷ���Ա��˵����ɡ���͵�808�ͷ�Χ�̵�Ϊ��ɫ��Ӫ��ʹ�ࡢ�������˼�ķ�Χ��",
+    "is_featured": 0,
+    "display_tags": [
+      "melody-first",
+      "guitar",
+      "pad"
+    ],
+    "parent_style": "trap",
+    "bass_character": "808 or sub-bass should support harmony softly �C long sustained notes with gentle slides.\nBass should be present but not dominant; low dynamic, with occasional root movement.\nRoot motion follows chord progression; avoid aggressive clipping or fast glides.\nDo not use aggressive 808 spam or distorted bass.",
+    "drum_character": "Classic trap drum pattern but softer and laid-back �C snare/clap on beat 3, kick sparse and deep.\nHi-hats at 1/8 or slow 1/16 with few rolls or triplets.\nUse rim shots or light percussion for texture, not aggression.\nAvoid dense hi-hat rolls, club bounce, or hard dry drums.",
+    "featured_order": 0,
+    "search_aliases": [
+      "pain rap",
+      "sad trap",
+      "emotional rap",
+      "ʹ��˵��",
+      "sadness",
+      "melancholic trap",
+      "emo rap instrumental"
+    ],
+    "time_signature": "4/4",
+    "card_description": "�����������ʡ��Trap���Ա������ɡ����808�ͷ�Χ�̵�Ӫ��ʹ�����˼��Χ��",
+    "production_notes": "Keep mix open and airy; heavy reverb on melodies creates space and emotion.\nDrums should be dry but not harsh �C avoid over-compression.\n808 can be soft but still present; leave room for vocal emotion.\nUse ambient pads or reversed textures sparingly to deepen the mood.\nDo not overfill the loop; let sadness breathe.",
+    "recommended_keys": [
+      "A minor",
+      "E minor",
+      "D minor",
+      "F minor"
+    ],
+    "melodic_character": "Lead melody often played by clean guitar, piano, Rhodes, or music box with heavy reverb.\nMelody should be simple, repetitive, and emotionally evocative �C like a sad hook.\nUse slow arpeggios, single-note lines with space, and long sustain.\nAvoid fast runs, cheerful motifs, bright synth leads, or aggressive brass stabs.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "warm Rhodes chords",
+          "family": "keys",
+          "weight": 88,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "open sad piano",
+          "family": "piano",
+          "weight": 86,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "warm ambient pad",
+          "family": "pad",
+          "weight": 78,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "guitar chord support",
+          "family": "guitar",
+          "weight": 62,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "new age pad bed",
+          "family": "pad",
+          "weight": 58,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "soft Wurlitzer",
+          "family": "keys",
+          "weight": 46,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "low strings support",
+          "family": "strings",
+          "weight": 38,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "choir pad",
+          "family": "choir",
+          "weight": 36,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "sad fingerpicked guitar",
+          "family": "guitar",
+          "weight": 95,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "lonely piano motif",
+          "family": "piano",
+          "weight": 88,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "Rhodes emotional loop",
+          "family": "keys",
+          "weight": 82,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "fragile music box",
+          "family": "bell",
+          "weight": 68,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "steel guitar hook",
+          "family": "guitar",
+          "weight": 64,
+          "enabled": true,
+          "program": 25,
+          "programName": "Acoustic Guitar (steel)"
+        },
+        {
+          "hint": "soft breathy melody",
+          "family": "flute",
+          "weight": 48,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "distant bell",
+          "family": "bell",
+          "weight": 42,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "melancholy pad melody",
+          "family": "pad",
+          "weight": 38,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "vocal-like line",
+          "family": "choir",
+          "weight": 32,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "soft vibraphone",
+          "family": "keys",
+          "weight": 34,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "wide atmosphere",
+          "family": "fx",
+          "weight": 62,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "crystal tear accent",
+          "family": "fx",
+          "weight": 52,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "halo pad tail",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "slow string swell",
+          "family": "strings",
+          "weight": 42,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "air noise color",
+          "family": "flute",
+          "weight": 38,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "rain ambience",
+          "family": "fx",
+          "weight": 34,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "voice ooh texture",
+          "family": "choir",
+          "weight": 30,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        },
+        {
+          "hint": "guitar fret detail",
+          "family": "fx",
+          "weight": 24,
+          "enabled": true,
+          "program": 120,
+          "programName": "Guitar Fret Noise"
+        }
+      ]
+    },
+    "harmonic_character": "Use slow, emotional minor chord progressions like i-VI-III-VII or i-iv-VI-V.\nPrefer open voicings, added 7ths or 9ths for warmth and melancholy.\nAllow two-chord loops for hypnotic, repetitive emotional weight.\nAvoid bright major chords, complex jazz harmony, or aggressive diminished stabs.",
+    "common_progressions": [
+      [
+        "Am",
+        "F",
+        "C",
+        "G"
+      ],
+      [
+        "Em",
+        "C",
+        "G",
+        "D"
+      ],
+      [
+        "Dm",
+        "Bb",
+        "C",
+        "F"
+      ]
+    ],
+    "instrument_guidance": "Use one melodic lead instrument: clean guitar, piano, Rhodes, or music box. Optionally add a warm ambient pad in the background. Avoid heavy distortion, aggressive 808 slides, or dense hi-hat rolls. Drum pattern should be minimal trap with soft kick and snare. If using guitar, prefer fingerpicking or arpeggios over strumming. Use reverb heavily on the lead and light reverb on drums for cohesion."
+  },
+  {
+    "id": "phonk",
+    "name": "Phonk",
+    "swing": 0.01,
+    "bpm_max": 170,
+    "bpm_min": 130,
+    "is_active": 0,
+    "mood_tags": [],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [],
+    "updated_at": "2026-05-31 22:47:18.000000",
+    "bpm_default": 150,
+    "description": "Memphis-influenced distorted rap beat built from cowbell motifs, gritty bass, and aggressive lo-fi energy.",
+    "is_featured": 0,
+    "display_tags": [],
+    "parent_style": "underground",
+    "bass_character": "Bass should be distorted, loud, and simple.\nUse 808/sub hits locked to kick movement.\nShort aggressive notes work better than long smooth sustain.\nAvoid warm R&B bass or melodic drill slides.",
+    "drum_character": "Kicks should be hard and often frequent.\nSnare/clap should cut through with dry aggression.\nHats can be straight and fast, but the cowbell usually provides rhythmic identity.\nUse crash, open hat, or perc accents for phrase energy.\nAvoid soft trap drums, boom-bap breaks, or excessive swing.",
+    "featured_order": 0,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Cowbell motif is the hook.\nDistortion and grit are core, not decoration.\nKeep the loop repetitive and driving.\nUse vocal chops sparingly for Memphis flavor.\nAvoid making it too clean or too melodic.",
+    "recommended_keys": [
+      "F minor",
+      "G minor",
+      "C minor",
+      "D minor"
+    ],
+    "melodic_character": "Use cowbell as the primary melodic identity.\nMelodies should be sharp, repetitive, minor, and aggressive.\nUse short scale runs, repeated notes, and occasional chromatic tension.\nVocal samples can be chopped as texture.\nAvoid pretty bells, acoustic guitar hooks, or complex harmonic melodies.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "dark sample harmony",
+          "family": "strings",
+          "weight": 52,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "minor piano center",
+          "family": "piano",
+          "weight": 48,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "dark pad support",
+          "family": "pad",
+          "weight": 40,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "choir bed",
+          "family": "choir",
+          "weight": 34,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "organ darkness",
+          "family": "organ",
+          "weight": 28,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "minimal pad",
+          "family": "pad",
+          "weight": 24,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "gritty EP",
+          "family": "keys",
+          "weight": 20,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "metallic bell hook",
+          "family": "bell",
+          "weight": 58,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "distorted saw phrase",
+          "family": "lead",
+          "weight": 48,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "dark sample piano",
+          "family": "piano",
+          "weight": 44,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "minor string loop",
+          "family": "strings",
+          "weight": 38,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "music box darkness",
+          "family": "bell",
+          "weight": 36,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "dark vocal tone",
+          "family": "choir",
+          "weight": 30,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "glock aggression",
+          "family": "bell",
+          "weight": 32,
+          "enabled": true,
+          "program": 9,
+          "programName": "Glockenspiel"
+        },
+        {
+          "hint": "square support",
+          "family": "lead",
+          "weight": 30,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "dark atmosphere",
+          "family": "fx",
+          "weight": 48,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "crystal edge",
+          "family": "fx",
+          "weight": 32,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "noise color",
+          "family": "fx",
+          "weight": 26,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "voice texture",
+          "family": "choir",
+          "weight": 24,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        }
+      ]
+    },
+    "harmonic_character": "Usually does not rely on traditional chords.\nUse repeated cowbell scale patterns, dark minor samples, and distorted tonal loops.\nHarmony is implied through the cowbell melody and bass root.\nAvoid soft jazz chords, emotional pop progressions, or clean trap pads.",
+    "common_progressions": [],
+    "instrument_guidance": "Use one dominant cowbell lead pattern. Add optional dark sample texture or vocal chop. Use distorted 808/sub and hard drums. Do not create full chord pads or pretty counter-melodies; the cowbell and bass should carry the track."
+  },
+  {
+    "id": "playboi-carti-type",
+    "name": "Playboi Carti Type Beat",
+    "swing": 0.02,
+    "bpm_max": 165,
+    "bpm_min": 135,
+    "is_active": 1,
+    "mood_tags": [],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [],
+    "updated_at": "2026-06-02 22:54:45.000000",
+    "bpm_default": 150,
+    "description": "Minimal hypnotic trap with synthetic leads, repetitive bounce, distorted energy, and vocal-pocket space.",
+    "is_featured": 0,
+    "display_tags": [],
+    "parent_style": "type-beat",
+    "bass_character": "",
+    "drum_character": "clap��snareͨ��ֻʹ������һ����������������һ����Ϊ��׺���������Ҫ����808",
+    "featured_order": 0,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "G minor",
+      "A minor"
+    ],
+    "melodic_character": "",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        },
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 91,
+          "programName": "Pad 4 (Choir)"
+        },
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "",
+          "family": "keys",
+          "weight": 50,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "",
+          "family": "lead",
+          "weight": 50,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "",
+          "family": "guitar",
+          "weight": 50,
+          "enabled": true,
+          "program": 29,
+          "programName": "Overdriven Guitar"
+        },
+        {
+          "hint": "",
+          "family": "lead",
+          "weight": 50,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "",
+          "family": "lead",
+          "weight": 50,
+          "enabled": true,
+          "program": 82,
+          "programName": "Lead 3 (Calliope)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "",
+          "family": "bell",
+          "weight": 50,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "",
+          "family": "bell",
+          "weight": 50,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        }
+      ]
+    },
+    "harmonic_character": "",
+    "common_progressions": [
+      [
+        "i",
+        "VII"
+      ],
+      [
+        "i",
+        "VI",
+        "VII"
+      ],
+      [
+        "i pedal with lead movement"
+      ],
+      [
+        "i",
+        "bIII",
+        "VII"
+      ]
+    ],
+    "instrument_guidance": "playboi carti����ʹ�þ�ݲ������Ҳ������������ǲ��Ⱥϳ�������ɫ����Χ�̵�"
+  },
+  {
+    "id": "plugg",
+    "name": "Plugg",
+    "swing": 0.05,
+    "bpm_max": 155,
+    "bpm_min": 130,
+    "is_active": 1,
+    "mood_tags": [],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [],
+    "updated_at": "2026-05-31 22:27:24.000000",
+    "bpm_default": 142,
+    "description": "Soft underground trap with playful plucks, simple drums, airy space, and understated 808 bounce.",
+    "is_featured": 0,
+    "display_tags": [],
+    "parent_style": "underground",
+    "bass_character": "808 should be soft to medium, bouncy, and not over-distorted.\nUse root notes with small syncopated jumps.\nKeep slides minimal or playful.\nAvoid massive dark trap 808s or complex basslines.",
+    "drum_character": "Snare/clap on beat 3 with light, dry texture.\nKicks should be simple and bouncy, not overly dense.\nHi-hats often use clean 1/8 or light 1/16 patterns with minimal rolls.\nUse soft swing and occasional open hat accents.\nAvoid hyperactive trap rolls, drill kick patterns, or hard cinematic percussion.",
+    "featured_order": 0,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Keep the sound lightweight and charming.\nUse fewer elements and let the bounce speak.\nMelody should be memorable without sounding over-produced.\nAvoid huge drops or dramatic arrangement shifts.\nDo not make it sound like generic melodic trap.",
+    "recommended_keys": [
+      "C major",
+      "A minor",
+      "F minor",
+      "D minor"
+    ],
+    "melodic_character": "Use soft plucks, bell keys, mallets, toy-like synths, and simple square leads.\nMelodies should feel naive, catchy, and loopable.\nUse small motifs with clear rhythmic bounce.\nLet melodies sit lightly above drums.\nAvoid overly emotional guitar leads, aggressive drill melodies, or virtuosic runs.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "light Rhodes chords",
+          "family": "keys",
+          "weight": 78,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "celesta harmony",
+          "family": "bell",
+          "weight": 62,
+          "enabled": true,
+          "program": 8,
+          "programName": "Celesta"
+        },
+        {
+          "hint": "soft pad support",
+          "family": "pad",
+          "weight": 60,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "simple piano chords",
+          "family": "piano",
+          "weight": 48,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "airy harmony",
+          "family": "pad",
+          "weight": 44,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "vibes support",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "Wurlitzer light bed",
+          "family": "keys",
+          "weight": 36,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "simple guitar harmony",
+          "family": "guitar",
+          "weight": 28,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "toy music box loop",
+          "family": "bell",
+          "weight": 88,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "celesta pluck",
+          "family": "bell",
+          "weight": 80,
+          "enabled": true,
+          "program": 8,
+          "programName": "Celesta"
+        },
+        {
+          "hint": "soft vibraphone bounce",
+          "family": "keys",
+          "weight": 76,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "simple square lead",
+          "family": "lead",
+          "weight": 68,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "light Rhodes chord melody",
+          "family": "keys",
+          "weight": 64,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "dulcimer pluck",
+          "family": "strings",
+          "weight": 58,
+          "enabled": true,
+          "program": 15,
+          "programName": "Dulcimer"
+        },
+        {
+          "hint": "soft pad melody",
+          "family": "pad",
+          "weight": 46,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "marimba bounce",
+          "family": "keys",
+          "weight": 42,
+          "enabled": true,
+          "program": 12,
+          "programName": "Marimba"
+        },
+        {
+          "hint": "tiny guitar loop",
+          "family": "guitar",
+          "weight": 34,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "playful flute",
+          "family": "flute",
+          "weight": 30,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "sparkle accent",
+          "family": "fx",
+          "weight": 54,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "rain color",
+          "family": "fx",
+          "weight": 42,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "tiny bell fill",
+          "family": "bell",
+          "weight": 40,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "halo tail",
+          "family": "pad",
+          "weight": 36,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "air accent",
+          "family": "flute",
+          "weight": 28,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "small atmosphere",
+          "family": "fx",
+          "weight": 26,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        }
+      ]
+    },
+    "harmonic_character": "Use simple, cute, dreamy, or slightly nostalgic chord loops.\nHarmony can be major or minor but should stay lightweight.\nUse triads, add9s, sus2, and open voicings.\nAvoid dark cinematic harmony, heavy rage synth stacks, or complex jazz changes.",
+    "common_progressions": [
+      [
+        "I",
+        "V",
+        "vi",
+        "IV"
+      ],
+      [
+        "i",
+        "VI",
+        "III",
+        "VII"
+      ],
+      [
+        "Imaj7",
+        "ii7"
+      ],
+      [
+        "vi",
+        "IV",
+        "I",
+        "V"
+      ]
+    ],
+    "instrument_guidance": "Use one pluck or bell-like chord/motif instrument as the center. Add optional simple counter-pluck after bar 4. Use a soft 808 for bounce and minimal trap drums. Pads and FX are usually unnecessary unless used very quietly for space."
+  },
+  {
+    "id": "pluggnb",
+    "name": "PluggnB",
+    "swing": 0.06,
+    "bpm_max": 155,
+    "bpm_min": 130,
+    "is_active": 1,
+    "mood_tags": [],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [],
+    "updated_at": "2026-05-31 22:50:29.000000",
+    "bpm_default": 142,
+    "description": "Romantic plugg-influenced rap with glossy R&B chords, soft synth textures, and bouncy trap drums.",
+    "is_featured": 1,
+    "display_tags": [],
+    "parent_style": "underground",
+    "bass_character": "808 should be warm, rounded, and melodic enough to follow chord roots.\nUse slides sparingly and musically.\nBass should support the chord emotion rather than dominate.\nAvoid clipped rage 808s, drill slides, or live slap bass.",
+    "drum_character": "Snare/clap on beat 3, often soft and snappy.\nKick pattern should bounce around the 808 without becoming too hard.\nHi-hats usually use 1/16 with light rolls and swing.\nUse rim, perc, or snap accents for groove decoration.\nAvoid harsh trap metal drums, boom-bap breaks, or flat quantized hats.",
+    "featured_order": 6,
+    "search_aliases": [],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "The chord texture is the emotional center.\nKeep drums light enough for vocals.\nUse glossy digital sound design rather than realistic band arrangement.\nLet the loop feel romantic but not ballad-like.\nAvoid making it pure R&B; it still needs plugg bounce.",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "A minor",
+      "D# major"
+    ],
+    "melodic_character": "Use bell keys, soft EP, digital plucks, dreamy synth keys, and vocal-like leads.\nMelodies can be more ornamented than plugg but still should not become virtuosic.\nUse call-and-response between chord stabs and small top-line motifs.\nUse emotional passing notes and short flourishes.\nAvoid aggressive synth leads, horror motifs, or generic trap bells.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "R&B Rhodes harmony",
+          "family": "keys",
+          "weight": 96,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "Wurlitzer chords",
+          "family": "keys",
+          "weight": 74,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "glossy warm pad",
+          "family": "pad",
+          "weight": 68,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "piano extensions",
+          "family": "piano",
+          "weight": 60,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "choir support",
+          "family": "choir",
+          "weight": 48,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "airy pad",
+          "family": "pad",
+          "weight": 46,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "organ passing voicing",
+          "family": "organ",
+          "weight": 38,
+          "enabled": true,
+          "program": 16,
+          "programName": "Drawbar Organ"
+        },
+        {
+          "hint": "soft strings",
+          "family": "strings",
+          "weight": 30,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "glossy Rhodes chords and melody",
+          "family": "keys",
+          "weight": 92,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "soft Wurlitzer voicing",
+          "family": "keys",
+          "weight": 82,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "celesta top melody",
+          "family": "bell",
+          "weight": 76,
+          "enabled": true,
+          "program": 8,
+          "programName": "Celesta"
+        },
+        {
+          "hint": "music box response",
+          "family": "bell",
+          "weight": 74,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "warm synth key loop",
+          "family": "pad",
+          "weight": 66,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "soft square lead",
+          "family": "lead",
+          "weight": 58,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "vibraphone ornament",
+          "family": "keys",
+          "weight": 50,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        },
+        {
+          "hint": "bright piano chord melody",
+          "family": "piano",
+          "weight": 48,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "vocal-like lead",
+          "family": "choir",
+          "weight": 38,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "muted guitar color",
+          "family": "guitar",
+          "weight": 34,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "glossy sparkle",
+          "family": "fx",
+          "weight": 62,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "halo shine",
+          "family": "pad",
+          "weight": 52,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "dream atmosphere",
+          "family": "fx",
+          "weight": 42,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "voice ooh color",
+          "family": "choir",
+          "weight": 40,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        },
+        {
+          "hint": "rain texture",
+          "family": "fx",
+          "weight": 32,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "air detail",
+          "family": "flute",
+          "weight": 26,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        }
+      ]
+    },
+    "harmonic_character": "Use emotional R&B-inspired chords with maj7, min7, add9, sus, and passing chords.\nHarmony should feel glossy and sentimental but still loopable.\nUse soft chord inversions and upper extensions.\nAvoid dark drill minimalism, plain triad loops only, or overly complex jazz fusion progressions.",
+    "common_progressions": [
+      [
+        "i7",
+        "VImaj7",
+        "IIImaj7",
+        "VII"
+      ],
+      [
+        "iv7",
+        "v7",
+        "i7"
+      ],
+      [
+        "i9",
+        "VImaj7",
+        "iv7"
+      ],
+      [
+        "VImaj7",
+        "V7",
+        "i7"
+      ]
+    ],
+    "instrument_guidance": "Use a soft EP, bell pad, or digital key stack for emotional chords. Add one small pluck or lead melody that answers the chords. Use warm 808 and bouncy light trap drums. Do not add heavy pads unless they are sidechain-light and quiet."
+  },
+  {
+    "id": "rage",
+    "name": "Rage",
+    "swing": 0.01,
+    "bpm_max": 165,
+    "bpm_min": 140,
+    "is_active": 1,
+    "mood_tags": [
+      "club"
+    ],
+    "created_at": "2026-05-17 17:30:50.000000",
+    "sound_tags": [
+      "club-drums"
+    ],
+    "updated_at": "2026-05-31 22:23:40.000000",
+    "bpm_default": 150,
+    "description": "High-energy distorted synth rap with bright repetitive leads, dense 808s, and mosh-pit trap drums.",
+    "is_featured": 0,
+    "display_tags": [
+      "club",
+      "drums",
+      "bounce"
+    ],
+    "parent_style": "electronic",
+    "bass_character": "808 should be loud, saturated, and simple.\nUse repeated root notes, octave jumps, and short slides.\nBass must support energy instead of complex harmonic movement.\nAvoid subtle sub-bass, live bass, or long smooth 808 notes.",
+    "drum_character": "Snare/clap on beat 3 with hard transient.\nKicks should be frequent and energetic, often driving mosh-like bounce.\nHi-hats can be dense 1/16 with rapid rolls, but should not obscure the synth lead.\nUse open hats and crash accents at phrase starts.\nAvoid lazy sparse drums, boom-bap swing, or soft percussion.",
+    "featured_order": 0,
+    "search_aliases": [
+      "club",
+      "garage",
+      "dembow",
+      "afro trap",
+      "reggaeton"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Lead synth energy is the core identity.\nUse distortion, clipping, detune, and bright upper harmonics.\nThe loop should feel repetitive in a deliberate hypnotic way.\nLeave enough midrange space for vocals despite synth density.\nAvoid turning it into EDM without rap pocket.",
+    "recommended_keys": [
+      "F minor",
+      "G minor",
+      "C minor",
+      "A minor"
+    ],
+    "melodic_character": "Use aggressive saw leads, square leads, arcade synths, distorted plucks, and high-register repetitive riffs.\nMelody should be catchy, synthetic, and energetic.\nUse 1/8 or 1/16 rhythmic repetition with small pitch variation.\nLayer octave leads for intensity.\nAvoid delicate melodies, natural piano ballad writing, or understated ambient motifs.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "polysynth chord stack",
+          "family": "pad",
+          "weight": 88,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        },
+        {
+          "hint": "saw chord stab",
+          "family": "lead",
+          "weight": 70,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "warm backing pad",
+          "family": "pad",
+          "weight": 54,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "sweep pad lift",
+          "family": "pad",
+          "weight": 50,
+          "enabled": true,
+          "program": 95,
+          "programName": "Pad 8 (Sweep)"
+        },
+        {
+          "hint": "synth strings layer",
+          "family": "strings",
+          "weight": 42,
+          "enabled": true,
+          "program": 50,
+          "programName": "Synth Strings 1"
+        },
+        {
+          "hint": "thin key support",
+          "family": "keys",
+          "weight": 26,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "metallic doubling",
+          "family": "bell",
+          "weight": 24,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "distorted saw hook",
+          "family": "lead",
+          "weight": 96,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        },
+        {
+          "hint": "square synth riff",
+          "family": "lead",
+          "weight": 86,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "bass lead motif",
+          "family": "lead",
+          "weight": 78,
+          "enabled": true,
+          "program": 87,
+          "programName": "Lead 8 (Bass + Lead)"
+        },
+        {
+          "hint": "arcade lead",
+          "family": "lead",
+          "weight": 62,
+          "enabled": true,
+          "program": 82,
+          "programName": "Lead 3 (Calliope)"
+        },
+        {
+          "hint": "charang stab",
+          "family": "lead",
+          "weight": 58,
+          "enabled": true,
+          "program": 84,
+          "programName": "Lead 5 (Charang)"
+        },
+        {
+          "hint": "polysynth chord riff",
+          "family": "pad",
+          "weight": 56,
+          "enabled": true,
+          "program": 90,
+          "programName": "Pad 3 (Polysynth)"
+        },
+        {
+          "hint": "brightness hook",
+          "family": "fx",
+          "weight": 40,
+          "enabled": true,
+          "program": 100,
+          "programName": "FX 5 (Brightness)"
+        },
+        {
+          "hint": "metallic hook",
+          "family": "bell",
+          "weight": 34,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "aggressive pad color",
+          "family": "pad",
+          "weight": 32,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "bright impact",
+          "family": "fx",
+          "weight": 72,
+          "enabled": true,
+          "program": 100,
+          "programName": "FX 5 (Brightness)"
+        },
+        {
+          "hint": "crystal lift",
+          "family": "fx",
+          "weight": 56,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "noise color",
+          "family": "fx",
+          "weight": 36,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "sweep riser",
+          "family": "pad",
+          "weight": 38,
+          "enabled": true,
+          "program": 95,
+          "programName": "Pad 8 (Sweep)"
+        }
+      ]
+    },
+    "harmonic_character": "Harmony should be simple and loop-based, often implied by synth leads rather than full chords.\nUse minor or modal progressions with bright supersaw stacks.\nPrefer power-chord-like movement, suspended intervals, and repetitive ostinatos.\nAvoid jazz chords, acoustic realism, soft lo-fi harmony, or emotional guitar progressions.",
+    "common_progressions": [
+      [
+        "i",
+        "VII",
+        "VI"
+      ],
+      [
+        "i",
+        "VI",
+        "VII"
+      ],
+      [
+        "i",
+        "bIII",
+        "VII"
+      ],
+      [
+        "i pedal with moving lead"
+      ]
+    ],
+    "instrument_guidance": "Use one dominant distorted synth lead or supersaw riff, optionally doubled an octave up. Add a simple supporting chord stab or wide synth layer only if it reinforces the riff. Use saturated 808 and hard trap drums. Do not use organic pads, realistic strings, or delicate piano as the main hook."
+  },
+  {
+    "id": "rnb-trap",
+    "name": "R&B Trap",
+    "swing": 0.06,
+    "bpm_max": 150,
+    "bpm_min": 95,
+    "is_active": 1,
+    "mood_tags": [
+      "sad"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "guitar",
+      "808",
+      "melody-first"
+    ],
+    "updated_at": "2026-05-27 15:30:55.000000",
+    "bpm_default": 130,
+    "description": "Smooth trap/R&B hybrid with lush chords, soft drums, warm bass, and vocal-centered emotional space.",
+    "is_featured": 0,
+    "display_tags": [
+      "guitar",
+      "808",
+      "sad"
+    ],
+    "parent_style": "melodic",
+    "bass_character": "Use warm 808 or smooth sub bass.\nBass should follow chord roots and stay controlled.\nSlides should be subtle and musical.\nAvoid harsh clipping, drill glide patterns, or funk bass excess.",
+    "drum_character": "Drums should be soft trap or R&B-trap hybrid.\nSnare/clap may land on beat 3 in half-time or use a slow R&B backbeat.\nKicks should be sparse and rounded.\nHats should be light with swing and tasteful rolls.\nAvoid hard dark-trap drums, boom-bap grit, or club percussion overload.",
+    "featured_order": 0,
+    "search_aliases": [
+      "sad guitar",
+      "emo",
+      "melodic rap"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "The vocal lane is sacred.\nChords should feel expensive but not overcrowded.\nUse soft transients and warm space.\nAvoid too much melodic decoration.\nDo not make it pure R&B without trap low-end.",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "A minor",
+      "D minor"
+    ],
+    "melodic_character": "Use Rhodes, soft piano, muted guitar, airy plucks, vocal chops, or warm synth leads.\nMelody should be restrained and sensual.\nUse short motifs and let chords do emotional work.\nAvoid aggressive lead riffs, horror intervals, or busy trap bells.",
+    "gm_instrument_pool": null,
+    "harmonic_character": "Use lush minor7, maj7, ninth, sus, and add9 chords.\nHarmony should be smooth, romantic, and supportive of vocal melody.\nUse inversions and soft passing chords.\nAvoid dark minimal drill harmony, rage synth simplicity, or dusty boom-bap loops.",
+    "common_progressions": [
+      [
+        "i7",
+        "VImaj7",
+        "iv7"
+      ],
+      [
+        "iv7",
+        "v7",
+        "i7"
+      ],
+      [
+        "i9",
+        "VImaj7"
+      ],
+      [
+        "VImaj7",
+        "V7",
+        "i7"
+      ]
+    ],
+    "instrument_guidance": "Use Rhodes, soft piano, muted guitar, or warm synth for chord bed. Add one subtle pluck/vocal-chop motif. Use smooth 808/sub and soft trap drums. Pads can be used quietly but should not mask the chord instrument."
+  },
+  {
+    "id": "trap",
+    "name": "Trap",
+    "swing": 0.06,
+    "bpm_max": 150,
+    "bpm_min": 115,
+    "is_active": 1,
+    "mood_tags": [
+      "dark",
+      "aggressive",
+      "dreamy"
+    ],
+    "created_at": "2026-05-28 11:09:05.000000",
+    "sound_tags": [
+      "melody-first",
+      "heavy-drums",
+      "808"
+    ],
+    "updated_at": "2026-05-31 18:13:24.000000",
+    "bpm_default": 135,
+    "description": "��������� Trap�����˸����ɡ�����/���ٺ���͵� 808 Ϊ��ɫ���ʺ������������� introspective ���⡣",
+    "is_featured": 1,
+    "display_tags": [
+      "melody-first",
+      "guitar"
+    ],
+    "parent_style": "trap",
+    "bass_character": "808 or sub-bass should support the harmony without dominating. \nUse long sustained notes and occasional gentle slides. \nKeep dynamic low �C avoid aggressive clipping or fast glides. \nRoot motion mostly follows the chord progression.",
+    "drum_character": "Classic trap drum pattern but with softer, more laid-back feel. \nSnare/clap on beat 3, kick sparse and deep. \nHi-hats at 1/8 or slow 1/16, few rolls or triplets. \nUse rim shots or light percussion for texture, not aggression.",
+    "featured_order": 0,
+    "search_aliases": [
+      "trap",
+      "migos",
+      "�ϲ�"
+    ],
+    "time_signature": "4/4",
+    "card_description": "��������� Trap�����˸����ɡ�����/���ٺ���͵� 808 Ϊ��ɫ��",
+    "production_notes": "Keep mix open and airy; reverb on melodies creates space. \nDrums should be dry but not harsh �C avoid over-compression. \n808 can be soft but still present. \nLeave room for vocal melody and emotion to shine.",
+    "recommended_keys": [
+      "A minor",
+      "E minor",
+      "D minor",
+      "F major",
+      "G major"
+    ],
+    "melodic_character": "Lead melody often played by clean guitar, piano, or Rhodes with reverb. \nMelody should be simple, repeating, and emotionally memorable. \nUse slow arpeggios or single-note lines with space. \nAvoid fast runs, bright synths, or cheerful motifs.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "Rhodes chord bed",
+          "family": "keys",
+          "weight": 88,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "open piano chords",
+          "family": "piano",
+          "weight": 82,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "warm pad support",
+          "family": "pad",
+          "weight": 72,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "airy pad",
+          "family": "pad",
+          "weight": 58,
+          "enabled": true,
+          "program": 88,
+          "programName": "Pad 1 (New Age)"
+        },
+        {
+          "hint": "guitar harmony",
+          "family": "guitar",
+          "weight": 55,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "Wurlitzer warmth",
+          "family": "keys",
+          "weight": 46,
+          "enabled": true,
+          "program": 4,
+          "programName": "Electric Piano 1 (Wurlitzer)"
+        },
+        {
+          "hint": "quiet vocal pad",
+          "family": "choir",
+          "weight": 36,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "soft string layer",
+          "family": "strings",
+          "weight": 32,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "nylon guitar arpeggio",
+          "family": "guitar",
+          "weight": 92,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "steel guitar loop",
+          "family": "guitar",
+          "weight": 82,
+          "enabled": true,
+          "program": 25,
+          "programName": "Acoustic Guitar (steel)"
+        },
+        {
+          "hint": "sad piano top line",
+          "family": "piano",
+          "weight": 78,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "Rhodes melody and chords",
+          "family": "keys",
+          "weight": 78,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        },
+        {
+          "hint": "music box hook",
+          "family": "bell",
+          "weight": 70,
+          "enabled": true,
+          "program": 10,
+          "programName": "Music Box"
+        },
+        {
+          "hint": "soft bell motif",
+          "family": "bell",
+          "weight": 62,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "breathy hook",
+          "family": "flute",
+          "weight": 46,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "soft square lead",
+          "family": "lead",
+          "weight": 42,
+          "enabled": true,
+          "program": 80,
+          "programName": "Lead 1 (Square)"
+        },
+        {
+          "hint": "pad chord melody",
+          "family": "pad",
+          "weight": 42,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "vibraphone phrase",
+          "family": "keys",
+          "weight": 36,
+          "enabled": true,
+          "program": 11,
+          "programName": "Vibraphone"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "crystal ear candy",
+          "family": "fx",
+          "weight": 58,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "atmospheric wash",
+          "family": "fx",
+          "weight": 48,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "breathy color",
+          "family": "flute",
+          "weight": 36,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "slow strings tail",
+          "family": "strings",
+          "weight": 34,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "halo shimmer",
+          "family": "pad",
+          "weight": 42,
+          "enabled": true,
+          "program": 94,
+          "programName": "Pad 7 (Halo)"
+        },
+        {
+          "hint": "voice ooh texture",
+          "family": "choir",
+          "weight": 30,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        },
+        {
+          "hint": "rain texture",
+          "family": "fx",
+          "weight": 28,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        }
+      ]
+    },
+    "harmonic_character": "Use minor chord progressions with emotional tension, often i-VI-III-VII or i-VII-VI-V. \nPrefer open voicings and added 9ths or 7ths for warmth. \nAllow simple two-chord loops for hypnotic mood. \nAvoid aggressive diminished chords or complex jazz harmony.",
+    "common_progressions": [
+      [
+        "Am",
+        "G",
+        "F",
+        "G"
+      ],
+      [
+        "Dm",
+        "Bb",
+        "F",
+        "C"
+      ],
+      [
+        "Em",
+        "C",
+        "G",
+        "D"
+      ],
+      [
+        "F",
+        "G",
+        "Em",
+        "Am"
+      ]
+    ],
+    "instrument_guidance": "Use one melodic lead instrument: clean guitar, piano, Rhodes, or music box. Optionally add a warm pad on the background. Avoid heavy distortion, aggressive 808 slides, or dense hi-hat rolls. Drum pattern should be minimal trap with soft kick and snare. If using guitar, prefer fingerpicking or arpeggios over strumming."
+  },
+  {
+    "id": "trap-soul",
+    "name": "Trap Soul",
+    "swing": 0.07,
+    "bpm_max": 135,
+    "bpm_min": 95,
+    "is_active": 1,
+    "mood_tags": [
+      "sad"
+    ],
+    "created_at": "2026-05-24 16:49:47.000000",
+    "sound_tags": [
+      "guitar",
+      "808",
+      "melody-first"
+    ],
+    "updated_at": "2026-05-31 22:26:09.000000",
+    "bpm_default": 120,
+    "description": "�����Ըе�����/R&B���ģ����������ĺ��ҡ�ϡ��Ĺĵ㡢��ů�Ĵε������Լ����ܵ������ռ䡣",
+    "is_featured": 0,
+    "display_tags": [
+      "guitar",
+      "808",
+      "sad"
+    ],
+    "parent_style": "melodic",
+    "bass_character": "Use warm sub or soft 808.\nBass should be deep, smooth, and sparse.\nFollow chord roots with subtle slides.\nAvoid distorted 808s or busy basslines.",
+    "drum_character": "Drums should be sparse and slow-feeling.\nSnare/clap may sit on beat 3 in half-time or soft 2/4 R&B feel.\nKicks should be few and deep.\nHats should be light, swung, and minimal.\nAvoid dense rolls, boom-bap grit, or club percussion.",
+    "featured_order": 0,
+    "search_aliases": [
+      "sad guitar",
+      "emo",
+      "melodic rap"
+    ],
+    "time_signature": "4/4",
+    "card_description": "�����Ըе�����/R&B���ģ����������ĺ��ҡ�ϡ��Ĺĵ㡢��ů�Ĵε������Լ����ܵ������ռ�",
+    "production_notes": "Leave space for vocals and ad-libs.\nLow-end should feel warm, not aggressive.\nUse reverb and delay tastefully.\nKeep arrangement minimal.\nAvoid turning it into generic melodic trap.",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "D minor",
+      "A minor"
+    ],
+    "melodic_character": "Use Rhodes, muted guitar, soft piano, vocal chops, or atmospheric plucks.\nMelody should be minimal and seductive.\nUse short phrases with space.\nAvoid busy lead lines or aggressive synth riffs.",
+    "gm_instrument_pool": {
+      "harmony": [],
+      "primary": [],
+      "texture": []
+    },
+    "harmonic_character": "Use dark R&B chords with min7, maj7, add9, and sus voicings.\nHarmony should feel intimate and late-night.\nUse slow harmonic rhythm and spacious inversions.\nAvoid bright pop progressions, hard trap minimalism, or jazzy overplaying.",
+    "common_progressions": [
+      [
+        "i7",
+        "VImaj7"
+      ],
+      [
+        "iv7",
+        "i7"
+      ],
+      [
+        "i9",
+        "iv7",
+        "VImaj7"
+      ],
+      [
+        "VImaj7",
+        "VII",
+        "i7"
+      ]
+    ],
+    "instrument_guidance": "Use Rhodes, soft piano, muted guitar, or atmospheric keys for chords. Add a subtle vocal chop or pluck motif. Use warm sub/808 and sparse drums. Do not use hard trap drums or bright synth leads."
+  },
+  {
+    "id": "travis-scott-type",
+    "name": "Travis Scott Type Beat",
+    "swing": 0.03,
+    "bpm_max": 155,
+    "bpm_min": 120,
+    "is_active": 0,
+    "mood_tags": [
+      "dark",
+      "dreamy"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "808",
+      "pad",
+      "melody-first"
+    ],
+    "updated_at": "2026-05-31 22:47:59.000000",
+    "bpm_default": 140,
+    "description": "Psychedelic trap with dark spacious synths, hypnotic motifs, heavy 808s, and cinematic atmosphere.",
+    "is_featured": 0,
+    "display_tags": [
+      "808",
+      "pad",
+      "dark"
+    ],
+    "parent_style": "type-beat",
+    "bass_character": "808 should be deep, wide, and powerful.\nUse long sustained notes, slides, and rhythmic accents.\nBass must feel massive without covering the lead motif.\nAvoid weak sub, live funk bass, or overly busy 808 runs.",
+    "drum_character": "Snare/clap on beat 3 with modern trap weight.\nKick should lock tightly with 808 and create heavy bounce.\nHi-hats use 1/16 patterns, triplet rolls, and sudden gaps.\nUse open hats, crashes, and percussion ear-candy for transitions.\nAvoid boom-bap swing, Jersey kick patterns, or overly dry minimal drums.",
+    "featured_order": 0,
+    "search_aliases": [
+      "travis scott",
+      "psychedelic trap",
+      "dark synth"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Space and scale matter.\nUse atmospheric intros, reversed tails, and filtered movement.\nThe beat should feel expensive and hypnotic.\nKeep main motif simple but sonically rich.\nAvoid turning it into generic dark trap with no atmosphere.",
+    "recommended_keys": [
+      "F minor",
+      "C minor",
+      "D minor",
+      "G minor"
+    ],
+    "melodic_character": "Use dark synth pads, bells, reversed samples, guitar textures, vocal chops, or eerie leads.\nMelodies should be hypnotic, spacious, and slightly psychedelic.\nUse repetitive motifs with atmospheric processing.\nCounter melodies can enter as ear-candy but should not overcrowd.\nAvoid bright rage leads, cute plugg melodies, or sentimental guitar-only loops.",
+    "gm_instrument_pool": {
+      "harmony": [],
+      "primary": [],
+      "texture": []
+    },
+    "harmonic_character": "Use dark minor loops, suspended chords, and psychedelic unresolved harmony.\nHarmony can be implied through synth pads, samples, or repeated motifs.\nPrefer moody modal color over functional pop progression.\nAvoid cheerful trap melodies, clean boom-bap jazz, or overly complex chord changes.",
+    "common_progressions": [
+      [
+        "i",
+        "VI",
+        "III",
+        "VII"
+      ],
+      [
+        "i",
+        "VII",
+        "VI"
+      ],
+      [
+        "i",
+        "bIII",
+        "VII"
+      ],
+      [
+        "i pedal with suspended upper notes"
+      ]
+    ],
+    "instrument_guidance": "Use one atmospheric synth/sample layer as the world, one simple bell/guitar/vocal motif as the hook, and a massive 808. Drums should be polished trap with controlled rolls. FX are allowed only as transitions and psychedelic texture, not random decoration."
+  },
+  {
+    "id": "uk-drill",
+    "name": "UK Drill",
+    "swing": 0.03,
+    "bpm_max": 150,
+    "bpm_min": 135,
+    "is_active": 0,
+    "mood_tags": [
+      "dark",
+      "aggressive"
+    ],
+    "created_at": "2026-05-24 16:49:47.000000",
+    "sound_tags": [
+      "808",
+      "heavy-drums"
+    ],
+    "updated_at": "2026-05-31 22:48:45.000000",
+    "bpm_default": 142,
+    "description": "Cold, sparse drill with eerie melodies, sliding 808s, and precise syncopated drum programming.",
+    "is_featured": 0,
+    "display_tags": [
+      "808",
+      "drill",
+      "dark"
+    ],
+    "parent_style": "trap",
+    "bass_character": "808 slides are essential.\nUse controlled glides and syncopated rhythms.\nBass should be clean but heavy.\nAvoid distorted rage bass or static long subs.",
+    "drum_character": "Kicks should be syncopated and often avoid obvious downbeat-only placement.\nSnare/clap anchors the half-time feel.\nHats use sparse rolls, triplets, and pauses.\nPercussion should be cold and minimal.\nAvoid overfilled American trap hats or club rhythms.",
+    "featured_order": 40,
+    "search_aliases": [
+      "drill",
+      "uk drill",
+      "sliding 808",
+      "dark drill"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Cold space is crucial.\n808 movement should feel precise, not random.\nDo not over-layer melodies.\nUse reverb tails but keep drums sharp.\nAvoid making it too melodic or too polished.",
+    "recommended_keys": [
+      "F minor",
+      "G minor",
+      "C minor",
+      "D# minor"
+    ],
+    "melodic_character": "Use dark sparse melodies with reverb and delay.\nPrefer descending motifs, minor intervals, and icy textures.\nKeep phrases short and repetitive.\nAvoid busy melodies or bright playful synths.",
+    "gm_instrument_pool": {
+      "harmony": [
+        {
+          "hint": "low string support",
+          "family": "strings",
+          "weight": 88,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "choir bed",
+          "family": "choir",
+          "weight": 80,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "sparse piano chords",
+          "family": "piano",
+          "weight": 62,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "bowed pad tension",
+          "family": "pad",
+          "weight": 54,
+          "enabled": true,
+          "program": 92,
+          "programName": "Pad 5 (Bowed)"
+        },
+        {
+          "hint": "organ support",
+          "family": "organ",
+          "weight": 46,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "slow strings",
+          "family": "strings",
+          "weight": 44,
+          "enabled": true,
+          "program": 49,
+          "programName": "Slow Strings"
+        },
+        {
+          "hint": "very quiet pad",
+          "family": "pad",
+          "weight": 26,
+          "enabled": true,
+          "program": 89,
+          "programName": "Pad 2 (Warm)"
+        },
+        {
+          "hint": "cold EP color",
+          "family": "keys",
+          "weight": 20,
+          "enabled": true,
+          "program": 5,
+          "programName": "Electric Piano 2 (Rhodes)"
+        }
+      ],
+      "primary": [
+        {
+          "hint": "cold string motif",
+          "family": "strings",
+          "weight": 92,
+          "enabled": true,
+          "program": 48,
+          "programName": "String Ensemble"
+        },
+        {
+          "hint": "eerie piano stab",
+          "family": "piano",
+          "weight": 80,
+          "enabled": true,
+          "program": 0,
+          "programName": "Acoustic Grand Piano"
+        },
+        {
+          "hint": "choir hit motif",
+          "family": "choir",
+          "weight": 78,
+          "enabled": true,
+          "program": 52,
+          "programName": "Choir Aahs"
+        },
+        {
+          "hint": "icy bell phrase",
+          "family": "bell",
+          "weight": 70,
+          "enabled": true,
+          "program": 14,
+          "programName": "Tubular Bells"
+        },
+        {
+          "hint": "glock tension",
+          "family": "bell",
+          "weight": 56,
+          "enabled": true,
+          "program": 9,
+          "programName": "Glockenspiel"
+        },
+        {
+          "hint": "church organ threat",
+          "family": "organ",
+          "weight": 48,
+          "enabled": true,
+          "program": 19,
+          "programName": "Church Organ"
+        },
+        {
+          "hint": "dark guitar pluck",
+          "family": "guitar",
+          "weight": 42,
+          "enabled": true,
+          "program": 24,
+          "programName": "Acoustic Guitar (nylon)"
+        },
+        {
+          "hint": "cold flute line",
+          "family": "flute",
+          "weight": 30,
+          "enabled": true,
+          "program": 73,
+          "programName": "Flute"
+        },
+        {
+          "hint": "thin saw tension",
+          "family": "lead",
+          "weight": 28,
+          "enabled": true,
+          "program": 81,
+          "programName": "Lead 2 (Sawtooth)"
+        }
+      ],
+      "texture": [
+        {
+          "hint": "cold atmosphere",
+          "family": "fx",
+          "weight": 58,
+          "enabled": true,
+          "program": 99,
+          "programName": "FX 4 (Atmosphere)"
+        },
+        {
+          "hint": "icy accent",
+          "family": "fx",
+          "weight": 52,
+          "enabled": true,
+          "program": 98,
+          "programName": "FX 3 (Crystal)"
+        },
+        {
+          "hint": "bottle texture",
+          "family": "flute",
+          "weight": 32,
+          "enabled": true,
+          "program": 76,
+          "programName": "Blown Bottle"
+        },
+        {
+          "hint": "rain noise",
+          "family": "fx",
+          "weight": 28,
+          "enabled": true,
+          "program": 96,
+          "programName": "FX 1 (Rain)"
+        },
+        {
+          "hint": "voice texture",
+          "family": "choir",
+          "weight": 30,
+          "enabled": true,
+          "program": 53,
+          "programName": "Voice Oohs"
+        }
+      ]
+    },
+    "harmonic_character": "Usually motif-based rather than chord-based.\nUse eerie piano, strings, bells, vocal chops, or reversed samples.\nHarmony should feel cold, empty, and threatening.\nAvoid warm melodic trap chords, pop progressions, or lush pads.",
+    "common_progressions": [],
+    "instrument_guidance": "Use one eerie piano/string/bell/vocal-chop motif. Let sliding 808 create much of the movement. Drums should use precise UK drill syncopation. Pads and full chord tracks are usually unnecessary."
+  },
+  {
+    "id": "uk-garage-rap",
+    "name": "UK Garage Rap",
+    "swing": 0.16,
+    "bpm_max": 140,
+    "bpm_min": 125,
+    "is_active": 0,
+    "mood_tags": [
+      "club"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "club-drums",
+      "heavy-drums"
+    ],
+    "updated_at": "2026-05-31 22:48:52.000000",
+    "bpm_default": 132,
+    "description": "Shuffling UK rap beat with swung garage drums, chopped chords, warm bass, and syncopated vocal space.",
+    "is_featured": 0,
+    "display_tags": [
+      "club",
+      "bounce",
+      "drums"
+    ],
+    "parent_style": "electronic",
+    "bass_character": "Use warm sub bass, Reese bass, or rounded synth bass.\nBass should be syncopated and bouncy.\nUse short notes and offbeat movement.\nAvoid long trap 808 sustains or distorted rage bass.",
+    "drum_character": "Use shuffled garage groove with syncopated kick and snare/clap.\nSnare often sits on 2 and 4 but groove depends on offbeat kicks and swung hats.\nUse ghost percussion, rim clicks, and shuffled hi-hats.\nSwing is essential and should be obvious.\nAvoid straight trap hats, half-time snare-on-3 default, or rigid quantization.",
+    "featured_order": 50,
+    "search_aliases": [
+      "jersey",
+      "club rap",
+      "bounce",
+      "dance rap"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Shuffle is the identity.\nChord chops should interact with drums.\nKeep bass clean and bouncy.\nArrangement should feel club-ready but vocal-friendly.\nAvoid making it house or trap by accident.",
+    "recommended_keys": [
+      "F minor",
+      "A minor",
+      "C minor",
+      "D minor"
+    ],
+    "melodic_character": "Use chopped keys, organ stabs, vocal chops, soft plucks, or garage-style chords.\nMelody should move rhythmically around the shuffle.\nVocal chops can act as melodic percussion.\nAvoid long cinematic leads or dense trap arps.",
+    "gm_instrument_pool": {
+      "harmony": [],
+      "primary": [],
+      "texture": []
+    },
+    "harmonic_character": "Use soulful minor or R&B chord stabs with garage syncopation.\nHarmony should be chopped and rhythmic rather than sustained pad-heavy.\nUse minor7, maj7, sus, and sampled chord hits.\nAvoid trap-style static pads, drill minimalism, or boom-bap sample loops.",
+    "common_progressions": [
+      [
+        "i7",
+        "VImaj7"
+      ],
+      [
+        "iv7",
+        "i7"
+      ],
+      [
+        "i",
+        "VII",
+        "VI"
+      ],
+      [
+        "ii7",
+        "V7",
+        "i"
+      ]
+    ],
+    "instrument_guidance": "Use chopped R&B/garage chord stabs as harmonic rhythm, vocal chops or plucks for hooks, and syncopated sub/Reese bass. Drums must use swung garage timing. Do not use generic trap drum placement."
+  },
+  {
+    "id": "west-coast",
+    "name": "West Coast / G-Funk",
+    "swing": 0.08,
+    "bpm_max": 105,
+    "bpm_min": 88,
+    "is_active": 0,
+    "mood_tags": [
+      "retro"
+    ],
+    "created_at": "2026-05-24 00:15:00.000000",
+    "sound_tags": [
+      "sample",
+      "rhodes"
+    ],
+    "updated_at": "2026-05-31 22:48:02.000000",
+    "bpm_default": 96,
+    "description": "Laid-back West Coast rap with funky bassline, smooth chords, whistle synth leads, and pocket-heavy drums.",
+    "is_featured": 0,
+    "display_tags": [
+      "sample",
+      "Rhodes",
+      "soul"
+    ],
+    "parent_style": "boom-bap",
+    "bass_character": "Bassline is central; use synth bass or electric bass.\nBass should be funky, syncopated, and melodic.\nUse octave jumps and rhythmic pocket.\nAvoid 808 slides or static root-only subs.",
+    "drum_character": "Snare/clap usually on beats 2 and 4.\nKick should lock with funk bassline.\nHats should be laid-back with swing and occasional open hat.\nUse claps, snaps, or percs for groove.\nAvoid half-time trap snare, dense rolls, or hard drill kicks.",
+    "featured_order": 0,
+    "search_aliases": [
+      "boom bap",
+      "soul sample",
+      "jazz rap",
+      "dusty drums"
+    ],
+    "time_signature": "4/4",
+    "card_description": "",
+    "production_notes": "Groove is more important than density.\nBassline and lead synth should feel conversational.\nKeep drums clean but funky.\nUse smooth sustained synth colors.\nAvoid making it generic boom-bap without West Coast bounce.",
+    "recommended_keys": [
+      "G minor",
+      "C minor",
+      "A minor",
+      "D minor"
+    ],
+    "melodic_character": "Use high sine/whistle lead, funky keys, clav, guitar stabs, brass hits, or synth lead.\nMelodies should be laid-back and catchy.\nUse portamento leads and simple call-response phrases.\nAvoid sad guitar loops, horror motifs, or hyperactive trap bells.",
+    "gm_instrument_pool": {
+      "harmony": [],
+      "primary": [],
+      "texture": []
+    },
+    "harmonic_character": "Use funk and soul-influenced minor or dominant chord loops.\nHarmony should be smooth, sunny, and groove-based.\nUse seventh chords, dominant stabs, and talkbox-friendly changes.\nAvoid dark trap pads, drill minimalism, or complex jazz reharmonization.",
+    "common_progressions": [
+      [
+        "i7",
+        "iv7"
+      ],
+      [
+        "i7",
+        "bVII7"
+      ],
+      [
+        "i",
+        "VI",
+        "bVII"
+      ],
+      [
+        "iv7",
+        "v7",
+        "i7"
+      ]
+    ],
+    "instrument_guidance": "Use funky bassline as a main instrument, not just low-end support. Add smooth keys or chord stabs and a high whistle/sine lead. Drums should be laid-back West Coast pocket with snare on 2 and 4. Do not use trap 808 programming."
+  }
+]
