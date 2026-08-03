@@ -1,6 +1,6 @@
 {
   "name": "beat-inspiration",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "AI-powered Hip-Hop Beat MIDI Generation Tool",
   "main": "desktop/main.cjs",

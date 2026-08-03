@@ -21,6 +21,8 @@ type ExtraStyleDefinition = {
   progressions?: string[][];
   production?: string[];
   instruments?: string;
+  isActive?: boolean;
+  isFeatured?: boolean;
 };
 
 function makePreset(definition: ExtraStyleDefinition): SubStylePreset {
@@ -46,6 +48,8 @@ function makePreset(definition: ExtraStyleDefinition): SubStylePreset {
     },
     productionNotes: definition.production || ['留出人声空间，保持低频干净。', '让鼓组和主旋律形成清晰层次。'],
     instrumentGuidance: definition.instruments || '',
+    isActive: definition.isActive,
+    isFeatured: definition.isFeatured,
     drumPatterns: {
       kick: definition.drums[0] || '底鼓跟随主律动，适当留白。',
       snare: definition.drums[1] || '军鼓/拍手固定在主要反拍。',
@@ -55,8 +59,20 @@ function makePreset(definition: ExtraStyleDefinition): SubStylePreset {
   };
 }
 
-/** 旧版 31 个风格中当前开源版缺少的 18 个。与现有 14 个合计 32 个。 */
+/** 旧版素材库恢复与补齐的 20 个扩展风格。与基础风格合计 34 个。 */
 export const EXTRA_STYLE_PRESETS: SubStylePreset[] = [
+  // 从旧版 MySQL 素材库恢复的兼容风格。保留它们能让既有参考 MIDI 的
+  // sub_style_id 继续有明确的风格入口；不包含模型、历史或其他个人数据。
+  makePreset({
+    id: 'trap', name: 'Trap', parentStyle: 'trap', description: '情感驱动的 Trap，以伤感旋律、吉他/钢琴和柔和的 808 为特色。', bpm: 135, range: [115, 150], keys: ['A minor', 'E minor', 'D minor', 'F minor'], swing: 0.03, isFeatured: true,
+    harmony: ['以小调循环为主，常用 i-VI-III-VII、i-iv-VI-V 等情绪化进行。', '使用 add9、sus2 和开放转位，让和弦温暖但不拥挤。'], melody: ['吉他、钢琴、bell 或柔和 synth 的短动机，旋律有记忆点也要留出人声空间。', '2 到 4 小节内重复并做轻微变化。'], bass: ['温暖、圆润的 808 跟随根音移动，句尾可使用克制滑音。'], drums: ['Kick 和 clap 保持简洁、留出呼吸。', '军鼓或 clap 稳定落在主要反拍。', 'Hi-hat 以 1/16 为主，roll 只在句尾点缀。'],
+    progressions: [['Am', 'F', 'C', 'G'], ['Em', 'C', 'G', 'D'], ['Dm', 'Bb', 'F', 'C']], production: ['旋律和 808 要有清晰层次，避免压过人声区域。', '保持低频温暖、动态自然。'],
+  }),
+  makePreset({
+    id: 'dream-plugg', name: 'Dream Plugg', parentStyle: 'trap', description: '梦幻旋律驱动的 Trap 子风格，空灵合成器、柔和的 bell 与 pad，温暖 808 营造迷幻沉浸氛围。', bpm: 140, range: [120, 155], keys: ['F minor', 'D minor', 'A minor', 'C minor'], swing: 0.06, isActive: false,
+    harmony: ['使用 maj7、min7、add9、sus2 和柔和转位，和声漂浮且带有 R&B 色彩。', '和弦变化不必频繁，用宽阔 voicing 维持梦幻感。'], melody: ['Bell、数字 pluck、软 EP 与 airy pad 构成轻盈短句。', '动机要有漂浮感，使用八度跳跃和少量延迟尾音。'], bass: ['圆润、温暖的 808 或 sub，跟随和弦根音做轻微滑动。'], drums: ['弹跳但不强硬的 Trap kick。', 'Clap/snare 轻而清晰。', 'Hi-hat 保持细腻，少量三连音或句尾 roll 制造漂浮感。'],
+    progressions: [['Fm7', 'Dbmaj7', 'Abmaj7', 'Eb'], ['Am7', 'Fmaj7', 'Cmaj7', 'G'], ['Dm7', 'Bbmaj7', 'Fmaj7', 'C']], production: ['Pad 和 bell 使用宽阔混响，但低频保持干净。', '让旋律带有空气感，同时给主唱预留中频空间。'],
+  }),
   makePreset({
     id: 'afro-trap', name: 'Afro Trap', parentStyle: 'global', description: '融合 Trap 低频、非洲打击乐和明亮切分旋律的舞感节拍。', bpm: 102, range: [95, 115], keys: ['A minor', 'D minor', 'G minor', 'C major'], swing: 0.07,
     harmony: ['使用简单小调或大调循环，让和声服务于律动。', '可用吉他、马林巴或键盘提示和弦。'], melody: ['短促、抓耳、带切分的旋律和 call-response。', '适合吉他、kalimba、长笛和 vocal chop。'], bass: ['圆润 808 或暖 sub，跟随舞蹈律动同步切分。'], drums: ['Trap kick/snare 与 Afro percussion 融合。', '反拍 clap 清晰，鼓点有舞池弹性。', '加入 shaker、conga 或 rim 的切分层次。'],
@@ -148,4 +164,3 @@ export const EXTRA_STYLE_PRESETS: SubStylePreset[] = [
     production: ['低频要有弹性，中高频保持阳光和清晰。'],
   }),
 ];
-
