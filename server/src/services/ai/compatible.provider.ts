@@ -76,6 +76,19 @@ export function parseCompatibleResponse(data: any, protocol: CompatibleApiProtoc
   };
 }
 
+/** 验证兼容接口的响应结构；正文允许为空，因为推理模型可能在 token 截断时只返回 reasoning_content。 */
+export function hasCompatibleResponseShape(data: any, protocol: CompatibleApiProtocol) {
+  if (protocol === 'responses') {
+    return typeof data?.output_text === 'string' || Array.isArray(data?.output);
+  }
+  const message = data?.choices?.[0]?.message;
+  return Array.isArray(data?.choices)
+    && typeof message === 'object'
+    && message !== null
+    && Object.prototype.hasOwnProperty.call(message, 'content')
+    && (message.content === null || typeof message.content === 'string');
+}
+
 export class CompatibleProvider implements IAIProvider {
   readonly providerName = 'compatible';
   readonly model: string;

@@ -9,7 +9,7 @@ router.get('/', async (_req, res) => {
   try {
     const [[rows], codex] = await Promise.all([
       getPool().query('SELECT id, name, provider, model_id, endpoint_url, is_default, is_active FROM ai_models WHERE is_active = 1 ORDER BY sort_order, id') as any,
-      detectLocalAgents(),
+      detectLocalAgents(true),
     ]);
     const models = rows.filter((row: any) => row.endpoint_url !== 'local://codex-cli').map((row: any) => ({
       ...row,

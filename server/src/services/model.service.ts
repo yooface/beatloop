@@ -96,7 +96,9 @@ export async function createProviderFromModel(modelId: number): Promise<IAIProvi
     const localAgentId = model.endpoint_url.slice('local://'.length) as LocalAgentId;
     const agent = (await detectLocalAgents()).find(item => item.id === localAgentId);
     if (!agent?.available) throw new Error(`未检测到 ${model.name}，请确认本机已安装并登录。`);
-    if (localAgentId === 'codex') return new CodexCliProvider({ apiKey: '', model: model.model_id || undefined });
+    if (localAgentId === 'codex') {
+      return new CodexCliProvider({ apiKey: '', model: model.model_id || undefined, command: agent.command });
+    }
     return new LocalCliProvider(agent, model.model_id || undefined);
   }
   assertSafeEndpoint(model.endpoint_url);
