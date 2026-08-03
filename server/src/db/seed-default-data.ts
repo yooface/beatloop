@@ -2,7 +2,6 @@ import { GM_MELODIC } from '../data/gm-instruments';
 import { getPool } from './connection';
 import publicSeed from './default-data.json';
 import publicLibrary from './public-library.json';
-import { LEGACY_MISSING_MIDI_REFERENCES } from './legacy-public-library';
 import legacyStylePresets from './legacy-style-presets.json';
 
 const DISCOVERY_TAGS = [
@@ -28,6 +27,12 @@ function nullableJson(value: unknown): string | null {
   return JSON.stringify(value);
 }
 
+/** SQLite 只接受基础类型绑定值；旧版种子中的 JSON 字段在导出后会是数组或对象。 */
+function sqliteText(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
 /** 首次启动只写入公开的风格知识，不写入任何模型、历史或个人配置。 */
 export async function seedDefaultData(): Promise<void> {
   const db = getPool();
@@ -49,24 +54,24 @@ export async function seedDefaultData(): Promise<void> {
             style.bpm_default,
             style.bpm_min,
             style.bpm_max,
-            style.recommended_keys,
+            sqliteText(style.recommended_keys),
             style.swing,
             style.time_signature,
             style.harmonic_character,
             style.melodic_character,
             style.bass_character,
             style.drum_character,
-            style.common_progressions,
+            sqliteText(style.common_progressions),
             style.production_notes,
             style.instrument_guidance,
-            style.gm_instrument_pool,
+            sqliteText(style.gm_instrument_pool),
             style.is_active,
             style.is_featured,
             style.featured_order,
-            style.display_tags,
-            style.mood_tags,
-            style.sound_tags,
-            style.search_aliases,
+            sqliteText(style.display_tags),
+            sqliteText(style.mood_tags),
+            sqliteText(style.sound_tags),
+            sqliteText(style.search_aliases),
             style.card_description,
           ],
     );
@@ -155,9 +160,8 @@ export async function seedDefaultData(): Promise<void> {
     }
   }
 
-  // 补回旧版 SQL 中存在、但公开素材 JSON 初次整理时漏掉的两条记录。
-  // INSERT OR IGNORE 保证不会覆盖用户已经编辑过的参考 MIDI。
-  for (const row of LEGACY_MISSING_MIDI_REFERENCES) {
+  // 当前发行版严格以旧 MySQL 的 357 条参考 MIDI 为准，不再追加后续补充记录。
+  for (const row of [] as any[]) {
     await db.query(
       `INSERT OR IGNORE INTO style_midi_references
        (id, style_id, sub_style_id, title, original_file_name, file_path, "key", bpm, bars, quality, enabled,
