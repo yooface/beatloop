@@ -4,6 +4,7 @@ import { createProvider } from '../../services/ai/provider-factory';
 import { createProviderFromModel, isCodexCliModel } from '../../services/model.service';
 import {
   buildCompatibleRequest,
+  hasCompatibleResponseShape,
   parseCompatibleResponse,
   resolveCompatibleEndpoint,
   type CompatibleApiProtocol,
@@ -79,7 +80,8 @@ async function testCompatibleModel(model: any) {
   const testPayload = {
     systemPrompt: 'Return only a short valid JSON object.',
     userPrompt: 'Return {"ok":true}.',
-    maxTokens: 32,
+    // 推理模型的 max_tokens 同时包含思考过程；32 很容易在输出正文前就耗尽。
+    maxTokens: 512,
     temperature: 0,
   };
   const response = await fetch(endpoint, {
@@ -105,10 +107,13 @@ async function testCompatibleModel(model: any) {
 
   const normalized = parsedBody ? parseCompatibleResponse(parsedBody, protocol) : null;
   const responseText = normalized?.text;
+  const reasoningText = normalized && 'reasoning' in normalized ? normalized.reasoning : '';
   const apiError = normalized?.apiError;
-  const schemaValid = typeof responseText === 'string' && responseText.length > 0;
+  const schemaValid = hasCompatibleResponseShape(parsedBody, protocol);
+  const hasResponseText = typeof responseText === 'string' && responseText.length > 0;
   const ok = response.ok && !apiError && schemaValid;
   let validationError = '';
+  let responseWarning = '';
 
   if (!response.ok) {
     validationError = `HTTP 请求失败：${response.status} ${response.statusText}`;
@@ -122,6 +127,10 @@ async function testCompatibleModel(model: any) {
     validationError = protocol === 'responses'
       ? '响应 JSON 中缺少 Responses API 的 output_text 或 output[].content[].text。'
       : '响应 JSON 中缺少 choices[0].message.content，不符合 Chat Completions 格式。';
+  } else if (!hasResponseText && reasoningText && normalized?.finishReason === 'length') {
+    responseWarning = '连接与鉴权成功，但测试输出额度被推理过程耗尽；正式生成时请提高 max_tokens 或关闭思考模式。';
+  } else if (!hasResponseText) {
+    responseWarning = '连接与鉴权成功，但模型本次返回的正文为空。';
   }
 
   return {
@@ -132,6 +141,7 @@ async function testCompatibleModel(model: any) {
     apiProtocol: protocol,
     contentType,
     validationError: validationError || undefined,
+    responseWarning: responseWarning || undefined,
     endpointHint: !ok
       ? `当前按 ${protocol === 'responses' ? 'Responses' : 'Chat Completions'} 协议请求。请确认协议类型和完整请求地址是否与服务商一致。`
       : undefined,
@@ -139,7 +149,7 @@ async function testCompatibleModel(model: any) {
     responseBody: rawBody.slice(0, 100_000),
     responseTruncated: rawBody.length > 100_000,
     parsedResponse: parsedBody,
-    responseText: schemaValid ? responseText : undefined,
+    responseText: hasResponseText ? responseText : undefined,
   };
 }
 

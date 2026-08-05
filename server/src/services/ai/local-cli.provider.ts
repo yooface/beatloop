@@ -4,6 +4,7 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 import type { AIProviderResponse, IAIProvider, PromptPayload } from './provider.interface';
 import type { LocalAgentStatus } from '../local-agent.service';
+import { createCommandEnvironment } from '../local-agent.service';
 
 const LOCAL_AGENT_TIMEOUT_MS = Math.max(
   60_000,
@@ -57,7 +58,7 @@ function runLocalCli(agent: LocalAgentStatus, prompt: string): Promise<string> {
       cwd: workDir,
       windowsHide: true,
       shell: process.platform === 'win32',
-      env: { ...process.env, CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' },
+      env: createCommandEnvironment(agent.command, { CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' }),
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     let stdout = '';

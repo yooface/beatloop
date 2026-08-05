@@ -248,6 +248,7 @@ export interface ModelTestResult {
   endpoint?: string;
   contentType?: string;
   validationError?: string;
+  responseWarning?: string;
   endpointHint?: string;
   responseHeaders?: Record<string, string>;
   responseBody?: string;

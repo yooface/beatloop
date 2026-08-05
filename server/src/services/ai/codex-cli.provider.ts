@@ -3,14 +3,17 @@ import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import type { AIProviderConfig, AIProviderResponse, IAIProvider, PromptPayload } from './provider.interface';
+import { createCommandEnvironment } from '../local-agent.service';
 
 /** 通过用户已登录的 Codex CLI 运行本机创作任务；不读取或保存任何 API Key。 */
 export class CodexCliProvider implements IAIProvider {
   readonly providerName = 'codex-cli';
   readonly model: string;
+  private readonly command: string;
 
-  constructor(config: AIProviderConfig) {
+  constructor(config: AIProviderConfig & { command?: string }) {
     this.model = config.model || '本机 Codex 默认模型';
+    this.command = config.command || 'codex';
   }
 
   async generate(payload: PromptPayload): Promise<AIProviderResponse> {
@@ -20,12 +23,12 @@ export class CodexCliProvider implements IAIProvider {
       '', 'SYSTEM INSTRUCTIONS:', payload.systemPrompt,
       '', 'USER REQUEST:', payload.userPrompt,
     ].join('\n');
-    const text = await runCodex(prompt);
+    const text = await runCodex(this.command, prompt);
     return { text, model: this.model, finishReason: 'stop' };
   }
 }
 
-function runCodex(prompt: string): Promise<string> {
+function runCodex(command: string, prompt: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const workDir = mkdtempSync(join(tmpdir(), 'beat-loop-codex-'));
     const outputFile = join(workDir, 'result.json');
@@ -33,10 +36,11 @@ function runCodex(prompt: string): Promise<string> {
       try { rmSync(workDir, { recursive: true, force: true }); } catch { /* noop */ }
       callback();
     };
-    const child = spawn('codex', ['exec', '--ephemeral', '--sandbox', 'read-only', '--skip-git-repo-check', '-C', workDir, '-o', outputFile, '-'], {
+    const child = spawn(command, ['exec', '--ephemeral', '--sandbox', 'read-only', '--skip-git-repo-check', '-C', workDir, '-o', outputFile, '-'], {
       cwd: workDir,
       windowsHide: true,
       shell: process.platform === 'win32',
+      env: createCommandEnvironment(command, { CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' }),
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     let stdout = '';

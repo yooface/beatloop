@@ -219,7 +219,7 @@ export default function ModelManager() {
       </Modal>
 
       <Modal title={`模型测试：${testResult?.name || ''}`} open={!!testResult} onCancel={() => setTestResult(null)} footer={<Button onClick={() => setTestResult(null)}>关闭</Button>} width={820} destroyOnClose>
-        {testResult && <Space direction="vertical" size="middle" style={{ width: '100%' }}><Alert type={testResult.ok ? 'success' : 'error'} showIcon message={testResult.ok ? '模型连接成功' : '模型连接失败'} description={`Provider: ${testResult.provider} · Model: ${testResult.configuredModel} · 耗时: ${testResult.elapsedMs} ms`} /><pre className="model-test-result">{JSON.stringify(testResult, null, 2)}</pre></Space>}
+        {testResult && <Space direction="vertical" size="middle" style={{ width: '100%' }}><Alert type={testResult.ok ? (testResult.responseWarning ? 'warning' : 'success') : 'error'} showIcon message={testResult.ok ? '模型连接成功' : '模型连接失败'} description={`Provider: ${testResult.provider} · Model: ${testResult.configuredModel} · 耗时: ${testResult.elapsedMs} ms${testResult.responseWarning ? ` · ${testResult.responseWarning}` : ''}`} /><pre className="model-test-result">{JSON.stringify(testResult, null, 2)}</pre></Space>}
       </Modal>
     </div>
   );
